@@ -522,4 +522,47 @@ theorem norm_boxStep_convolutionPow_le_period_two (m : ℕ) (x : Fin 1 → ℤ) 
       field_simp [Real.pi_ne_zero]
     _ = _ := by congr 2; dsimp [n]; norm_num
 
+/-- At time one, every coefficient is at most the mass of an allowed step. -/
+theorem norm_boxStep_convolutionPow_one_le (d L : ℕ) (x : Fin d → ℤ) :
+    ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) 1 x‖ ≤
+      (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)⁻¹ := by
+  classical
+  have h : latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) 1 x =
+      (boxStep d L x : ℂ) := by
+    simp only [latticeConvolutionPow]
+    rw [tsum_eq_single 0]
+    · simp
+    · intro y hy
+      simp [hy]
+  rw [h, Complex.norm_real, Real.norm_of_nonneg (boxStep_nonneg d L x), boxStep_apply]
+  split_ifs
+  · rfl
+  · positivity
+
+/-- The local coefficient bound at every positive time, uniformly over box sizes. -/
+theorem norm_boxStep_convolutionPow_le (d : ℕ) (hd : 1 ≤ d) :
+    ∃ C > 0, ∀ L : ℕ, 1 ≤ L → ∀ n : ℕ, 1 ≤ n → ∀ x : Fin d → ℤ,
+      ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) n x‖ ≤
+        C * (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)⁻¹ * (Real.sqrt (n : ℝ) ^ d)⁻¹ := by
+  obtain ⟨C, hC, h⟩ := norm_boxStep_convolutionPow_le_of_nonexception d hd
+  refine ⟨C + 2, by positivity, ?_⟩
+  intro L hL n hn x
+  by_cases h1 : n = 1
+  · subst n
+    simpa only [Nat.cast_one, Real.sqrt_one, one_pow, inv_one, mul_one] using
+      (norm_boxStep_convolutionPow_one_le d L x).trans
+        (le_mul_of_one_le_left (by positivity) (by linarith : 1 ≤ C + 2))
+  obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = m + 2 := ⟨n - 2, by omega⟩
+  simp only [Nat.cast_add, Nat.cast_ofNat]
+  by_cases he : d ≠ 1 ∨ L ≠ 1
+  · refine (h L hL he m x).trans ?_
+    gcongr
+    linarith
+  · push Not at he
+    obtain ⟨rfl, rfl⟩ := he
+    refine (norm_boxStep_convolutionPow_le_period_two m x).trans ?_
+    norm_num
+    have hs : 0 ≤ (Real.sqrt ((m : ℝ) + 2))⁻¹ := by positivity
+    exact (le_mul_of_one_le_left hs (by linarith : 1 ≤ (C + 2) * (1 / 2 : ℝ)))
+
 end PercLib.Analysis
