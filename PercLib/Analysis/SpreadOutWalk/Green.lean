@@ -11,6 +11,7 @@ public import PercLib.Analysis.SpreadOutWalk.Symbol
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SumIntegralComparisons
+import PercLib.Models.LongRange.PowerLaw
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.EulerSineProd
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 public import Mathlib.MeasureTheory.Integral.Pi
@@ -1179,6 +1180,186 @@ theorem boxStep_green_le (d : ℕ) (hd : 3 ≤ d) :
           (max (Real.sqrt (∑ i, (x i : ℝ) ^ 2)) (L : ℝ)) ^ (2 - (d : ℝ)) := by
   obtain ⟨K, hK, hbound⟩ := boxStep_weighted_green_le d hd
   exact ⟨K, hK, fun L hL x ↦ by simpa using hbound L hL 1 zero_le_one le_rfl x⟩
+
+open PercLib.Models.LongRange
+
+private theorem norm_intPi_le_sqrt_sq {d : ℕ} (z : Fin d → ℤ) :
+    ‖z‖ ≤ Real.sqrt (∑ i, (z i : ℝ) ^ 2) := by
+  refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).mpr fun i ↦ ?_
+  rw [Int.norm_eq_abs, ← Real.sqrt_sq_eq_abs]
+  exact Real.sqrt_le_sqrt (Finset.single_le_sum (f := fun i ↦ (z i : ℝ) ^ 2)
+    (fun i _ ↦ sq_nonneg _) (Finset.mem_univ i))
+
+private theorem shellWeight_le {d n L : ℕ} (hd : 3 ≤ d) (hn : 1 ≤ n) :
+    (Nat.card {z : Fin d → ℤ // ‖z‖ = n} : ℝ) *
+        (max (n : ℝ) (L : ℝ)) ^ (2 - (d : ℝ)) ≤
+      (2 * (d : ℝ) * 3 ^ (d - 1)) * n := by
+  have hn' : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have hd' : (3 : ℝ) ≤ d := by exact_mod_cast hd
+  have hcard : (Nat.card {z : Fin d → ℤ // ‖z‖ = n} : ℝ) ≤
+      2 * (d : ℝ) * 3 ^ (d - 1) * (n : ℝ) ^ (d - 1) := by
+    exact_mod_cast (card_norm_eq_le_le (d := d) (by omega) hn).2
+  calc
+    _ ≤ (2 * (d : ℝ) * 3 ^ (d - 1) * (n : ℝ) ^ (d - 1)) *
+        (n : ℝ) ^ (2 - (d : ℝ)) := by
+      exact mul_le_mul hcard
+        (Real.rpow_le_rpow_of_nonpos hn' (le_max_left _ _) (by linarith : 2 - (d : ℝ) ≤ 0))
+        (Real.rpow_nonneg (hn'.le.trans (le_max_left _ _)) _) (by positivity)
+    _ = _ := by
+      rw [mul_assoc, ← Real.rpow_natCast (n : ℝ) (d - 1), ← Real.rpow_add hn',
+        Nat.cast_sub (by omega), Nat.cast_one,
+        show (d : ℝ) - 1 + (2 - (d : ℝ)) = 1 by ring, Real.rpow_one]
+
+private theorem radialBoxSum {d : ℕ} (hd : 3 ≤ d) {L N : ℕ} (hL : 1 ≤ L) (hN : 1 ≤ N) :
+    (∑ z ∈ Finset.Icc (fun _ : Fin d => -(N : ℤ)) (fun _ => (N : ℤ)),
+      (max ‖z‖ (L : ℝ)) ^ (2 - (d : ℝ))) ≤
+      (1 + 4 * (d : ℝ) * 3 ^ (d - 1)) * (N : ℝ) ^ 2 := by
+  classical
+  let B := Finset.Icc (fun _ : Fin d => -(N : ℤ)) (fun _ => (N : ℤ))
+  let shell (n : ℕ) := B.filter (fun z ↦ ⌊‖z‖⌋₊ = n)
+  let w (n : ℕ) := (max (n : ℝ) (L : ℝ)) ^ (2 - (d : ℝ))
+  let M : ℝ := 2 * (d : ℝ) * 3 ^ (d - 1)
+  have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
+  have hN' : (1 : ℝ) ≤ N := by exact_mod_cast hN
+  have hd' : (3 : ℝ) ≤ d := by exact_mod_cast hd
+  have hmap (z : Fin d → ℤ) (hz : z ∈ B) : ⌊‖z‖⌋₊ ∈ Finset.range (N + 1) := by
+    apply Finset.mem_range.mpr
+    have h := Nat.floor_le_floor ((mem_Icc_iff_norm_le z N).mp hz)
+    exact Nat.lt_succ_of_le (by simpa using h)
+  have hcard (n : ℕ) : (shell n).card ≤ Nat.card {z : Fin d → ℤ // ‖z‖ = n} := by
+    let f : (shell n) → {z : Fin d → ℤ // ‖z‖ = n} :=
+      fun z ↦ ⟨z.val, (floor_norm_eq_iff z.val n).mp (by
+        have hz := z.property
+        change z.val ∈ B.filter (fun x ↦ ⌊‖x‖⌋₊ = n) at hz
+        exact (Finset.mem_filter.mp hz).2)⟩
+    rw [← Nat.card_eq_finsetCard]
+    have hfinite : Set.Finite {z : Fin d → ℤ | ‖z‖ = n} :=
+      (finite_norm_le (d := d) n).subset (fun z hz ↦ le_of_eq hz)
+    have : Finite {z : Fin d → ℤ // ‖z‖ = n} := hfinite.to_subtype
+    apply Nat.card_le_card_of_injective f
+    intro x y h
+    apply Subtype.ext
+    exact congrArg (fun a : {z : Fin d → ℤ // ‖z‖ = n} ↦ a.val) h
+  have hz : ((shell 0).card : ℝ) * w 0 ≤ 1 := by
+    have hzcard : (shell 0).card ≤ 1 := by
+      have hsub : shell 0 ⊆ {0} := by
+        intro z hz
+        exact Finset.mem_singleton.mpr
+          ((floor_norm_eq_zero_iff z).mp (Finset.mem_filter.mp hz).2)
+      simpa using Finset.card_le_card hsub
+    have hw : w 0 ≤ 1 := by
+      dsimp [w]
+      rw [Nat.cast_zero, max_eq_right (by linarith : (0 : ℝ) ≤ L), ← Real.one_rpow (2 - (d : ℝ))]
+      exact Real.rpow_le_rpow_of_nonpos zero_lt_one hL' (by linarith)
+    exact (mul_le_mul (by exact_mod_cast hzcard) hw (by dsimp [w]; positivity) zero_le_one).trans_eq
+      (one_mul 1)
+  have hshell (n : ℕ) (hn : n ∈ Finset.range N) :
+      ((shell (n + 1)).card : ℝ) * w (n + 1) ≤ M * N := by
+    have hnN : (n : ℝ) + 1 ≤ N := by exact_mod_cast (Finset.mem_range.mp hn)
+    calc
+      _ ≤ (Nat.card {z : Fin d → ℤ // ‖z‖ = (n + 1 : ℕ)} : ℝ) * w (n + 1) :=
+        mul_le_mul_of_nonneg_right (by exact_mod_cast hcard (n + 1)) (by dsimp [w]; positivity)
+      _ ≤ M * (n + 1 : ℕ) := shellWeight_le hd (by omega)
+      _ ≤ M * N := mul_le_mul_of_nonneg_left (by simpa using hnN) (by dsimp [M]; positivity)
+  change (∑ z ∈ B, _) ≤ _
+  rw [← Finset.sum_fiberwise_of_maps_to hmap]
+  have hfiber (n : ℕ) :
+      (∑ z ∈ shell n, (max ‖z‖ (L : ℝ)) ^ (2 - (d : ℝ))) = ((shell n).card : ℝ) * w n := by
+    rw [Finset.sum_congr rfl (fun z hz ↦ ?_), Finset.sum_const, nsmul_eq_mul]
+    rw [(floor_norm_eq_iff z n).mp (Finset.mem_filter.mp hz).2]
+  change (∑ n ∈ Finset.range (N + 1), ∑ z ∈ shell n, _) ≤ _
+  simp_rw [hfiber]
+  rw [Finset.sum_range_succ']
+  calc
+    _ ≤ (∑ n ∈ Finset.range N, M * (N : ℝ)) + 1 :=
+      add_le_add (Finset.sum_le_sum hshell) hz
+    _ = (N : ℝ) * (M * N) + 1 := by simp
+    _ ≤ _ := by
+      dsimp [M]
+      have hM : 0 ≤ 2 * (d : ℝ) * 3 ^ (d - 1) := by positivity
+      nlinarith only [mul_nonneg hM (sq_nonneg (N : ℝ)), sq_nonneg ((N : ℝ) - 1), hN']
+
+
+/-- The Green mass of any finite subset of the Euclidean ball of radius `R ≥ L` is at most
+a dimension-dependent constant times `L⁻² R²`. The estimate includes the origin. -/
+theorem boxStep_green_sum_le (d : ℕ) (hd : 3 ≤ d) :
+    ∃ K > 0, ∀ (L : ℕ), 1 ≤ L → ∀ R : ℝ, (L : ℝ) ≤ R →
+      ∀ s : Finset (Fin d → ℤ), (∀ x ∈ s, Real.sqrt (∑ i, (x i : ℝ) ^ 2) ≤ R) →
+        (∑ x ∈ s, ∑' n, ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) n x‖) ≤
+          K * (L : ℝ) ^ (-2 : ℝ) * R ^ 2 := by
+  classical
+  obtain ⟨C, hC, hGreen⟩ := boxStep_green_le d hd
+  let M : ℝ := 1 + 4 * (d : ℝ) * 3 ^ (d - 1)
+  refine ⟨1 + C * M, by dsimp [M]; positivity, ?_⟩
+  intro L hL R hR s hs
+  have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
+  have hR' : 0 ≤ R := by linarith
+  have hd' : (3 : ℝ) ≤ d := by exact_mod_cast hd
+  let N := ⌊R⌋₊
+  have hN : 1 ≤ N := Nat.le_floor (by simpa using hL'.trans hR)
+  have hNR : (N : ℝ) ≤ R := Nat.floor_le hR'
+  let B := Finset.Icc (fun _ : Fin d => -(N : ℤ)) (fun _ => (N : ℤ))
+  have hsub : s ⊆ B := by
+    intro x hx
+    apply (mem_Icc_iff_norm_le x N).mpr
+    rw [← natCast_floor_norm x, Nat.cast_le]
+    exact Nat.le_floor ((natCast_floor_norm x).le.trans ((norm_intPi_le_sqrt_sq x).trans (hs x hx)))
+  have h1 : (∑ x ∈ s, if x = 0 then (1 : ℝ) else 0) ≤ 1 := by
+    simp only [Finset.sum_ite_eq']
+    split <;> norm_num
+  have hw (x : Fin d → ℤ) :
+      (max (Real.sqrt (∑ i, (x i : ℝ) ^ 2)) (L : ℝ)) ^ (2 - (d : ℝ)) ≤
+        (max ‖x‖ (L : ℝ)) ^ (2 - (d : ℝ)) :=
+    Real.rpow_le_rpow_of_nonpos
+      (lt_of_lt_of_le (by linarith : 0 < (L : ℝ)) (le_max_right _ _))
+      (max_le_max_right _ (norm_intPi_le_sqrt_sq x)) (by linarith)
+  have hLpos : (0 : ℝ) < L := by linarith
+  have horigin : 1 ≤ (L : ℝ) ^ (-2 : ℝ) * R ^ 2 := by
+    rw [Real.rpow_neg hLpos.le, Real.rpow_two, inv_mul_eq_div, le_div_iff₀ (by positivity), one_mul]
+    exact pow_le_pow_left₀ hLpos.le hR _
+  calc
+    _ ≤ ∑ x ∈ s, ((if x = 0 then 1 else 0) +
+        C * (L : ℝ) ^ (-2 : ℝ) * (max ‖x‖ (L : ℝ)) ^ (2 - (d : ℝ))) := by
+      refine Finset.sum_le_sum fun x _ ↦ (hGreen L hL x).2.trans ?_
+      exact add_le_add le_rfl (mul_le_mul_of_nonneg_left (hw x) (by positivity))
+    _ ≤ 1 + C * (L : ℝ) ^ (-2 : ℝ) * (M * (N : ℝ) ^ 2) := by
+      rw [Finset.sum_add_distrib, ← Finset.mul_sum]
+      refine add_le_add h1 (mul_le_mul_of_nonneg_left (?_) (by positivity))
+      exact (Finset.sum_le_sum_of_subset_of_nonneg hsub (by intros; positivity)).trans
+        (radialBoxSum hd hL hN)
+    _ ≤ (1 + C * M) * (L : ℝ) ^ (-2 : ℝ) * R ^ 2 := by
+      have hsq := pow_le_pow_left₀ (by positivity : 0 ≤ (N : ℝ)) hNR 2
+      calc
+        _ ≤ (L : ℝ) ^ (-2 : ℝ) * R ^ 2 + C * (L : ℝ) ^ (-2 : ℝ) * (M * R ^ 2) :=
+          add_le_add horigin (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsq
+            (by dsimp [M]; positivity)) (by positivity))
+        _ = _ := by ring
+
+/-- The integer points in a Euclidean ball, enumerated by filtering the enclosing coordinate
+box. -/
+noncomputable def boxWalkEuclideanBall (d : ℕ) (R : ℝ) : Finset (Fin d → ℤ) := by
+  classical
+  let N := ⌊R⌋₊
+  exact (Finset.Icc (fun _ => -(N : ℤ)) (fun _ => (N : ℤ))).filter
+    (fun x ↦ Real.sqrt (∑ i, (x i : ℝ) ^ 2) ≤ R)
+
+@[simp] theorem mem_boxWalkEuclideanBall {d : ℕ} {R : ℝ} {x : Fin d → ℤ} :
+    x ∈ boxWalkEuclideanBall d R ↔ Real.sqrt (∑ i, (x i : ℝ) ^ 2) ≤ R := by
+  classical
+  rw [boxWalkEuclideanBall, Finset.mem_filter]
+  refine ⟨And.right, fun hx ↦ ⟨?_, hx⟩⟩
+  apply (mem_Icc_iff_norm_le x ⌊R⌋₊).mpr
+  rw [← natCast_floor_norm x, Nat.cast_le]
+  exact Nat.le_floor ((natCast_floor_norm x).le.trans ((norm_intPi_le_sqrt_sq x).trans hx))
+
+/-- The total Green mass in the Euclidean ball of radius `R ≥ L`, including the origin. -/
+theorem boxStep_green_ball_sum_le (d : ℕ) (hd : 3 ≤ d) :
+    ∃ K > 0, ∀ (L : ℕ), 1 ≤ L → ∀ R : ℝ, (L : ℝ) ≤ R →
+      (∑ x ∈ boxWalkEuclideanBall d R,
+        ∑' n, ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) n x‖) ≤
+          K * (L : ℝ) ^ (-2 : ℝ) * R ^ 2 := by
+  obtain ⟨K, hK, hsum⟩ := boxStep_green_sum_le d hd
+  exact ⟨K, hK, fun L hL R hR ↦ hsum L hL R hR _ fun _ hx ↦ mem_boxWalkEuclideanBall.mp hx⟩
 
 end GreenSummation
 
