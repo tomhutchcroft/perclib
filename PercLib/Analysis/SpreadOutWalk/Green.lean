@@ -9,6 +9,8 @@ public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.SpreadOutWalk.Defs
 public import PercLib.Analysis.SpreadOutWalk.Symbol
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.Analysis.SumIntegralComparisons
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.EulerSineProd
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 public import Mathlib.MeasureTheory.Integral.Pi
@@ -949,5 +951,230 @@ theorem norm_boxStep_convolutionPow_le_gaussian (d : ℕ) (hd : 1 ≤ d) :
     _ ≤ _ := by
       gcongr
       exact le_add_of_nonneg_right (Real.exp_pos _).le
+
+section GreenSummation
+
+open Set MeasureTheory Filter Classical
+open scoped Topology
+
+private theorem shiftedPowerSum {p b : ℝ} (hp : 1 < p) (hb : 0 < b) :
+    Summable (fun n : ℕ ↦ ((n : ℝ) + 1 + b) ^ (-p)) ∧
+      (∑' n : ℕ, ((n : ℝ) + 1 + b) ^ (-p)) ≤ b ^ (1 - p) / (p - 1) := by
+  let f (x : ℝ) := (x + b) ^ (-p)
+  have hanti : AntitoneOn f (Ici 0) := by
+    intro x hx y _ hxy
+    exact Real.rpow_le_rpow_of_nonpos (by linarith [mem_Ici.mp hx])
+      (add_le_add_left hxy b) (by linarith)
+  have hint : IntegrableOn f (Ioi 0) :=
+    integrableOn_add_rpow_Ioi_of_lt (by linarith) (by linarith)
+  have hn : ∀ t ∈ Ioi (0 : ℝ), 0 ≤ f t :=
+    fun t ht ↦ Real.rpow_nonneg (by linarith [mem_Ioi.mp ht]) _
+  have hderiv : ∀ x ∈ Ici (0 : ℝ),
+      HasDerivAt (fun t : ℝ ↦ (t + b) ^ (1 - p) / (1 - p)) (f x) x := by
+    intro x hx
+    have hpos : 0 < x + b := by linarith [mem_Ici.mp hx]
+    convert (((hasDerivAt_id x).add_const b).rpow_const (p := 1 - p) (Or.inl hpos.ne')).div_const (1 - p) using 1
+    · rfl
+    · change (x + b) ^ (-p) = (1 * (1 - p)) * (x + b) ^ (1 - p - 1) / (1 - p)
+      rw [one_mul, show 1 - p - 1 = -p by ring, mul_comm,
+        mul_div_cancel_right₀ _ (by linarith : 1 - p ≠ 0)]
+  have hlim : Tendsto (fun t : ℝ ↦ (t + b) ^ (1 - p) / (1 - p)) atTop (𝓝 0) := by
+    rw [show 1 - p = -(p - 1) by ring]
+    simpa using (((tendsto_rpow_neg_atTop (by linarith : 0 < p - 1)).comp
+      (tendsto_atTop_add_const_right _ b tendsto_id)).div_const (-(p - 1)))
+  have hi : (∫ x in Ioi (0 : ℝ), f x) = b ^ (1 - p) / (p - 1) := by
+    rw [integral_Ioi_of_hasDerivAt_of_tendsto' hderiv hint hlim, zero_add, zero_sub,
+      ← div_neg, neg_sub]
+  constructor
+  · have hs : Summable (fun n : ℕ ↦ f n) := hanti.summable_of_integrableOn_Ioi_zero hint hn
+    have ht := hs.comp_injective (i := fun n : ℕ ↦ n + 1) (fun _ _ h ↦ Nat.add_right_cancel h)
+    simpa [f, Function.comp_def, Nat.cast_add] using ht
+  · simpa [f, Nat.cast_add, hi] using hanti.tsum_add_one_le_integral hint hn
+
+private theorem gaussianSumTerm {p a x : ℝ} {k : ℕ} (hp : 0 ≤ p) (hk : p ≤ k)
+    (ha : 0 ≤ a) (hx : 1 ≤ x) :
+    x ^ (-p) * Real.exp (-a / x) ≤
+      ((k.factorial : ℝ) * Real.exp 2) * (x + (1 + a)) ^ (-p) := by
+  have hxpos : 0 < x := by linarith
+  have hbpos : 0 < x + (1 + a) := by linarith
+  have hratio : (x + (1 + a)) / x ≤ 2 + a / x := by
+    apply (div_le_iff₀ hxpos).mpr
+    rw [add_mul, div_mul_cancel₀ _ hxpos.ne']
+    linarith
+  have hexp : (2 + a / x) ^ p ≤ (k.factorial : ℝ) * Real.exp (2 + a / x) := by
+    have hone : 1 ≤ 2 + a / x := by linarith [div_nonneg ha hxpos.le]
+    calc
+      _ ≤ (2 + a / x) ^ (k : ℝ) := Real.rpow_le_rpow_of_exponent_le hone hk
+      _ ≤ _ := by
+        rw [Real.rpow_natCast]
+        exact (mul_comm (Real.exp (2 + a / x)) _).le.trans'
+          ((div_le_iff₀ (by positivity : 0 < (k.factorial : ℝ))).mp
+            (Real.pow_div_factorial_le_exp (2 + a / x) (by linarith) k))
+  have h := (Real.rpow_le_rpow (div_nonneg hbpos.le hxpos.le) hratio hp).trans hexp
+  rw [Real.div_rpow hbpos.le hxpos.le, Real.exp_add] at h
+  rw [Real.rpow_neg hxpos.le, Real.rpow_neg hbpos.le, neg_div, Real.exp_neg]
+  have hxpow : 0 < x ^ p := Real.rpow_pos_of_pos hxpos _
+  have hbpow : 0 < (x + (1 + a)) ^ p := Real.rpow_pos_of_pos hbpos _
+  have he : 0 < Real.exp (a / x) := Real.exp_pos _
+  rw [← mul_inv, ← one_div, ← div_eq_mul_inv]
+  apply (div_le_div_iff₀ (mul_pos hxpow he) hbpow).mpr
+  have hh := (div_le_iff₀ hxpow).mp h
+  nlinarith only [hh]
+
+private theorem gaussianSum {p a : ℝ} {k : ℕ} (hp : 1 < p) (hk : p ≤ k) (ha : 0 ≤ a) :
+    Summable (fun n : ℕ ↦ ((n : ℝ) + 1) ^ (-p) * Real.exp (-a / ((n : ℝ) + 1))) ∧
+      (∑' n : ℕ, ((n : ℝ) + 1) ^ (-p) * Real.exp (-a / ((n : ℝ) + 1))) ≤
+        ((k.factorial : ℝ) * Real.exp 2) * ((1 + a) ^ (1 - p) / (p - 1)) := by
+  obtain ⟨hs, hsum⟩ := shiftedPowerSum hp (by linarith : 0 < 1 + a)
+  let c : ℝ := (k.factorial : ℝ) * Real.exp 2
+  have hpos : ∀ n : ℕ, 0 ≤ ((n : ℝ) + 1) ^ (-p) * Real.exp (-a / ((n : ℝ) + 1)) :=
+    fun n ↦ mul_nonneg (Real.rpow_nonneg (by positivity) _) (Real.exp_pos _).le
+  have hle (n : ℕ) := gaussianSumTerm (by linarith : 0 ≤ p) hk ha (x := (n : ℝ) + 1) (by simp)
+  have hmajor := hs.mul_left c
+  have hg := Summable.of_nonneg_of_le hpos hle hmajor
+  refine ⟨hg, (hg.tsum_le_tsum hle hmajor).trans ?_⟩
+  rw [tsum_mul_left]
+  exact mul_le_mul_of_nonneg_left hsum (by positivity)
+
+
+private theorem boxWalkNormSum (d : ℕ) (hd : 3 ≤ d) :
+    ∃ K > 0, ∀ (L : ℕ), 1 ≤ L → ∀ x : Fin d → ℤ,
+      let f := fun n : ℕ ↦ ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) (n + 1) x‖
+      let a := (∑ i, (x i : ℝ) ^ 2) / (8 * (d : ℝ) * (L : ℝ) ^ 2)
+      Summable f ∧
+        (∑' n, f n) ≤ K * (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)⁻¹ *
+          (1 + a) ^ (1 - (d : ℝ) / 2) := by
+  obtain ⟨C, hC, hbound⟩ := norm_boxStep_convolutionPow_le_gaussian d (by omega)
+  have hd' : (3 : ℝ) ≤ d := by exact_mod_cast hd
+  let p : ℝ := (d : ℝ) / 2
+  have hp : 1 < p := by dsimp [p]; linarith
+  let c : ℝ := (d.factorial : ℝ) * Real.exp 2
+  have hc : 0 < c := by dsimp [c]; positivity
+  refine ⟨C * (c / (p - 1)), by positivity, ?_⟩
+  intro L hL x
+  dsimp only
+  let a : ℝ := (∑ i, (x i : ℝ) ^ 2) / (8 * (d : ℝ) * (L : ℝ) ^ 2)
+  let D : ℝ := (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)⁻¹
+  have ha : 0 ≤ a := by dsimp [a]; positivity
+  have hL' : (0 : ℝ) < L := by exact_mod_cast (show 0 < L by omega)
+  obtain ⟨hs, hsum⟩ := gaussianSum hp (by dsimp [p]; linarith : p ≤ d) ha
+  have hle (n : ℕ) :
+      ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) (n + 1) x‖ ≤
+        (C * D) * (((n : ℝ) + 1) ^ (-p) * Real.exp (-a / ((n : ℝ) + 1))) := by
+    have h := hbound L (n + 1) hL (by omega) x
+    have he : -(∑ i, (x i : ℝ) ^ 2) / (8 * (d : ℝ) * ((n : ℝ) + 1) * (L : ℝ) ^ 2) =
+        -a / ((n : ℝ) + 1) := by
+      dsimp [a]
+      have hn : 0 < (n : ℝ) + 1 := by positivity
+      field_simp
+    rw [Nat.cast_add, Nat.cast_one, he, Real.sqrt_eq_rpow,
+      ← Real.rpow_mul_natCast (by positivity), show (1 / 2 : ℝ) * d = p by dsimp [p]; ring,
+      ← Real.rpow_neg (by positivity), mul_assoc] at h
+    exact h
+  have hm := hs.mul_left (C * D)
+  have hf := Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hle hm
+  refine ⟨hf, (hf.tsum_le_tsum hle hm).trans ?_⟩
+  rw [tsum_mul_left]
+  refine (mul_le_mul_of_nonneg_left hsum (by dsimp [D]; positivity)).trans_eq ?_
+  change C * D * (c * ((1 + a) ^ (1 - p) / (p - 1))) =
+    C * (c / (p - 1)) * D * (1 + a) ^ (1 - p)
+  ring
+
+private theorem boxWalkDecay (d : ℕ) (hd : 3 ≤ d) :
+    ∃ K > 0, ∀ (L : ℕ), 1 ≤ L → ∀ x : Fin d → ℤ,
+      let f := fun n : ℕ ↦ ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) (n + 1) x‖
+      Summable f ∧ (∑' n, f n) ≤
+        K * (L : ℝ) ^ (-2 : ℝ) *
+          (max (Real.sqrt (∑ i, (x i : ℝ) ^ 2)) (L : ℝ)) ^ (2 - (d : ℝ)) := by
+  obtain ⟨C, hC, hbound⟩ := boxWalkNormSum d hd
+  let A : ℝ := 8 * d
+  let q : ℝ := 1 - (d : ℝ) / 2
+  have hd' : (3 : ℝ) ≤ d := by exact_mod_cast hd
+  have hA : 1 ≤ A := by dsimp [A]; linarith
+  have hq : q ≤ 0 := by dsimp [q]; linarith
+  refine ⟨C / A ^ q, by positivity, ?_⟩
+  intro L hL x
+  have hL' : (0 : ℝ) < L := by exact_mod_cast (show 0 < L by omega)
+  let S : ℝ := ∑ i, (x i : ℝ) ^ 2
+  have hS : 0 ≤ S := by dsimp [S]; positivity
+  let r : ℝ := max (Real.sqrt S) (L : ℝ)
+  have hr : 0 < r := hL'.trans_le (le_max_right _ _)
+  let a : ℝ := S / (8 * (d : ℝ) * (L : ℝ) ^ 2)
+  have ha : 0 ≤ a := by dsimp [a]; positivity
+  have hscale : A * (L : ℝ) ^ 2 * (1 + a) = A * (L : ℝ) ^ 2 + S := by
+    have hdenom : A * (L : ℝ) ^ 2 ≠ 0 := by positivity
+    change A * (L : ℝ) ^ 2 * (1 + S / (A * (L : ℝ) ^ 2)) = _
+    rw [mul_add, mul_one, mul_div_cancel₀ _ hdenom]
+  have hsq : r ^ 2 ≤ A * (L : ℝ) ^ 2 * (1 + a) := by
+    rw [hscale]
+    rcases le_total (Real.sqrt S) (L : ℝ) with h | h
+    · dsimp [r]
+      rw [max_eq_right h]
+      nlinarith only [mul_nonneg (sub_nonneg.mpr hA) (sq_nonneg (L : ℝ)), hS]
+    · dsimp [r]
+      rw [max_eq_left h, Real.sq_sqrt hS]
+      have hn : 0 ≤ A * (L : ℝ) ^ 2 := by positivity
+      linarith
+  have hpow := Real.rpow_le_rpow_of_nonpos (show 0 < r ^ 2 by positivity) hsq hq
+  rw [Real.mul_rpow (by positivity : 0 ≤ A * (L : ℝ) ^ 2) (by linarith : 0 ≤ 1 + a),
+    Real.mul_rpow (by positivity : 0 ≤ A) (sq_nonneg _),
+    ← Real.rpow_natCast_mul hL'.le, ← Real.rpow_natCast_mul hr.le] at hpow
+  norm_num at hpow
+  have hD : (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)⁻¹ ≤ (L : ℝ) ^ (-(d : ℝ)) := by
+    have hlt : L ^ d < (2 * L + 1) ^ d := Nat.pow_lt_pow_left (by omega) (by omega)
+    rw [Real.rpow_neg hL'.le, Real.rpow_natCast]
+    exact inv_anti₀ (by positivity) (by exact_mod_cast (show L ^ d ≤ (2 * L + 1) ^ d - 1 by omega))
+  obtain ⟨hs, hsum⟩ := hbound L hL x
+  refine ⟨hs, hsum.trans ?_⟩
+  change C * (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)⁻¹ * (1 + a) ^ q ≤
+    C / A ^ q * (L : ℝ) ^ (-2 : ℝ) * r ^ (2 - (d : ℝ))
+  calc
+    _ ≤ C * (L : ℝ) ^ (-(d : ℝ)) * (1 + a) ^ q := by gcongr
+    _ = C / A ^ q * (L : ℝ) ^ (-2 : ℝ) *
+        (A ^ q * (L : ℝ) ^ (2 * q) * (1 + a) ^ q) := by
+      rw [show -(d : ℝ) = -2 + 2 * q by dsimp [q]; ring, Real.rpow_add hL']
+      field_simp
+    _ ≤ _ := by
+      apply mul_le_mul_of_nonneg_left _ (by positivity)
+      rw [show 2 - (d : ℝ) = 2 * q by dsimp [q]; ring]
+      exact hpow
+
+/-- The Green series with killing parameter `μ ∈ [0,1]` is summable in dimension at least three.
+The coefficients are nonnegative real numbers by positivity of the step weights, so their
+complex norms are their real values. The zero-step contribution is written separately. -/
+theorem boxStep_weighted_green_le (d : ℕ) (hd : 3 ≤ d) :
+    ∃ K > 0, ∀ (L : ℕ), 1 ≤ L → ∀ (μ : ℝ), 0 ≤ μ → μ ≤ 1 → ∀ x : Fin d → ℤ,
+      let f := fun n : ℕ ↦ μ ^ n * ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) n x‖
+      Summable f ∧ (∑' n, f n) ≤ (if x = 0 then 1 else 0) +
+        K * (L : ℝ) ^ (-2 : ℝ) *
+          (max (Real.sqrt (∑ i, (x i : ℝ) ^ 2)) (L : ℝ)) ^ (2 - (d : ℝ)) := by
+  obtain ⟨K, hK, hbound⟩ := boxWalkDecay d hd
+  refine ⟨K, hK, ?_⟩
+  intro L hL μ hμ hμ₁ x
+  let p := fun n : ℕ ↦ ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) n x‖
+  obtain ⟨hp', htail⟩ := hbound L hL x
+  have hp : Summable p := (summable_nat_add_iff 1).mp hp'
+  have h0 : p 0 = (if x = 0 then 1 else 0) := by
+    by_cases hx : x = 0 <;> simp [p, latticeConvolutionPow, hx]
+  have hcompare (n : ℕ) : μ ^ n * p n ≤ p n := by
+    simpa only [one_mul] using mul_le_mul_of_nonneg_right (show μ ^ n ≤ 1 from pow_le_one₀ hμ hμ₁) (show 0 ≤ p n from norm_nonneg _)
+  have hf := Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (pow_nonneg hμ _) (norm_nonneg _))
+    hcompare hp
+  refine ⟨hf, (hf.tsum_le_tsum hcompare hp).trans ?_⟩
+  rw [← hp.sum_add_tsum_nat_add 1, Finset.sum_range_one, h0]
+  exact add_le_add_right htail _
+
+/-- The unrestricted Green series is finite and has the spatial decay of the killed bound
+at parameter one. -/
+theorem boxStep_green_le (d : ℕ) (hd : 3 ≤ d) :
+    ∃ K > 0, ∀ (L : ℕ), 1 ≤ L → ∀ x : Fin d → ℤ,
+      let f := fun n : ℕ ↦ ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) n x‖
+      Summable f ∧ (∑' n, f n) ≤ (if x = 0 then 1 else 0) +
+        K * (L : ℝ) ^ (-2 : ℝ) *
+          (max (Real.sqrt (∑ i, (x i : ℝ) ^ 2)) (L : ℝ)) ^ (2 - (d : ℝ)) := by
+  obtain ⟨K, hK, hbound⟩ := boxStep_weighted_green_le d hd
+  exact ⟨K, hK, fun L hL x ↦ by simpa using hbound L hL 1 zero_le_one le_rfl x⟩
+
+end GreenSummation
 
 end PercLib.Analysis
