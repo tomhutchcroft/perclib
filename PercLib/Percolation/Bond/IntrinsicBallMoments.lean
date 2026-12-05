@@ -7,6 +7,7 @@ module
 
 public import PercLib.Percolation.Bond.IntrinsicBalls
 public import PercLib.Percolation.Bond.IntrinsicGeometry.Defs
+public import PercLib.Percolation.Bond.IntrinsicRenewal
 
 /-!
 # Intrinsic-ball second moments
@@ -51,5 +52,40 @@ theorem lintegral_encard_intrinsicBall_sq {V : Type*} [Countable V]
       rw [lintegral_tsum fun y =>
         (measurable_const.indicator ((hm x).inter (hm y))).aemeasurable]
       exact tsum_congr fun y => lintegral_indicator_one ((hm x).inter (hm y))
+
+/-- Summing a pointwise three-path bound yields the cubic volume estimate under transitivity. -/
+theorem lintegral_encard_intrinsicBall_sq_le_cube_of_three_path
+    {V : Type*} [Countable V] (q : Sym2 V → unitInterval)
+    (hq : ∀ x y : V, ∃ σ : V ≃ V, σ x = y ∧ ∀ e, q (Sym2.map σ e) = q e)
+    (o : V) (r : ℕ)
+    (hthree : ∀ x y : V,
+      law q {ω | x ∈ intrinsicBall ω o r ∧ y ∈ intrinsicBall ω o r} ≤
+        ∑' z, law q {ω | z ∈ intrinsicBall ω o r} *
+          law q {ω | x ∈ intrinsicBall ω z r} * law q {ω | y ∈ intrinsicBall ω z r}) :
+    (∫⁻ ω, ((intrinsicBall ω o r).encard : ℝ≥0∞) ^ 2 ∂law q) ≤
+      (∫⁻ ω, ((intrinsicBall ω o r).encard : ℝ≥0∞) ∂law q) ^ 3 := by
+  let a (u v : V) := law q {ω | v ∈ intrinsicBall ω u r}
+  let m := ∫⁻ ω, ((intrinsicBall ω o r).encard : ℝ≥0∞) ∂law q
+  have hmean (u : V) : ∑' v, a u v = m :=
+    (lintegral_encard_ball (law q) u r).symm.trans
+      (lintegral_encard_ball_eq_of_transitive q hq u o r)
+  rw [lintegral_encard_intrinsicBall_sq]
+  calc
+    _ ≤ ∑' x, ∑' y, ∑' z, a o z * a z x * a z y :=
+      tsum_le_tsum (fun x => tsum_le_tsum (hthree x))
+    _ = ∑' z, ∑' x, ∑' y, a o z * a z x * a z y := by
+      simp_rw [tsum_comm (f := fun y z => a o z * a z _ * a z y)]
+      exact tsum_comm
+    _ = ∑' z, (a o z * m) * m := by
+      refine tsum_congr fun z => ?_
+      calc
+        _ = ∑' x, (a o z * a z x) * m := by
+          congr 1
+          ext x
+          rw [ENNReal.tsum_mul_left, hmean]
+        _ = _ := by rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_left, hmean]
+    _ = m ^ 3 := by
+      rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_right, hmean]
+      ring
 
 end PercLib.Percolation.Bond
