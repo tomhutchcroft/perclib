@@ -63,6 +63,7 @@ public import PercLib.Analysis.SignedDrivenODE
 public import PercLib.Analysis.SignedQuadraticFourierMoments
 public import PercLib.Analysis.SqrtLowerBound
 public import PercLib.Analysis.SpreadOutWalk.Defs
+public import PercLib.Analysis.SpreadOutWalk.Green
 public import PercLib.Analysis.SpreadOutWalk.Symbol
 public import PercLib.Analysis.Tags.BlockPositivity
 public import PercLib.Analysis.Tags.CriticalExponents
