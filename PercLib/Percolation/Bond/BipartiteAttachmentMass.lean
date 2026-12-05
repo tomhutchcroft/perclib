@@ -7,6 +7,9 @@ module
 
 public import PercLib.Percolation.Bond.ConnectionKernel
 public import PercLib.Percolation.Bond.CrossEdge
+public import PercLib.Percolation.Bond.Embedding
+public import PercLib.Percolation.Bond.LocalConnectivity
+public import PercLib.Percolation.Bond.ProfileRegularity
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -23,9 +26,10 @@ square of the arriving mass and the ordered contributions from distinct hit comp
 * `setIntegral_attachment_increment_le_of_fresh` computes the corresponding bound on
   a fixed exploration history.
 * `measureReal_crossing_le_sum_stopped_bounds` includes the crossing increment.
-* `tsum_sq_fibre_mass_eq_tsum_connected_pairs` and `reachable_iSup_nat_iff` apply to
-  infinite component sums and finite exhaustions.
+* `tsum_sq_fibre_mass_eq_tsum_connected_pairs` identifies the extended mass sum
+  with the ordered-pair sum.
 * `law_bipartite_squared_mass_tail_fin` gives the tail bound for the finite bipartite law.
+* `law_bipartite_squared_mass_tail` gives the countable law with exponential rates.
 -/
 
 @[expose] public section
@@ -33,7 +37,7 @@ square of the arriving mass and the ordered contributions from distinct hit comp
 noncomputable section
 
 open Function MeasureTheory Set
-open scoped BigOperators ENNReal
+open scoped BigOperators ENNReal NNReal
 
 namespace PercLib.Percolation.Bond
 
@@ -258,22 +262,6 @@ theorem tsum_sq_fibre_mass_eq_tsum_connected_pairs {V C : Type*}
       ENNReal.tsum_mul_right.symm
     _ = _ := tsum_congr fun x => by rw [x.2]
 
-/-- Any connection in an increasing union of graphs already occurs at a finite stage. -/
-theorem reachable_iSup_nat_iff {V : Type*} (G : ℕ → SimpleGraph V) (hG : Monotone G) (x y : V) :
-    (⨆ n, G n).Reachable x y ↔ ∃ n, (G n).Reachable x y := by
-  constructor
-  · rintro ⟨w⟩
-    induction w with
-    | nil => exact ⟨0, SimpleGraph.Reachable.rfl⟩
-    | cons hadj _ ih =>
-      obtain ⟨i, hi⟩ := SimpleGraph.iSup_adj.mp hadj
-      obtain ⟨j, hj⟩ := ih
-      exact ⟨max i j, ((hG (le_max_left _ _) hi).reachable).trans
-        (hj.mono (hG (le_max_right _ _)))⟩
-  · rintro ⟨i, hi⟩
-    exact hi.mono (le_iSup G i)
-
-
 open Classical PercLib.Probability in
 /-- The squared-mass increment bound on a fixed exploration history. The constant masses
 are those determined by that history. Its probability multiplies the bound, so the
@@ -366,52 +354,38 @@ theorem reachable_sup_star_iff {V : Type*} (G K : SimpleGraph V) (z : V)
     · exact (hz hx).trans (hz hy).symm
 
 open Classical in
-/-- Under simultaneous increasing exhaustion of the vertices and edges, the extended
-total squared mass of the components is the supremum of the restricted ordered-pair sums. -/
-theorem tsum_reachable_pair_weight_eq_iSup {V : Type*} (G : ℕ → SimpleGraph V) (hG : Monotone G)
-    (s : ℕ → Finset V) (hs : Monotone s) (hex : ∀ x, ∃ n, x ∈ s n) (m : V → ℝ≥0∞) :
-    (∑' xy : V × V, if (⨆ n, G n).Reachable xy.1 xy.2 then m xy.1 * m xy.2 else 0) =
-      ⨆ n, ∑ xy ∈ (s n ×ˢ s n), if (G n).Reachable xy.1 xy.2 then m xy.1 * m xy.2 else 0 := by
-  let F (n : ℕ) (xy : V × V) : ℝ≥0∞ :=
-    if xy ∈ s n ×ˢ s n ∧ (G n).Reachable xy.1 xy.2 then m xy.1 * m xy.2 else 0
+private theorem tsum_pair_weight_eq_iSup {V : Type*} (s : ℕ → Finset V)
+    (rel : ℕ → V × V → Prop) (hr : Monotone rel)
+    (hs : ∀ n xy, rel n xy → xy ∈ s n ×ˢ s n) (m : V → ℝ≥0∞) :
+    let Q := fun n => ∑ xy ∈ s n ×ˢ s n, if rel n xy then m xy.1 * m xy.2 else 0
+    Monotone Q ∧
+      (∑' xy : V × V, if ∃ n, rel n xy then m xy.1 * m xy.2 else 0) = ⨆ n, Q n := by
+  intro Q
+  let F (n : ℕ) (xy : V × V) : ℝ≥0∞ := if rel n xy then m xy.1 * m xy.2 else 0
   have hmono : Monotone F := by
     intro i j hij xy
-    by_cases h : xy ∈ s i ×ˢ s i ∧ (G i).Reachable xy.1 xy.2
-    · have hm := Finset.mem_product.mp h.1
-      have h' := And.intro (Finset.mem_product.mpr ⟨hs hij hm.1, hs hij hm.2⟩)
-        (h.2.mono (hG hij))
-      simp only [F, ite_eq_left h, ite_eq_left h', le_refl]
+    by_cases h : rel i xy
+    · simp only [F, ite_eq_left h, ite_eq_left (hr hij xy h), le_refl]
     · simp only [F, ite_eq_right h, zero_le]
   have hlim (xy : V × V) : (⨆ n, F n xy) =
-      if (⨆ n, G n).Reachable xy.1 xy.2 then m xy.1 * m xy.2 else 0 := by
-    by_cases h : (⨆ n, G n).Reachable xy.1 xy.2
+      if ∃ n, rel n xy then m xy.1 * m xy.2 else 0 := by
+    by_cases h : ∃ n, rel n xy
     · rw [ite_eq_left h]
-      apply le_antisymm (iSup_le fun n => by unfold F; split_ifs <;> simp)
-      obtain ⟨j, hj⟩ := (reachable_iSup_nat_iff G hG _ _).mp h
-      obtain ⟨a, ha⟩ := hex xy.1
-      obtain ⟨b, hb⟩ := hex xy.2
-      refine le_iSup_of_le (max (max a b) j) ?_
-      have ha' : a ≤ max (max a b) j := le_trans (le_max_left _ _) (le_max_left _ _)
-      have hb' : b ≤ max (max a b) j := le_trans (le_max_right _ _) (le_max_left _ _)
-      have hm := Finset.mem_product.mpr ⟨hs ha' ha, hs hb' hb⟩
-      have hr : (G (max (max a b) j)).Reachable xy.1 xy.2 :=
-        hj.mono (hG (le_max_right _ _))
-      simp only [F, ite_eq_left (And.intro hm hr), le_refl]
-    · have hnot (n : ℕ) : ¬ (G n).Reachable xy.1 xy.2 := fun hn =>
-        h (hn.mono (le_iSup G n))
-      simp only [F, h, hnot, and_false, ite_false, ciSup_const]
+      refine le_antisymm (iSup_le fun n => by unfold F; split_ifs <;> simp) ?_
+      obtain ⟨n, hn⟩ := h
+      exact le_iSup_of_le n (by simp only [F, ite_eq_left hn, le_refl])
+    · have hnot (n : ℕ) : ¬ rel n xy := fun hn => h ⟨n, hn⟩
+      simp only [F, hnot, exists_false, ite_false, ciSup_const]
+  have hQ (n : ℕ) : (∑' xy, F n xy) = Q n :=
+    tsum_eq_sum (s := s n ×ˢ s n) (fun xy hxy =>
+      ite_eq_right fun h => hxy (hs n xy h))
+  refine ⟨fun i j hij => (hQ i).symm.le.trans ((tsum_le_tsum (hmono hij)).trans_eq (hQ j)), ?_⟩
   let : MeasurableSpace (V × V) := ⊤
   calc
     _ = ∫⁻ xy, ⨆ n, F n xy ∂Measure.count := by simp only [lintegral_count, hlim]
     _ = ⨆ n, ∫⁻ xy, F n xy ∂Measure.count :=
       lintegral_iSup (fun _ => Measurable.of_discrete) hmono
-    _ = _ := by
-      congr 1
-      funext n
-      rw [lintegral_count, tsum_eq_sum (s := s n ×ˢ s n)
-        (fun xy hxy => by simp only [F, hxy, false_and, ite_false])]
-      exact Finset.sum_congr rfl fun xy hxy => by simp only [F, hxy, true_and]
-
+    _ = _ := by simp only [lintegral_count, hQ]
 
 /-- Uniform tail bounds pass to increasing suprema of extended nonnegative observables. -/
 theorem measureReal_lt_iSup_le_of_monotone {Ω : Type*} [MeasurableSpace Ω]
@@ -939,5 +913,219 @@ theorem law_bipartite_squared_mass_tail_fin {L : Type*} [Fintype L] {N : ℕ}
             (sq_nonneg _)) measureReal_nonneg
   · intro η _ η' _ hne
     exact Set.disjoint_left.mpr fun ω hω hω' => hne (Eq.trans hω.symm hω')
+
+
+open Classical in
+private theorem law_bipartite_restriction_tail {L R : Type*} (A : Finset L) (B : Finset R)
+    (u : L → ℝ≥0) (v : R → ℝ≥0) (p : Sym2 (L ⊕ R) → unitInterval)
+    {t a b ε : ℝ} (ht : 0 ≤ t) (hε : 0 < ε) (ha₀ : 0 ≤ a)
+    (ha : (∑ i ∈ A, (u i : ℝ) ^ 2) ≤ a) (hb : (∑ j ∈ B, (v j : ℝ) ^ 2) ≤ b)
+    (hp : ∀ i j, (p s(Sum.inl i, Sum.inr j) : ℝ) ≤ t * v j * u i) :
+    let P : Set (Sym2 (L ⊕ R)) := {e | ∃ i j, e = s(Sum.inl i, Sum.inr j)}
+    let m : L ⊕ R → ℝ≥0∞ := Sum.elim (fun i => u i) (fun j => v j)
+    let S := A.disjSum B
+    (law p).real {ω | ENNReal.ofReal (a + ε) <
+      ∑ xy ∈ S ×ˢ S, if ω ∩ P ∈ localConn (↑S : Set _) xy.1 xy.2 then m xy.1 * m xy.2 else 0} ≤
+      (1 + t * (a + ε)) ^ 2 * b / ε := by
+  intro P m S
+  let X := L ⊕ R
+  let Y := (↑A : Type _) ⊕ Fin B.card
+  let f : Y ↪ X := Function.Embedding.sumMap ⟨Subtype.val, Subtype.val_injective⟩
+    (B.equivFin.symm.toEmbedding.trans ⟨Subtype.val, Subtype.val_injective⟩)
+  let pull (ω : Config X) : Config Y := Sym2.map f ⁻¹' ω
+  let p' : Sym2 Y → unitInterval := fun e => p (Sym2.map f e)
+  let u' (i : A) : ℝ := u i
+  let v' (j : Fin B.card) : ℝ := v (B.equivFin.symm j)
+  let m' : Y → ℝ := Sum.elim u' v'
+  let P' : Set (Sym2 Y) := {e | ∃ i j, e = s(Sum.inl i, Sum.inr j)}
+  let Q' (η : Config Y) : ℝ := ∑ x, ∑ y,
+    m' x * m' y * (if (openGraph (η ∩ P')).Reachable x y then 1 else 0)
+  have hS : Finset.univ.map f = S := by
+    ext x
+    cases x with
+    | inl i =>
+      change Sum.inl i ∈ Finset.univ.map f ↔ Sum.inl i ∈ A.disjSum B
+      rw [Finset.inl_mem_disjSum]
+      simp only [Finset.mem_map, Finset.mem_univ, true_and]
+      constructor
+      · rintro ⟨x | x, hx⟩
+        · exact (Sum.inl.inj hx) ▸ x.property
+        · exact (Sum.inr_ne_inl hx).elim
+      · intro hi
+        exact ⟨Sum.inl ⟨i, hi⟩, rfl⟩
+    | inr j =>
+      change Sum.inr j ∈ Finset.univ.map f ↔ Sum.inr j ∈ A.disjSum B
+      rw [Finset.inr_mem_disjSum]
+      simp only [Finset.mem_map, Finset.mem_univ, true_and]
+      constructor
+      · rintro ⟨x | x, hx⟩
+        · exact (Sum.inl_ne_inr hx).elim
+        · exact (Sum.inr.inj hx) ▸ (B.equivFin.symm x).property
+      · intro hj
+        refine ⟨Sum.inr (B.equivFin ⟨j, hj⟩), ?_⟩
+        change Sum.inr ((B.equivFin.symm (B.equivFin ⟨j, hj⟩) : B) : R) = Sum.inr j
+        rw [Equiv.symm_apply_apply]
+  have hfS (x : Y) : f x ∈ S := by
+    rw [← hS]
+    exact Finset.mem_map.mpr ⟨x, Finset.mem_univ _, rfl⟩
+  let eS : Y ≃ (↑S : Set X) := Equiv.ofBijective (fun x => ⟨f x, hfS x⟩) ⟨
+    fun x y h => f.injective (congrArg Subtype.val h), fun y => by
+      have hy : (y : X) ∈ Finset.univ.map f := hS.symm ▸ y.property
+      obtain ⟨x, _, hx⟩ := Finset.mem_map.mp hy
+      exact ⟨x, Subtype.ext hx⟩⟩
+  have hfl (i : A) : f (Sum.inl i) = Sum.inl i.val := rfl
+  have hfr (j : Fin B.card) : f (Sum.inr j) = Sum.inr (B.equivFin.symm j).val := rfl
+  have hP (x y : Y) : s(f x, f y) ∈ P ↔ s(x, y) ∈ P' := by
+    change (∃ (i : L) (j : R), s(f x, f y) = s(Sum.inl i, Sum.inr j)) ↔
+      (∃ (i : A) (j : Fin B.card), s(x, y) = s(Sum.inl i, Sum.inr j))
+    cases x <;> cases y <;> simp [hfl, hfr]
+  have hConn (ω : Config X) (x y : Y) :
+      ω ∩ P ∈ localConn (↑S : Set X) (f x) (f y) ↔ (openGraph (pull ω ∩ P')).Reachable x y := by
+    let iso : openGraph (pull ω ∩ P') ≃g (openGraph (ω ∩ P)).induce (↑S : Set X) :=
+      { toEquiv := eS
+        map_rel_iff' := by
+          intro x y
+          simp only [SimpleGraph.induce, SimpleGraph.comap_adj, openGraph_adj_iff]
+          change ((s(f x, f y) ∈ ω ∧ s(f x, f y) ∈ P) ∧ f x ≠ f y) ↔
+            ((s(f x, f y) ∈ ω ∧ s(x, y) ∈ P') ∧ x ≠ y)
+          rw [hP x y, f.injective.ne_iff] }
+    exact (mem_localConn_iff_reachable (hfS x) (hfS y) _).trans iso.reachable_iff
+  have hm (x : Y) : m (f x) = ENNReal.ofReal (m' x) := by
+    cases x <;> simp [m, m', u', v', hfl, hfr]
+  have hm₀ (x : Y) : 0 ≤ m' x := by cases x <;> simp [m', u', v']
+  have hQ (ω : Config X) :
+      (∑ xy ∈ S ×ˢ S, if ω ∩ P ∈ localConn (↑S : Set X) xy.1 xy.2
+        then m xy.1 * m xy.2 else 0) = ENNReal.ofReal (Q' (pull ω)) := by
+    rw [Finset.sum_product, ← hS, Finset.sum_map]
+    dsimp only [Q']
+    rw [ENNReal.ofReal_sum_of_nonneg (fun x _ => Finset.sum_nonneg fun y _ => by
+      split_ifs <;> positivity [hm₀ x, hm₀ y])]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    rw [Finset.sum_map, ENNReal.ofReal_sum_of_nonneg (fun y _ => by
+      split_ifs <;> positivity [hm₀ x, hm₀ y])]
+    refine Finset.sum_congr rfl fun y _ => ?_
+    rw [hS, hConn ω x y]
+    by_cases h : (openGraph (pull ω ∩ P')).Reachable x y
+    · simp only [h, ite_true, mul_one, hm, ENNReal.ofReal_mul (hm₀ x)]
+    · simp only [h, ite_false, mul_zero, ENNReal.ofReal_zero]
+  have ha' : ∑ i, u' i ^ 2 ≤ a :=
+    (A.sum_coe_sort (fun i => (u i : ℝ) ^ 2)).trans_le ha
+  have hb' : ∑ j, v' j ^ 2 ≤ b := by
+    calc
+      _ = ∑ j : B, (v j : ℝ) ^ 2 := Equiv.sum_comp B.equivFin.symm (fun j : B => (v j : ℝ) ^ 2)
+      _ ≤ _ := (B.sum_coe_sort (fun j => (v j : ℝ) ^ 2)).trans_le hb
+  have hp' (i : A) (j : Fin B.card) :
+      (p' s(Sum.inl i, Sum.inr j) : ℝ) ≤ t * v' j * u' i := hp i (B.equivFin.symm j)
+  let event : Set (Config Y) := {η | a + ε < Q' η}
+  have hevent : MeasurableSet event := by
+    apply measurableSet_of_determined_finite (Set.toFinite (Set.univ : Set (Sym2 Y)))
+    intro η
+    rw [Set.inter_univ]
+  have hpre : {ω : Config X | ENNReal.ofReal (a + ε) <
+      ∑ xy ∈ S ×ˢ S, if ω ∩ P ∈ localConn (↑S : Set X) xy.1 xy.2
+      then m xy.1 * m xy.2 else 0} = pull ⁻¹' event := by
+    ext ω
+    change (ENNReal.ofReal (a + ε) < _) ↔ (a + ε < Q' (pull ω))
+    rw [hQ, ENNReal.ofReal_lt_ofReal_iff_of_nonneg (add_nonneg ha₀ hε.le)]
+  have hmap := law_map_preimage_sym2Map f p
+  have hmeasure : (law p).real (pull ⁻¹' event) = (law p').real event := by
+    rw [measureReal_def, measureReal_def, ← hmap,
+      Measure.map_apply (measurable_preimage_sym2Map f) hevent]
+  rw [hpre, hmeasure]
+  have h := law_bipartite_squared_mass_tail_fin u' v' (fun i => NNReal.coe_nonneg _)
+    (fun j => NNReal.coe_nonneg _) p' ht hε ha' hp'
+  exact h.trans (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hb' (sq_nonneg _)) hε.le)
+
+
+open Classical in
+/-- The bipartite attachment bound for finite or countable families. The masses of distinct
+components are summed as extended nonnegative values, and the comparison uses the original
+squared-mass threshold for every finite restriction. -/
+theorem law_bipartite_squared_mass_tail {L R : Type*} [Countable L] [Countable R]
+    (u : L → ℝ≥0) (v : R → ℝ≥0) (p : Sym2 (L ⊕ R) → unitInterval)
+    {t ε : ℝ} (ht : 0 ≤ t) (hε : 0 < ε)
+    (hp : ∀ i j, (p s(Sum.inl i, Sum.inr j) : ℝ) = 1 - Real.exp (-(t * v j * u i)))
+    (ha : (∑' i, (u i : ℝ≥0∞) ^ 2) ≠ ∞) (hb : (∑' j, (v j : ℝ≥0∞) ^ 2) ≠ ∞) :
+    let a := (∑' i, (u i : ℝ≥0∞) ^ 2).toReal
+    let b := (∑' j, (v j : ℝ≥0∞) ^ 2).toReal
+    let P : Set (Sym2 (L ⊕ R)) := {e | ∃ i j, e = s(Sum.inl i, Sum.inr j)}
+    let m : L ⊕ R → ℝ≥0∞ := Sum.elim (fun i => u i) (fun j => v j)
+    let G := fun ω : Config (L ⊕ R) => openGraph (ω ∩ P)
+    (law p).real {ω | ENNReal.ofReal (a + ε) <
+      ∑' C : (G ω).ConnectedComponent, (∑' x : C.supp, m x.1) ^ 2} ≤
+      (1 + t * (a + ε)) ^ 2 * b / ε := by
+  intro a b P m G
+  obtain ⟨A, hA, hAcover⟩ := exists_finset_exhaustion (V := L)
+  obtain ⟨B, hB, hBcover⟩ := exists_finset_exhaustion (V := R)
+  let X := L ⊕ R
+  let S (n : ℕ) := (A n).disjSum (B n)
+  have hS : Monotone (fun n => (↑(S n) : Set X)) := by
+    intro i j hij x hx
+    cases x with
+    | inl x => exact Finset.inl_mem_disjSum.mpr (hA hij (Finset.inl_mem_disjSum.mp hx))
+    | inr x => exact Finset.inr_mem_disjSum.mpr (hB hij (Finset.inr_mem_disjSum.mp hx))
+  have hcover (x : X) : ∃ n, x ∈ (↑(S n) : Set X) := by
+    cases x with
+    | inl x => obtain ⟨n, hn⟩ := hAcover x; exact ⟨n, Finset.inl_mem_disjSum.mpr hn⟩
+    | inr x => obtain ⟨n, hn⟩ := hBcover x; exact ⟨n, Finset.inr_mem_disjSum.mpr hn⟩
+  let Q (n : ℕ) (ω : Config X) : ℝ≥0∞ := ∑ xy ∈ S n ×ˢ S n,
+    if ω ∩ P ∈ localConn (↑(S n) : Set X) xy.1 xy.2 then m xy.1 * m xy.2 else 0
+  have hAgree (ω : Config X) :
+      Monotone (fun n => Q n ω) ∧
+      (∑' C : (G ω).ConnectedComponent, (∑' x : C.supp, m x.1) ^ 2) = ⨆ n, Q n ω := by
+    let rel (n : ℕ) (xy : X × X) := ω ∩ P ∈ localConn (↑(S n) : Set X) xy.1 xy.2
+    have hr : Monotone rel := fun _ _ hij xy hx =>
+      localConn_mono_set (hS hij) xy.1 xy.2 hx
+    have hs (n : ℕ) (xy : X × X) (he : rel n xy) : xy ∈ S n ×ˢ S n := by
+      obtain ⟨hx, hy, _⟩ := mem_localConn.mp he
+      exact Finset.mem_product.mpr ⟨hx, hy⟩
+    obtain ⟨hm, heq⟩ := tsum_pair_weight_eq_iSup S rel hr hs m
+    dsimp only at hm heq
+    refine ⟨hm, ?_⟩
+    rw [← heq, tsum_prod']
+    let c := (G ω).connectedComponentMk
+    have hC (C : (G ω).ConnectedComponent) :
+        (∑' x : C.supp, m x.1) = ∑' x : {x // c x = C}, m x.1 := by
+      have he (x : X) : x ∈ C.supp ↔ c x = C := SimpleGraph.ConnectedComponent.mem_supp_iff C x
+      change (∑' x : {x // x ∈ C.supp}, m x.1) = ∑' x : {x // c x = C}, m x.1
+      exact (Equiv.subtypeEquivRight he).tsum_eq (fun x : {x // c x = C} => m x.1)
+    simp_rw [hC, tsum_sq_fibre_mass_eq_tsum_connected_pairs]
+    apply tsum_congr
+    intro x
+    rw [show (∑' y : {y // c y = c x}, m y.1) =
+      ∑' y : X, if c y = c x then m y else 0 by
+        calc
+          _ = ∑' y : (↑{y : X | c y = c x} : Type _), m y.1 := rfl
+          _ = ∑' y : X, {y | c y = c x}.indicator m y :=
+            _root_.tsum_subtype {y | c y = c x} m
+          _ = _ := tsum_congr fun y => by
+            by_cases h : c y = c x <;> simp [h]]
+    rw [← ENNReal.tsum_mul_left]
+    apply tsum_congr
+    intro y
+    have hxy : (∃ n, rel n (x, y)) ↔ c y = c x := by
+      rw [show (∃ n, rel n (x, y)) ↔ ω ∩ P ∈ ⋃ n, localConn (↑(S n) : Set X) x y
+        from Set.mem_iUnion.symm, ← conn_eq_iUnion_localConn hS hcover, mem_conn_iff]
+      exact SimpleGraph.ConnectedComponent.eq.symm.trans eq_comm
+    rw [hxy]
+    split_ifs <;> simp
+  have hQmono : Monotone Q := fun _ _ hij ω => (hAgree ω).1 hij
+  have hA' (n : ℕ) : (∑ i ∈ A n, (u i : ℝ) ^ 2) ≤ a := by
+    have h := ENNReal.toReal_mono ha (sum_le_tsum (f := fun i => (u i : ℝ≥0∞) ^ 2) (A n))
+    rw [ENNReal.toReal_sum (fun _ _ => ENNReal.pow_ne_top ENNReal.coe_ne_top)] at h
+    simpa only [a, ENNReal.toReal_pow, ENNReal.coe_toReal] using h
+  have hB' (n : ℕ) : (∑ j ∈ B n, (v j : ℝ) ^ 2) ≤ b := by
+    have h := ENNReal.toReal_mono hb (sum_le_tsum (f := fun j => (v j : ℝ≥0∞) ^ 2) (B n))
+    rw [ENNReal.toReal_sum (fun _ _ => ENNReal.pow_ne_top ENNReal.coe_ne_top)] at h
+    simpa only [b, ENNReal.toReal_pow, ENNReal.coe_toReal] using h
+  have hprob (i : L) (j : R) : (p s(Sum.inl i, Sum.inr j) : ℝ) ≤ t * v j * u i := by
+    rw [hp]
+    linarith [Real.add_one_le_exp (-(t * v j * u i))]
+  simp_rw [(hAgree _).2]
+  have ha₀ : 0 ≤ a := ENNReal.toReal_nonneg
+  have hb₀ : 0 ≤ b := ENNReal.toReal_nonneg
+  exact measureReal_lt_iSup_le_of_monotone (law p) Q hQmono _ (by positivity)
+    (fun n => law_bipartite_restriction_tail (A n) (B n) u v p ht hε ha₀
+      (hA' n) (hB' n) hprob)
 
 end PercLib.Percolation.Bond
