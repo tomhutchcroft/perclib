@@ -339,6 +339,7 @@ public import PercLib.Percolation.Bond.AmplitudeContraction
 public import PercLib.Percolation.Bond.ArmContraction
 public import PercLib.Percolation.Bond.BallExploration
 public import PercLib.Percolation.Bond.Basic
+public import PercLib.Percolation.Bond.BipartiteAttachmentMass
 public import PercLib.Percolation.Bond.BoundaryContraction
 public import PercLib.Percolation.Bond.BoundarySusceptibility
 public import PercLib.Percolation.Bond.ChemicalMoments
