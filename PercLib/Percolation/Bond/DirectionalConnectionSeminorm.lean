@@ -38,6 +38,34 @@ private theorem sum_zsmul_single (x : Fin d → ℤ) :
     simp [Pi.single_eq_of_ne hij.symm]
   · simp
 
+/-- A finite rational vector admits a positive integer common denominator. -/
+theorem exists_clear_denominators (v : Fin d → ℚ) :
+    ∃ k : ℕ, 0 < k ∧ ∀ i, ∃ z : ℤ, (z : ℚ) = k * v i := by
+  classical
+  have h (s : Finset (Fin d)) : ∃ k : ℕ, 0 < k ∧ ∀ i ∈ s, ∃ z : ℤ, (z : ℚ) = k * v i := by
+    induction s using Finset.induction_on with
+    | empty => exact ⟨1, by decide, by simp⟩
+    | insert i s hi ih =>
+      obtain ⟨k, hk, hks⟩ := ih
+      let a := v i
+      have ha : (a.num : ℚ) = (a.den : ℚ) * a := by
+        have hd : (a.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr a.den_ne_zero
+        have hh := (div_eq_iff hd).mp a.num_div_den
+        simpa only [mul_comm] using hh
+      refine ⟨k * a.den, Nat.mul_pos hk a.den_pos, fun j hj => ?_⟩
+      rcases Finset.mem_insert.mp hj with rfl | hj
+      · refine ⟨(k : ℤ) * a.num, ?_⟩
+        push_cast
+        rw [ha]
+        ring
+      · obtain ⟨z, hz⟩ := hks j hj
+        refine ⟨(a.den : ℤ) * z, ?_⟩
+        push_cast
+        rw [hz]
+        ring
+  obtain ⟨k, hk, hv⟩ := h Finset.univ
+  exact ⟨k, hk, fun i => hv i (Finset.mem_univ i)⟩
+
 variable (q : Sym2 (Fin d → ℤ) → unitInterval)
 
 local notation "D" => fun x => -Real.log (ENNReal.toReal (tau q 0 x))
@@ -227,6 +255,39 @@ omit hinv in
 /-- The lattice rate is nonnegative, including in degenerate models. -/
 theorem latticeConnectionRate_nonneg (x : Fin d → ℤ) : 0 ≤ latticeConnectionRate q x := by
   exact le_ciInf fun n => div_nonneg (neg_log_tau_nonneg q _ _) (Nat.cast_nonneg _)
+
+/-- Clearing denominators gives the same rate for any two representations of a ray point. -/
+theorem latticeConnectionRate_div_eq
+    (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1))
+    (x y : Fin d → ℤ) {k l : ℕ} (hk : k ≠ 0) (hl : l ≠ 0)
+    (h : l • x = k • y) :
+    latticeConnectionRate q x / k = latticeConnectionRate q y / l := by
+  have hr := congrArg (latticeConnectionRate q) h
+  rw [latticeConnectionRate_nsmul q hinv hstep, latticeConnectionRate_nsmul q hinv hstep] at hr
+  rw [div_eq_div_iff (Nat.cast_ne_zero.mpr hk) (Nat.cast_ne_zero.mpr hl)]
+  simpa only [mul_comm] using hr
+
+omit hinv in
+/-- The rate on rational vectors, obtained from a positive common denominator. -/
+def rationalConnectionRate (v : Fin d → ℚ) : ℝ :=
+  let h := exists_clear_denominators v
+  latticeConnectionRate q (fun i => (h.choose_spec.2 i).choose) / h.choose
+
+/-- The rational rate may be computed with any positive common denominator. -/
+theorem rationalConnectionRate_eq
+    (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1))
+    (v : Fin d → ℚ) (x : Fin d → ℤ) {k : ℕ} (hk : 0 < k)
+    (hx : ∀ i, (x i : ℚ) = k * v i) :
+    rationalConnectionRate q v = latticeConnectionRate q x / k := by
+  unfold rationalConnectionRate
+  dsimp only
+  let h := exists_clear_denominators v
+  apply latticeConnectionRate_div_eq q hinv hstep _ _ h.choose_spec.1.ne' hk.ne'
+  ext i
+  apply Int.cast_injective (α := ℚ)
+  simp only [Pi.smul_apply, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast]
+  rw [(h.choose_spec.2 i).choose_spec, hx]
+  ring
 
 end PercLib.Percolation.Bond
 
