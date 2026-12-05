@@ -146,11 +146,12 @@ theorem exists_star_spatial_localization_not_second_moment :
     | none => exact (hx rfl).elim
     | some i => exact pow_pos (hrad i.1) _
   obtain ⟨g, hd⟩ := exists_star_metric (none : Star) height hheight hheight'
-
   let : MetricSpace Star := g
   let m (r : ℝ) := ⌊r⌋₊ - 2
   let group (n : ℕ) : Finset Star :=
-    Finset.univ.map ⟨fun i => some ⟨n, i⟩, by intro i j h; exact eq_of_heq (Sigma.mk.inj (Option.some.inj h)).2⟩
+    Finset.univ.map ⟨fun i => some ⟨n, i⟩, by
+      intro i j h
+      exact eq_of_heq (Sigma.mk.inj (Option.some.inj h)).2⟩
   let K (r : ℝ) (b : Bool) : Finset Star :=
     if b = true ∧ r = radius (m r) then insert none (group (m r)) else {none}
   let a (r : ℝ) : unitInterval := ⟨(leaves (m r) : ℝ) ^ (-(3 / 2) : ℝ),
