@@ -20,6 +20,7 @@ public import PercLib.Analysis.HadamardPowers
 public import PercLib.Analysis.HadamardQuadForm
 public import PercLib.Analysis.HardyMajorant
 public import PercLib.Analysis.HomogeneousBallIntegrals
+public import PercLib.Analysis.InvariantPositiveOperatorSqrt
 public import PercLib.Analysis.InverseSquareBlock
 public import PercLib.Analysis.LaplaceUniqueness
 public import PercLib.Analysis.LazyWalkThresholds
