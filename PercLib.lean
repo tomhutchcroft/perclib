@@ -106,6 +106,7 @@ public import PercLib.Combinatorics.Tags.SAWGenerating
 public import PercLib.Combinatorics.Tags.TreeSplitting
 public import PercLib.Combinatorics.TreeSplitting
 public import PercLib.Meta.Tag
+public import PercLib.Models.AllLatticeCompoundLaw
 public import PercLib.Models.BinaryTree
 public import PercLib.Models.BinaryTreeArm
 public import PercLib.Models.BinaryTreeAsymptotics
