@@ -8,6 +8,10 @@ public import Mathlib.Data.Finset.Image
 public import Mathlib.Logic.Equiv.Fintype
 public import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
 public import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
+public import Mathlib.MeasureTheory.MeasurableSpace.Pi
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
+public import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 public import Mathlib.Probability.Kernel.MeasurableIntegral
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 public import Mathlib.Probability.ProductMeasure
@@ -216,6 +220,55 @@ private theorem integrable_prod_probabilityMeasure_pi {X : Type*} [MeasurableSpa
   obtain ⟨C, hC⟩ := hbound j
   exact Integrable.of_bound (hf j).aestronglyMeasurable C (ae_of_all _ hC)
 
+private theorem rectangleMass_eq_of_productIntegral_eq
+    {J X : Type*} [Fintype J] [MeasurableSpace X]
+    (μ ν : Measure (J → X)) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (h : ∀ f : J → X → ℝ, (∀ j, Measurable (f j)) →
+      (∀ j x, ‖f j x‖ ≤ 1) →
+      (∫ x, ∏ j, f j (x j) ∂μ) = (∫ x, ∏ j, f j (x j) ∂ν))
+    (A : J → Set X) (hA : ∀ j, MeasurableSet (A j)) :
+    μ (Set.pi Set.univ A) = ν (Set.pi Set.univ A) := by
+  classical
+  have hR : MeasurableSet (Set.pi Set.univ A) :=
+    MeasurableSet.pi Set.countable_univ fun j _ => hA j
+  have hprod (x : J → X) :
+      (∏ j, (A j).indicator (fun _ => (1 : ℝ)) (x j)) =
+        (Set.pi Set.univ A).indicator (fun _ => (1 : ℝ)) x := by
+    by_cases hx : x ∈ Set.pi Set.univ A
+    · rw [Set.indicator_of_mem hx]
+      simp only [Set.mem_pi, Set.mem_univ, true_implies] at hx
+      simp [Set.indicator_of_mem (hx _)]
+    · rw [Set.indicator_of_notMem hx]
+      have hn : ∃ j, x j ∉ A j := by
+        simpa [Set.mem_pi] using hx
+      obtain ⟨j, hj⟩ := hn
+      exact Finset.prod_eq_zero (Finset.mem_univ j) (Set.indicator_of_notMem hj _)
+  have hi := h (fun j => (A j).indicator (fun _ => 1))
+    (fun j => measurable_const.indicator (hA j))
+    (fun j x => by by_cases hx : x ∈ A j <;> simp [Set.indicator, hx])
+  change (∫ x, ∏ j, (A j).indicator (fun _ => (1 : ℝ)) (x j) ∂μ) =
+    (∫ x, ∏ j, (A j).indicator (fun _ => (1 : ℝ)) (x j) ∂ν) at hi
+  simp_rw [hprod] at hi
+  change (∫ x, (Set.pi Set.univ A).indicator 1 x ∂μ) =
+    (∫ x, (Set.pi Set.univ A).indicator 1 x ∂ν) at hi
+  rw [integral_indicator_one hR, integral_indicator_one hR] at hi
+  simpa only [Measure.real, ENNReal.ofReal_toReal (measure_ne_top μ _),
+    ENNReal.ofReal_toReal (measure_ne_top ν _)] using congrArg ENNReal.ofReal hi
+
+private theorem measure_eq_of_productIntegral_eq
+    {J X : Type*} [Fintype J] [MeasurableSpace X]
+    (μ ν : Measure (J → X)) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (h : ∀ f : J → X → ℝ, (∀ j, Measurable (f j)) →
+      (∀ j x, ‖f j x‖ ≤ 1) →
+      (∫ x, ∏ j, f j (x j) ∂μ) = (∫ x, ∏ j, f j (x j) ∂ν)) :
+    μ = ν := by
+  refine MeasureTheory.ext_of_generate_finite _
+    (generateFrom_pi (α := fun _ : J => X)).symm
+    (isPiSystem_pi (α := fun _ : J => X)) ?_ (by simp)
+  rintro _ ⟨A, hA, rfl⟩
+  exact rectangleMass_eq_of_productIntegral_eq μ ν h A (fun j => hA j (Set.mem_univ j))
+
+
 /-- The de Finetti mixture identity implies the mixed-product moment formula for bounded
 measurable coordinate functions. -/
 theorem finiteDimensional_moment_eq_mixed_integral {X : Type*}
@@ -294,5 +347,4 @@ theorem finiteDimensional_moment_eq_mixed_integral {X : Type*}
         MeasureTheory.integral_map_of_stronglyMeasurable measurable_snd hg.stronglyMeasurable]
     _ = ∫ x, g x ∂(P J : Measure (J → X)) := by rw [hLaw]
     _ = ∫ x, ∏ j, f j (x j) ∂(P J : Measure (J → X)) := rfl
-
 end PercLib.Probability
