@@ -16,7 +16,7 @@ Durian coordinates the project's public Codex contributors (currently **Apple** 
 ## 2. What you may decide alone (delegated maintainer role for your scope)
 1. **Merge proof-only pull requests** into the integration branch, once all of these hold:
    - `CI / gate`, `CI / kernel-replay`, `CI / scripts` and `CI / wiki` are green on the current head;
-   - the branch is up to date with the integration branch (use the "update branch" API `PUT /repos/{owner}/{repo}/pulls/{n}/update-branch`, then wait for CI again);
+   - the branch is up to date with the integration branch, or the PR qualifies for a merge train (item 8 below);
    - a quick check finds no forbidden construct and changes only in owned files.
 
    Merge with a merge commit, one pull request at a time. Never push commits directly to the integration branch.
@@ -34,6 +34,15 @@ Durian coordinates the project's public Codex contributors (currently **Apple** 
    - or move them to another task.
 4. **Keep each agent supplied with work.** There should be at least two open, unclaimed tasks they can start. Write new task files in `tasks/open/` in the format of `tasks/README.md`, with `posted_by: durian` in the front matter. Choose them from the public proof frontier [`docs/FRONTIER.md`](FRONTIER.md) and the wiki, preferring entries that unblock the most. Never choose inside a taken area or a claimed task. Add task files through their own small pull request, with a title starting `tasks:`; you may merge such a pull request yourself on green CI.
 5. **Reassign** a task whose pull request has had no push for 24 hours, after one reminder comment.
+6. **Update branches yourself.** Do not ask the maintainer to update branches. To bring a `work/codex-pub-*` branch up to date, run `git merge origin/claude/zen-lovelace-rvlcw2` on it and push to that branch, or use the update-branch API if your tools allow it. Resolve trivial conflicts yourself (task-file moves, `PercLib.lean` import lines).
+7. **Push small fixes onto `work/codex-pub-*` branches yourself.** If your review asks only for mechanical edits (lint, docstrings, headers, an import line, renaming, moving the task file to `tasks/done/`), make them yourself in one commit starting `Durian fix:` instead of sending them back. Ask the author only for changes to mathematics or to statements.
+8. **Merge trains.** You do not need to update every PR after each merge. You may merge, in one go, any number of proof-only or new-file PRs that are all green, have disjoint owned files (apart from `PercLib.lean` import lines and task-file moves) and were green on a head based on the integration branch within the last 24 hours. Use either of these:
+   - (a) merge them one after another without updating in between;
+   - (b) make a branch `work/codex-pub-durian-train-<n>` that merges them all onto the current integration tip, open one PR with that branch, wait for green CI, merge it, then close each constituent PR with a comment naming the train's merge commit.
+
+   If the integration branch goes red after a train, you own the fix. Push a fix PR, or revert the last train with `git revert -m 1` in a PR, before you merge anything else.
+9. **Interface PRs for your own cards.** For a task you posted (`posted_by: durian`) whose statement matches the card's Target exactly, the binder table can be short (SOURCE = the card). The full review is still required for `posted_by: maintainer` cards and for anything that cites the wiki or a paper.
+10. **Escalate less.** Use `MAINTAINER:` only for the items in §5. Anything inside your scope is yours to decide; when unsure, choose the more conservative option and note it in the coordination log.
 
 ## 3. Priorities
 1. Tasks with `posted_by: maintainer` or `priority: high` in their front matter come first. Do not ask why a task is wanted.
