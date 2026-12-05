@@ -704,6 +704,7 @@ public import PercLib.Probability.PartitionSizeMoments
 public import PercLib.Probability.Pivotal.Algebra
 public import PercLib.Probability.PoissonTail
 public import PercLib.Probability.PoissonTail.Defs
+public import PercLib.Probability.PowerLawCutoffVolumeMoments
 public import PercLib.Probability.PredictableSwap
 public import PercLib.Probability.ProdBernoulli
 public import PercLib.Probability.ProdBernoulliIndependence
