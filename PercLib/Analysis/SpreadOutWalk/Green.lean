@@ -7,6 +7,7 @@ module
 
 public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.SpreadOutWalk.Defs
+public import PercLib.Analysis.SpreadOutWalk.Symbol
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 public import Mathlib.MeasureTheory.Integral.Pi
@@ -149,5 +150,30 @@ theorem tsum_boxStep_mul_exp_coordinate_le {d L : ℕ} (hL : 1 ≤ L) (i : Fin d
       · simp [hout z hz]
     _ = _ := by
       rw [tsum_mul_right, tsum_boxStep (by have hi := i.isLt; omega : 1 ≤ d) hL, one_mul]
+
+/-- A uniform exponential envelope for the absolute Fourier symbol away from the
+period-two exception. -/
+theorem norm_boxStep_symbol_pow_le_exp (d : ℕ) (hd : 1 ≤ d) :
+    ∃ c > 0, ∀ L : ℕ, 1 ≤ L → (d ≠ 1 ∨ L ≠ 1) →
+      ∀ k : Fin d → ℝ, (∀ i, |k i| ≤ Real.pi) → ∀ n : ℕ,
+      ‖latticeFourierRadians (fun z => (boxStep d L z : ℂ)) k‖ ^ n ≤
+        Real.exp (-((n : ℝ) * c * min ((L : ℝ) ^ 2 * ∑ i, k i ^ 2) 1)) := by
+  obtain ⟨c, hc, hgap⟩ := abs_boxStep_symbol_le d hd
+  refine ⟨c, hc, ?_⟩
+  intro L hL hex k hk n
+  let a := c * min ((L : ℝ) ^ 2 * ∑ i, k i ^ 2) 1
+  have hsym :
+      ‖latticeFourierRadians (fun z => (boxStep d L z : ℂ)) k‖ ≤ 1 - a := by
+    have hs : Summable (fun z => ‖boxStep d L z‖) := by
+      simpa only [Complex.norm_real] using (summable_norm_boxStep_complex hd hL)
+    have hcos := latticeFourierRadians_eq_cosine_tsum
+      (u := boxStep d L) hs (boxStep_neg d L) k
+    rw [hcos]
+    simp_rw [← Complex.ofReal_mul, ← Complex.ofReal_tsum, Complex.norm_real, Real.norm_eq_abs]
+    exact hgap L hL hex k hk
+  have hexp : 1 - a ≤ Real.exp (-a) := by linarith [Real.add_one_le_exp (-a)]
+  calc
+    _ ≤ Real.exp (-a) ^ n := pow_le_pow_left₀ (norm_nonneg _) (hsym.trans hexp) n
+    _ = _ := by rw [← Real.exp_nat_mul]; congr 1; dsimp [a]; ring
 
 end PercLib.Analysis
