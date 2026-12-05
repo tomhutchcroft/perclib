@@ -16,6 +16,7 @@ public import PercLib.Probability.DiscreteLayerCake
 public import PercLib.Analysis.Tauberian.Laplace
 public import PercLib.Analysis.RegularVariation.Algebra
 public import Mathlib.Analysis.PSeries
+public import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 
 /-!
 # Exact small-field asymptotics of the ghost transform
@@ -122,19 +123,17 @@ variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {T : Ω → ℕ∞}
 /-- **Mean as a sum of tails.** `E T = ∑_{n ≥ 0} P(T ≥ n + 1)`. -/
 theorem lintegral_enat_eq_tsum (hT : Measurable T) :
     ∫⁻ ω, (T ω : ℝ≥0∞) ∂μ = ∑' n : ℕ, μ {ω | ((n + 1 : ℕ) : ℕ∞) ≤ T ω} := by
-  have hint : ∀ ω, (T ω : ℝ≥0∞) = ⊤ ∨ ∃ m : ℕ, (T ω : ℝ≥0∞) = (m : ℝ≥0∞) := fun ω => by
-    induction T ω using ENat.recTopCoe with
-    | top => exact Or.inl (by simp)
-    | coe m => exact Or.inr ⟨m, by simp⟩
-  rw [lintegral_eq_tsum_meas_ge (μ := μ) (X := fun ω => (T ω : ℝ≥0∞))
-    ((measurable_of_countable (fun t : ℕ∞ => (t : ℝ≥0∞))).comp hT) hint]
-  · congr 1
-    ext n
-    congr 1
-    ext ω
-    simp only [Set.mem_ofPred_eq]
-    rw [show ((n : ℝ≥0∞) + 1) = (((n + 1 : ℕ) : ℕ∞) : ℝ≥0∞) by push_cast; rfl]
-    exact ENat.toENNReal_le
+  rw [MeasureTheory.lintegral_enat_eq_tsum μ
+    (fun n => hT (show MeasurableSet (Set.Ioi (n : ℕ∞)) from trivial))]
+  congr 1
+  ext n
+  congr 1
+  ext ω
+  change (n : ℕ∞) < T ω ↔ ((n + 1 : ℕ) : ℕ∞) ≤ T ω
+  induction T ω using ENat.recTopCoe with
+  | top => simp
+  | coe m =>
+    rw [ENat.natCast_lt_natCast, ENat.natCast_le_natCast, Nat.succ_le_iff]
 
 /-- Tails tending to zero force `P(T = ∞) = 0`. -/
 theorem measure_eq_top_eq_zero_of_tendsto [IsFiniteMeasure μ]

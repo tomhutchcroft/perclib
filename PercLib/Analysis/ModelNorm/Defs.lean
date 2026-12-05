@@ -13,6 +13,7 @@ revision has no bundled norm-as-a-function type (`AddGroupNorm` has no homogenei
 module
 
 public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
+public import TauCeti.Analysis.Normed.Module.Homogeneous
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 
 /-! # Model norms
@@ -193,14 +194,12 @@ theorem exists_le_mul_norm (N : ModelNorm E) : ∃ C, 0 < C ∧ ∀ v : E, N v �
 /-- **Equivalence of norms**: on a finite-dimensional normed space, a model norm dominates a
 positive multiple of the ambient norm. -/
 theorem exists_pos_mul_norm_le (N : ModelNorm E) : ∃ κ, 0 < κ ∧ ∀ v : E, κ * ‖v‖ ≤ N v := by
-  set C := ‖((toCLE N).symm : WithModelNorm N →L[ℝ] E)‖ + 1
-  have hC : 0 < C := by positivity
-  refine ⟨C⁻¹, inv_pos.2 hC, fun v => ?_⟩
-  have h := ((toCLE N).symm : WithModelNorm N →L[ℝ] E).le_opNorm (equiv N v)
-  have h' : ‖v‖ ≤ C * N v :=
-    h.trans (mul_le_mul_of_nonneg_right (by simp [C]) (apply_nonneg N v))
-  rw [inv_mul_le_iff₀ hC]
-  exact h'
+  have hhom (c : ℝ) (hc : 0 ≤ c) (v : E) : N (c • v) = c • N v := by
+    simpa only [smul_eq_mul, Real.norm_eq_abs, abs_of_nonneg hc] using map_smul_eq_mul N c v
+  obtain ⟨κ, hκ, hle⟩ := Continuous.exists_pos_mul_norm_le N.continuous
+    (fun _ hv => fun h => hv (N.map_eq_zero_iff.mp h)) hhom
+  refine ⟨κ, hκ, fun v => ?_⟩
+  simpa only [Real.norm_eq_abs, abs_of_nonneg (apply_nonneg N v)] using hle v
 
 end ModelNorm
 

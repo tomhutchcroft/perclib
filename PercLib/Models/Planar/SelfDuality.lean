@@ -247,10 +247,10 @@ theorem law_crossing_zero_eq_half (lo : LatticeSite 2) (n : ℕ)
   have h3 : law q D = law q E := by
     obtain ⟨φ₁, hφ₁⟩ := exists_zdGraph_iso_perm (d := 2) (Equiv.swap 0 1)
     obtain ⟨φ₂, hφ₂⟩ := exists_zdGraph_iso_add (d := 2) ![lo 0 + 1 - lo 1, lo 1 - lo 0]
-    set φ := φ₁.trans φ₂ with hφdef
+    set φ := φ₁.trans φ₂ with hφ_eq
     have hφ : ∀ v, φ v 0 = v 1 + (lo 0 + 1 - lo 1) ∧ φ v 1 = v 0 + (lo 1 - lo 0) := by
       intro v
-      refine ⟨?_, ?_⟩ <;> simp [hφdef, hφ₁, hφ₂]
+      refine ⟨?_, ?_⟩ <;> simp [hφ_eq, hφ₁, hφ₂]
     have hbox : φ '' Icc ![lo 0, lo 1 - 1] ![hi 0 - 1, hi 1] = Icc lo hi := by
       ext w
       simp only [mem_image, mem_Icc_two_iff, Matrix.cons_val_zero, Matrix.cons_val_one]
