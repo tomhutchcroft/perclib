@@ -24,6 +24,7 @@ evaluations, which generate the evaluation σ-algebra on finite measures.
 * `finiteMeasure_measurableSpace_eq_comap_lintegral` identifies the generated σ-algebra.
 * `Measure.ext_of_forall_map_finiteMeasure_lintegral_eq` gives the corresponding law
   extensionality.
+* `Measure.ext_of_forall_map_finiteMeasure_integral_eq` gives the real-test form.
 * `Measure.ext_of_forall_integral_pow_eq_of_mgf_near_zero` proves scalar determinacy.
 * `Measure.ext_of_forall_dual_moment_eq_of_mgf_near_zero` gives directional determinacy.
 -/
@@ -91,6 +92,46 @@ theorem Measure.ext_of_forall_map_finiteMeasure_lintegral_eq
   have hS' : MeasurableSet[MeasurableSpace.comap e inferInstance] S := hgen ▸ hS
   obtain ⟨T, hT, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hS'
   simpa only [Measure.map_apply he hT] using congrArg (fun q => q T) hm
+
+/-- Finite families of real bounded continuous test integrals determine the law. -/
+theorem Measure.ext_of_forall_map_finiteMeasure_integral_eq
+    {ρ ρ' : Measure (FiniteMeasure E)} [IsFiniteMeasure ρ]
+    (h : ∀ (n : ℕ) (f : Fin n → E →ᵇ ℝ),
+      ρ.map (fun (μ : FiniteMeasure E) i => ∫ x, f i x ∂(μ : Measure E)) =
+        ρ'.map (fun (μ : FiniteMeasure E) i => ∫ x, f i x ∂(μ : Measure E))) :
+    ρ = ρ' := by
+  apply Measure.ext_of_forall_map_finiteMeasure_lintegral_eq
+  intro I
+  let e := I.equivFin
+  let g : Fin I.card → E →ᵇ ℝ := fun i =>
+    BoundedContinuousFunction.comp ((↑) : ℝ≥0 → ℝ) NNReal.isometry_coe.lipschitzWith
+      (e.symm i).val
+  let eval : FiniteMeasure E → Fin I.card → ℝ := fun μ i =>
+    ∫ x, g i x ∂(μ : Measure E)
+  let Φ : (Fin I.card → ℝ) → I → ℝ≥0∞ := fun v i => ENNReal.ofReal (v (e i))
+  have hΦ : Measurable Φ := Measurable.of_eval fun _ =>
+    ENNReal.measurable_ofReal.comp (measurable_pi_apply _)
+  have h_eval : ∀ (μ : FiniteMeasure E) i,
+      eval μ i = (∫⁻ x, ((e.symm i).val x : ℝ≥0∞) ∂(μ : Measure E)).toReal := by
+    intro μ i
+    exact (BoundedContinuousFunction.toReal_lintegral_coe_eq_integral
+      (e.symm i).val (μ : Measure E)).symm
+  have hev : Measurable eval := Measurable.of_eval fun i => by
+    simp_rw [h_eval]
+    exact ENNReal.measurable_toReal.comp
+      ((Measure.measurable_lintegral (e.symm i).val.measurable_coe_ennreal_comp).comp
+        measurable_subtype_coe)
+  have hcomp : Φ ∘ eval =
+      fun (μ : FiniteMeasure E) (f : I) =>
+        ∫⁻ x, (f.val x : ℝ≥0∞) ∂(μ : Measure E) := by
+    funext μ i
+    simp only [Function.comp_apply, Φ, h_eval, Equiv.symm_apply_apply]
+    exact ENNReal.ofReal_toReal
+      (BoundedContinuousFunction.lintegral_lt_top_of_nnreal (μ : Measure E) i.val).ne
+  have hh : ρ.map eval = ρ'.map eval := h _ g
+  have hh' := congrArg (fun η : Measure (Fin I.card → ℝ) => η.map Φ) hh
+  change (ρ.map eval).map Φ = (ρ'.map eval).map Φ at hh'
+  simpa only [Measure.map_map hΦ hev, hcomp] using hh'
 
 open ProbabilityTheory
 
