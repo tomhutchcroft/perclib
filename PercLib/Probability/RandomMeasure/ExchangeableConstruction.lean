@@ -8,6 +8,7 @@ public import Mathlib.Data.Finset.Image
 public import Mathlib.Logic.Equiv.Fintype
 public import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
 public import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.MeasurableSpace.Pi
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
@@ -347,4 +348,6 @@ theorem finiteDimensional_moment_eq_mixed_integral {X : Type*}
         MeasureTheory.integral_map_of_stronglyMeasurable measurable_snd hg.stronglyMeasurable]
     _ = ∫ x, g x ∂(P J : Measure (J → X)) := by rw [hLaw]
     _ = ∫ x, ∏ j, f j (x j) ∂(P J : Measure (J → X)) := rfl
+
+
 end PercLib.Probability
