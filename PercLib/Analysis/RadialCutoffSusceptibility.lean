@@ -15,6 +15,11 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 
 The exact lattice shell counts and an integral comparison give the uniform
 power law in CAV9 of the wiki article `cutoff-scaling`.
+
+## Main results
+
+* `radial_cutoff_susceptibility_scaling` gives summability and uniform two-sided bounds.
+* `radial_cutoff_susceptibility_exponent` derives the exponent along a positive cutoff parameter.
 -/
 
 @[expose] public section
