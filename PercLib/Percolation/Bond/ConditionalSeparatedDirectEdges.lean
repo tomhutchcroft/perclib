@@ -27,6 +27,7 @@ On the lattice the unordered edge intensities include even displacement kernels
 * `condExp_lattice_cross_edge_scale` gives the intensity, mean and probability bounds.
 * `eventually_lattice_cross_edge_probability_bounds` extends them to all large radii.
 * `direct_cross_edge_probability_regimes` gives the three large-radius regimes.
+* `lattice_selected_cross_edge_probability_regimes` applies them to the selected bonds.
 -/
 
 @[expose] public section
@@ -494,5 +495,54 @@ theorem eventually_lattice_cross_edge_probability_bounds {d : ℕ}
   have hBound := (condExp_lattice_cross_edge_scale (U R) (W R) hdisj J β (A R) (B R)
     hα hR' ha hab hc hC hρ hρM hsep htail hr₀ hs hA hB hcard).2
   simpa only [k₁, k₂, ← mul_assoc, neg_mul] using hBound
+
+open Classical in
+/-- The conditional and averaged probabilities of at least one open selected cross
+bond obey the three regimes at the exponent `d - α`. For `α < d` the bounds on the
+conditional probability hold almost surely at each sufficiently large radius. -/
+theorem lattice_selected_cross_edge_probability_regimes {d : ℕ}
+    (U W : ℝ → Finset (Fin d → ℤ)) (J : Sym2 (Fin d → ℤ) → ℝ≥0) (β : ℝ≥0) (hβ : 0 < β)
+    (A : ∀ R, Config (Fin d → ℤ) → Finset (U R))
+    (B : ∀ R, Config (Fin d → ℤ) → Finset (W R))
+    {α a b c C ρ M r₀ : ℝ} (hα : 0 < α)
+    (ha : 0 < a) (hab : a ≤ b) (hc : 0 < c) (hC : 0 < C) (hρ : 0 < ρ) (hρM : ρ ≤ M)
+    (htail : ∀ x y : Fin d → ℤ, r₀ ≤ ‖y - x‖ →
+      c * ‖y - x‖ ^ (-(d : ℝ) - α) ≤ (J s(x, y) : ℝ) ∧
+      (J s(x, y) : ℝ) ≤ C * ‖y - x‖ ^ (-(d : ℝ) - α)) :
+    let e := fun R (p : U R × W R) => s((p.1 : Fin d → ℤ), (p.2 : Fin d → ℤ))
+    let Z := fun R (ω : Config (Fin d → ℤ)) => (Subtype.val ⁻¹' ω : Set ↥((Set.range (e R))ᶜ))
+    let m := fun R => MeasurableSpace.comap (Z R) inferInstance
+    let μ := law (intensityProfile J β)
+    let D := fun R => {ω | ∀ p ∈ (A R ω).product (B R ω), e R p ∉ ω}
+    let k₁ := c * ρ ^ 2 * b ^ (-(d : ℝ) - α)
+    let k₂ := C * M ^ 2 * a ^ (-(d : ℝ) - α)
+    let P := fun R ω => μ[(D R)ᶜ.indicator (1 : Config (Fin d → ℤ) → ℝ) | m R] ω
+    let p := fun R => μ.real (D R)ᶜ
+    (∀ᶠ R in atTop, Disjoint (U R) (W R) ∧
+      (∀ x ∈ U R, ∀ y ∈ W R, a * R ≤ ‖y - x‖ ∧ ‖y - x‖ ≤ b * R) ∧
+      Measurable[m R] (A R) ∧ Measurable[m R] (B R) ∧
+      (∀ᵐ ω ∂μ, ρ * R ^ d ≤ ((A R ω).card : ℝ) ∧ ((A R ω).card : ℝ) ≤ M * R ^ d ∧
+        ρ * R ^ d ≤ ((B R ω).card : ℝ) ∧ ((B R ω).card : ℝ) ≤ M * R ^ d)) →
+    (α < d → Tendsto p atTop (𝓝 1) ∧ ∀ ε > 0, ∀ᶠ R in atTop,
+      ∀ᵐ ω ∂μ, 1 - ε ≤ P R ω ∧ P R ω ≤ 1) ∧
+    (α = d → ∃ l u : ℝ, 0 < l ∧ u < 1 ∧ ∀ᶠ R in atTop,
+      (∀ᵐ ω ∂μ, l ≤ P R ω ∧ P R ω ≤ u) ∧ l ≤ p R ∧ p R ≤ u) ∧
+    ((d : ℝ) < α → ∀ᶠ R in atTop,
+      (∀ᵐ ω ∂μ, (β : ℝ) * k₁ * R ^ ((d : ℝ) - α) / 2 ≤ P R ω ∧
+        P R ω ≤ (β : ℝ) * k₂ * R ^ ((d : ℝ) - α)) ∧
+      (β : ℝ) * k₁ * R ^ ((d : ℝ) - α) / 2 ≤ p R ∧
+      p R ≤ (β : ℝ) * k₂ * R ^ ((d : ℝ) - α)) := by
+  intro e Z m μ D k₁ k₂ P p hsel
+  have hb : 0 < b := ha.trans_le hab
+  have hβ' : 0 < (β : ℝ) := by exact_mod_cast hβ
+  have hk₁ : 0 < (β : ℝ) * k₁ := by
+    dsimp only [k₁]
+    positivity
+  have h := eventually_lattice_cross_edge_probability_bounds U W J β A B
+    hα ha hab hc hC hρ hρM htail hsel
+  obtain ⟨hpos, hzero, hneg⟩ := direct_cross_edge_probability_regimes μ P p
+    (s := (d : ℝ) - α) (k₁ := (β : ℝ) * k₁) (k₂ := (β : ℝ) * k₂) hk₁ h
+  exact ⟨fun hαd => hpos (sub_pos.mpr hαd),
+    fun hαd => hzero (sub_eq_zero.mpr hαd.symm), fun hαd => hneg (sub_neg.mpr hαd)⟩
 
 end PercLib.Percolation.Bond
