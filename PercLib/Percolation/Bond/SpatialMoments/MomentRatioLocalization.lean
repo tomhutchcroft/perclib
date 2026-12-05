@@ -119,7 +119,7 @@ can vary with `r`. The root guarantees the denominator is positive. -/
 theorem cluster_moment_relative_ball_loss [AddGroup V] [Countable V]
     (ρ : Sym2 V → unitInterval) (o : V) {N : V → ℝ} {p Cp r C A : ℝ}
     (hp : 0 < p) (hCp : 0 ≤ Cp) (hr : 0 < r) (hC : 0 < C) (n : ℕ)
-    (hA : 0 ≤ A) (hA₀ : n = 0 → A = 1)
+    (hA₀ : n = 0 → A = 1)
     (hspatial : spatialMoment ρ o (fun z => ENNReal.ofReal (N z ^ p)) ≤
       ENNReal.ofReal ((Cp * r) ^ p) * chi ρ o) :
     let M := fun j : ℕ => ∫⁻ ω, ((cluster ω o).encard : ℝ≥0∞) ^ j ∂law ρ
@@ -158,17 +158,19 @@ theorem cluster_moment_relative_ball_loss [AddGroup V] [Countable V]
   have hIpos : 0 < I.toReal := ENNReal.toReal_pos (ne_of_gt (zero_lt_one.trans_le hIone)) hM.ne
   have hJfin : J ≠ ⊤ := ne_top_of_le_ne_top hM.ne hJI
   have hout := lintegral_encard_diff_ball_le ρ o hp hr hC hCp hspatial
-  have hquot : M (2 * n + 1) * chi ρ o ≤ ENNReal.ofReal A * I ^ 2 := by
-    apply (ENNReal.toReal_le_toReal (ENNReal.mul_ne_top hHigh.ne hχ.ne)
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.pow_ne_top hM.ne))).1
-    rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal hA, ENNReal.toReal_pow]
-    apply (div_le_iff₀ (sq_pos_of_pos hIpos)).1
+  have hratio : (M (2 * n + 1)).toReal * (chi ρ o).toReal / I.toReal ^ 2 ≤ A := by
     rcases eq_or_ne n 0 with rfl | hn
     · have hfirst : M 1 = chi ρ o := by simp only [M, pow_one, chi]
       change (M 1).toReal * (chi ρ o).toReal / (M 1).toReal ^ 2 ≤ A
       rw [hfirst, hA₀ rfl, ← pow_two]
       exact div_self_le_one (a := (chi ρ o).toReal ^ 2)
     · exact hRatio hn
+  have hA : 0 ≤ A := le_trans (by positivity) hratio
+  have hquot : M (2 * n + 1) * chi ρ o ≤ ENNReal.ofReal A * I ^ 2 := by
+    apply (ENNReal.toReal_le_toReal (ENNReal.mul_ne_top hHigh.ne hχ.ne)
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ENNReal.pow_ne_top hM.ne))).1
+    rw [ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal hA, ENNReal.toReal_pow]
+    exact (div_le_iff₀ (sq_pos_of_pos hIpos)).1 hratio
   have hbase : 0 ≤ Cp / C := div_nonneg hCp hC.le
   have hprod : M (2 * n + 1) * (∫⁻ ω, D ω ∂law ρ) ≤
       (ENNReal.ofReal A * ENNReal.ofReal ((Cp / C) ^ p)) * I ^ 2 := calc
@@ -216,7 +218,7 @@ simultaneously at all cutoffs `r ≥ 1`. The constants `A i` index moment orders
 theorem exists_cluster_moments_le_mul_ball_of_moment_ratios
     [AddGroup V] [Countable V] (ρ : ℝ → Sym2 V → unitInterval) (o : V) {N : V → ℝ}
     {p Cp ε : ℝ} (hp : 0 < p) (hCp : 0 ≤ Cp) (hε : 0 < ε) (A : Fin 4 → ℝ)
-    (hA : ∀ i, 0 ≤ A i) (hA₀ : A 0 = 1)
+    (hA₀ : A 0 = 1)
     (hspatial : ∀ r, 1 ≤ r → spatialMoment (ρ r) o (fun z => ENNReal.ofReal (N z ^ p)) ≤
       ENNReal.ofReal ((Cp * r) ^ p) * chi (ρ r) o) :
     let M := fun (r : ℝ) (j : ℕ) =>
@@ -274,7 +276,7 @@ theorem exists_cluster_moments_le_mul_ball_of_moment_ratios
   have hIpos := ENNReal.toReal_pos (ne_of_gt (zero_lt_one.trans_le hIone)) hm.ne
   have hi₀ (h : (i : ℕ) = 0) : A i = 1 := (Fin.ext h : i = 0).symm ▸ hA₀
   have hLoss := (cluster_moment_relative_ball_loss (ρ r) o hp hCp (by linarith) hC (i : ℕ)
-    (hA i) hi₀ (hspatial r hr) hchi hm hlarge
+    hi₀ (hspatial r hr) hchi hm hlarge
     (fun h => hratio r hr i (fun e => h (congrArg Fin.val e)))).2
   change (I.toReal - J.toReal) / I.toReal ≤ _ at hLoss
   have hFactor : ((i : ℕ) + 1 : ℕ) * Real.sqrt (A i) * (Cp / C) ^ (p / 2) ≤ δ := calc
