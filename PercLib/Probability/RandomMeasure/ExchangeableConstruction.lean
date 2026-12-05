@@ -4,9 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
-public import Mathlib.Logic.Equiv.Fintype
 public import Mathlib.Data.Finset.Image
+public import Mathlib.Logic.Equiv.Fintype
+public import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
+public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.DeFinetti
 
 /-!
@@ -20,6 +21,8 @@ public import TauCeti.Probability.DeFinetti
   inherited from an exchangeable projective family.
 * `existsUnique_deFinettiMixingLaw_of_projectiveFamily` identifies the unique mixture law of the
   resulting path law.
+* `finiteDimensionalLaw_eq_mixture_of_deFinettiMixingLaw` recovers the prescribed finite laws as
+  mixtures of finite product measures.
 -/
 
 public section
@@ -138,5 +141,43 @@ theorem existsUnique_deFinettiMixingLaw_of_projectiveFamily {X : Type*}
     simpa [TauCeti.Probability.pathLaw_def] using
       hfull.exchangeableLaw_pathLaw (fun _ => (measurable_pi_apply _).aemeasurable)
   simpa [μ] using hρ.existsUnique_mixingLaw
+
+/-- A finite coordinate marginal of a de Finetti barycenter is the mixture of the corresponding
+finite product laws. -/
+theorem deFinettiBarycenter_map_restrict {X : Type*} [MeasurableSpace X]
+    (π : Measure (ProbabilityMeasure X)) (J : Finset ℕ) :
+    (Measure.deFinettiBarycenter π).map J.restrict =
+      π.bind fun ν =>
+        ((ProbabilityMeasure.pi (fun _ : J => ν) : ProbabilityMeasure (J → X)) :
+          Measure (J → X)) := by
+  have hJ : Measurable (J.restrict : (ℕ → X) → (J → X)) :=
+    Measurable.of_eval fun _ => measurable_pi_apply _
+  rw [Measure.deFinettiBarycenter_def, Measure.map_bind
+    TauCeti.MeasureTheory.measurable_infinitePi_const.aemeasurable hJ.aemeasurable]
+  refine Measure.bind_congr_right ?_
+  filter_upwards [] with ν
+  rw [Measure.infinitePi_map_restrict]
+  · simp only [ProbabilityMeasure.toMeasure_pi]
+
+/-- A mixing law that represents the path-space extension induces exactly the prescribed
+finite-dimensional laws. -/
+theorem finiteDimensionalLaw_eq_mixture_of_deFinettiMixingLaw {X : Type*}
+    [MeasurableSpace X] [StandardBorelSpace X]
+    (P : ∀ J : Finset ℕ, ProbabilityMeasure (J → X))
+    (μ : ProbabilityMeasure (ℕ → X))
+    (hMarg : ∀ J : Finset ℕ, ProbabilityMeasure.map μ J.restrict = P J)
+    (π : ProbabilityMeasure (ProbabilityMeasure X))
+    (hMix : (μ : Measure (ℕ → X)) =
+      Measure.deFinettiBarycenter (π : Measure (ProbabilityMeasure X)))
+    (J : Finset ℕ) :
+    (P J : Measure (J → X)) =
+      (π : Measure (ProbabilityMeasure X)).bind fun ν =>
+        ((ProbabilityMeasure.pi (fun _ : J => ν) : ProbabilityMeasure (J → X)) :
+          Measure (J → X)) := by
+  have hMarg' : (μ : Measure (ℕ → X)).map J.restrict = (P J : Measure (J → X)) := by
+    simpa only [ProbabilityMeasure.toMeasure_map] using congrArg
+      (fun q : ProbabilityMeasure (J → X) => (q : Measure (J → X))) (hMarg J)
+  rw [hMix, deFinettiBarycenter_map_restrict] at hMarg'
+  exact hMarg'.symm
 
 end PercLib.Probability
