@@ -423,6 +423,7 @@ public import PercLib.Percolation.Bond.HighTemperatureTail
 public import PercLib.Percolation.Bond.Homogeneous.Defs
 public import PercLib.Percolation.Bond.HomogeneousSharpness
 public import PercLib.Percolation.Bond.Host
+public import PercLib.Percolation.Bond.IndependentContinuationObstruction
 public import PercLib.Percolation.Bond.IndependentLayer
 public import PercLib.Percolation.Bond.IndependentLayer.AddedVolume
 public import PercLib.Percolation.Bond.IndependentLayer.Conditional
