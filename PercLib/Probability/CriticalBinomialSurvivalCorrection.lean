@@ -6,9 +6,11 @@ Authors: PercLib contributors
 module
 
 public import PercLib.Probability.GaltonWatsonCriticalSurvival
-public import Mathlib.Probability.Distributions.Binomial
+public import Mathlib.Probability.ProbabilityMassFunction.Integrals
+public import TauCeti.Probability.Distributions.Binomial.Basic
 public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 public import Mathlib.Analysis.PSeries
+public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.Topology.Algebra.Polynomial
 
@@ -66,15 +68,15 @@ private theorem exists_binomial_survival_cubic (n : ℕ) (hn : 0 < n) :
 private theorem binomial_pmf_genFun (n : ℕ) (p : unitInterval) (s : ℝ) :
     ∑' k : ℕ, ((binomial n p).toPMF k).toReal * s ^ k =
       ((p : ℝ) * s + (1 - (p : ℝ))) ^ n := by
-  simp_rw [Measure.toPMF_apply, ← measureReal_def, binomial_real_singleton]
-  rw [tsum_eq_sum (s := range (n + 1))]
-  · rw [add_pow]
-    refine sum_congr rfl fun k _ => ?_
-    rw [mul_pow]
-    ring
-  · intro k hk
-    have hnk : n < k := by rw [mem_range] at hk; omega
-    simp [Nat.choose_eq_zero_of_lt hnk]
+  have hi : Integrable (fun k : ℕ => s ^ k) (binomial n p).toPMF.toMeasure := by
+    rw [Measure.toPMF_toMeasure]
+    exact integrable_binomial _
+  have h := PMF.integral_eq_tsum (binomial n p).toPMF (fun k => s ^ k) hi
+  rw [Measure.toPMF_toMeasure] at h
+  simp only [smul_eq_mul] at h
+  rw [← h]
+  have ht := TauCeti.Probability.pgf_binomial n p s
+  simpa only [TauCeti.Probability.pgf_def, id_eq, add_comm (1 - (p : ℝ))] using ht
 
 /-- The survival probabilities of a binomial Galton–Watson process satisfy the
 binomial branch recurrence, with one initial individual. -/
@@ -91,19 +93,6 @@ theorem binomial_measureReal_generationSize_pos_recurrence (n : ℕ) (p : unitIn
     congr 2
     ring
 
-private theorem strict_bernoulli_for_neg {x : ℝ} (hx : -1 < x) (hx₀ : x < 0)
-    (n : ℕ) (hn : 2 ≤ n) : 1 + (n : ℝ) * x < (1 + x) ^ n := by
-  induction n, hn using Nat.le_induction with
-  | base =>
-    norm_num
-    nlinarith only [sq_pos_of_ne_zero hx₀.ne]
-  | succ n hn ih =>
-    rw [pow_succ, Nat.cast_succ]
-    have h := mul_lt_mul_of_pos_right ih (show 0 < 1 + x by linarith)
-    have hn₀ : (0 : ℝ) ≤ n := by positivity
-    have hsq := mul_nonneg hn₀ (sq_nonneg x)
-    nlinarith only [h, hsq]
-
 private theorem critical_binomial_recurrence_pos_tendsto {n : ℕ} (hn : 2 ≤ n) {u : ℕ → ℝ}
     (hu₀ : u 0 = 1) (hu : ∀ m, u (m + 1) = 1 - (1 - u m / n) ^ n) :
     (∀ m, 0 < u m) ∧ Tendsto u atTop (𝓝 0) := by
@@ -114,9 +103,10 @@ private theorem critical_binomial_recurrence_pos_tendsto {n : ℕ} (hn : 2 ≤ n
     have hy₀ : 0 < x / n := div_pos hx hn₀
     have hy₁ : x / n < 1 := (div_lt_one hn₀).mpr (by linarith)
     refine ⟨sub_pos.mpr (pow_lt_one₀ (by linarith) (by linarith) (by omega)), ?_⟩
-    have h := strict_bernoulli_for_neg (x := -(x / n)) (by linarith) (by linarith) n hn
+    have h := one_add_mul_self_lt_rpow_one_add (s := -(x / n)) (by linarith)
+      (neg_ne_zero.mpr hy₀.ne') (p := (n : ℝ)) (by linarith)
     have he : (n : ℝ) * -(x / n) = -x := by field_simp
-    rw [he, ← sub_eq_add_neg 1 (x / n)] at h
+    rw [Real.rpow_natCast, he, ← sub_eq_add_neg 1 (x / n)] at h
     linarith
   have hb (m : ℕ) : 0 < u m ∧ u m ≤ 1 := by
     induction m with
