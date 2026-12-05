@@ -16,6 +16,7 @@ public import Mathlib.Probability.Moments.Covariance
 ## Main results
 
 * `covariance_bond_event_ghost_eq` integrates the independent marks out of a ghost hit.
+* `covariance_cluster_size_ghost_ge` bounds the covariance above a size threshold.
 * `covariance_bond_event_mark_eq_zero` gives independence at the level of covariance
   between a bond event and a single ghost mark.
 -/
@@ -98,6 +99,17 @@ private theorem measurable_cluster_ghost_mean {V : Type*} [Countable V] (o : V) 
     (measurable_const.mul ((measurable_of_countable (fun n : ℕ => (n : ℝ))).comp
       (measurable_ncard.comp (measurable_cluster o)))))
 
+private theorem memLp_cluster_ghost_mean {V : Type*} [Countable V]
+    (μ : Measure (Config V)) [IsFiniteMeasure μ] (o : V) {h : ℝ} (hh : 0 ≤ h) :
+    MemLp (fun ω => 1 - Real.exp (-h * ((cluster ω o).ncard : ℝ))) 2 μ := by
+  apply MemLp.of_bound (measurable_cluster_ghost_mean o h).aestronglyMeasurable 1
+  filter_upwards with ω
+  have hexp : Real.exp (-h * ((cluster ω o).ncard : ℝ)) ≤ 1 :=
+    Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hh) (by positivity))
+  change ‖1 - Real.exp (-h * ((cluster ω o).ncard : ℝ))‖ ≤ 1
+  rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hexp)]
+  exact sub_le_self _ (Real.exp_pos _).le
+
 /-- The covariance of a bond event with a ghost hit is the covariance with the
 conditional mean of its hit indicator. -/
 theorem covariance_bond_event_ghost_eq {V : Type*} [Finite V]
@@ -120,14 +132,7 @@ theorem covariance_bond_event_ghost_eq {V : Type*} [Finite V]
       (fun v => measurableSet_conn o v)
   have ha : MemLp a 2 μ := (memLp_const (1 : ℝ)).indicator hA.nullMeasurableSet
   have hb : MemLp b 2 (μ.prod ν) := (memLp_const (1 : ℝ)).indicator hB.nullMeasurableSet
-  have hm : MemLp m 2 μ := by
-    apply MemLp.of_bound (measurable_cluster_ghost_mean o h).aestronglyMeasurable 1
-    filter_upwards with ω
-    have hexp : Real.exp (-h * ((cluster ω o).ncard : ℝ)) ≤ 1 :=
-      Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hh) (by positivity))
-    change ‖1 - Real.exp (-h * ((cluster ω o).ncard : ℝ))‖ ≤ 1
-    rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.mpr hexp)]
-    exact sub_le_self _ (Real.exp_pos _).le
+  have hm : MemLp m 2 μ := memLp_cluster_ghost_mean μ o hh
   have hab : (∫ η, a η.1 * b η ∂μ.prod ν) = ∫ ω, a ω * m ω ∂μ :=
     integral_bond_event_mul_ghost q p h hp o hA
   have hbm : (∫ η, b η ∂μ.prod ν) = ∫ ω, m ω ∂μ := by
@@ -148,5 +153,57 @@ theorem covariance_bond_event_mark_eq_zero {V : Type*} (q : Sym2 V → unitInter
   apply covariance_fst_snd_prod
   · exact (memLp_const (1 : ℝ)).indicator hA.nullMeasurableSet
   · exact (memLp_const (1 : ℝ)).indicator (measurableSet_mem v).nullMeasurableSet
+
+/-- Above a size threshold the conditional ghost hit probability is at least the
+probability of hitting a set of threshold size. -/
+theorem covariance_cluster_size_ghost_ge {V : Type*} [Finite V]
+    (q : Sym2 V → unitInterval) (p : unitInterval) {h : ℝ} (hh : 0 ≤ h)
+    (hp : (p : ℝ) = 1 - Real.exp (-h)) (o : V) (n : ℕ) :
+    cov[fun η : Config V × Set V =>
+        {ω : Config V | n ≤ (cluster ω o).ncard}.indicator (fun _ => (1 : ℝ)) η.1,
+      {η : Config V × Set V | (cluster η.1 o ∩ η.2).Nonempty}.indicator (fun _ => 1);
+      (law q).prod (prodBernoulli fun _ : V => p)] ≥
+      (law q).real {ω | n ≤ (cluster ω o).ncard} *
+        (1 - Real.exp (-h * (n : ℝ)) -
+          ((law q).prod (prodBernoulli fun _ : V => p)).real
+            {η : Config V × Set V | (cluster η.1 o ∩ η.2).Nonempty}) := by
+  let μ := law q
+  let A : Set (Config V) := {ω | n ≤ (cluster ω o).ncard}
+  let B : Set (Config V × Set V) := {η | (cluster η.1 o ∩ η.2).Nonempty}
+  let a := A.indicator (fun _ => (1 : ℝ))
+  let m (ω : Config V) := 1 - Real.exp (-h * ((cluster ω o).ncard : ℝ))
+  let c := 1 - Real.exp (-h * (n : ℝ))
+  have hA : MeasurableSet A :=
+    (measurable_ncard.comp (measurable_cluster o)) (measurableSet_Ici (a := n))
+  have hB : MeasurableSet B :=
+    measurableSet_prod_inter_nonempty (K := fun ω : Config V => cluster ω o)
+      (fun v => measurableSet_conn o v)
+  have ha : MemLp a 2 μ := (memLp_const (1 : ℝ)).indicator hA.nullMeasurableSet
+  have hm : MemLp m 2 μ := memLp_cluster_ghost_mean μ o hh
+  have hmean : (∫ ω, m ω ∂μ) = (μ.prod (prodBernoulli fun _ : V => p)).real B := by
+    have hI : (∫ η, B.indicator (fun _ => (1 : ℝ)) η
+        ∂μ.prod (prodBernoulli fun _ : V => p)) = ∫ ω, m ω ∂μ := by
+      simpa [μ, B, m] using
+        integral_bond_event_mul_ghost q p h hp o (A := Set.univ) MeasurableSet.univ
+    exact hI.symm.trans (integral_indicator_one hB)
+  have hlower : μ.real A * c ≤ ∫ ω, a ω * m ω ∂μ := by
+    calc
+      _ = ∫ ω, a ω * c ∂μ := by
+        rw [integral_mul_const, show (∫ ω, a ω ∂μ) = μ.real A from integral_indicator_one hA]
+      _ ≤ _ := by
+        refine integral_mono ((ha.integrable (by simp)).mul_const c) (ha.integrable_mul hm) ?_
+        intro ω
+        by_cases hw : ω ∈ A
+        · have hn : (n : ℝ) ≤ ((cluster ω o).ncard : ℝ) := by exact_mod_cast hw
+          have hexp : Real.exp (-h * ((cluster ω o).ncard : ℝ)) ≤ Real.exp (-h * (n : ℝ)) :=
+            Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_left hn (neg_nonpos.mpr hh))
+          simp only [a, Set.indicator_of_mem hw, one_mul, c, m]
+          exact sub_le_sub_left hexp 1
+        · simp [a, hw]
+  change μ.real A * (c - (μ.prod (prodBernoulli fun _ : V => p)).real B) ≤ _
+  rw [covariance_bond_event_ghost_eq q p hh hp o hA, covariance_eq_sub ha hm]
+  simp only [Pi.mul_apply, show (∫ ω, a ω ∂μ) = μ.real A from integral_indicator_one hA, hmean]
+  rw [mul_sub]
+  exact sub_le_sub_right hlower _
 
 end PercLib.Percolation.Bond
