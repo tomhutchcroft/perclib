@@ -9,6 +9,7 @@ public import Mathlib.Logic.Equiv.Fintype
 public import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.Probability.Kernel.MeasurableIntegral
+public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.DeFinetti
 
@@ -25,11 +26,15 @@ public import TauCeti.Probability.DeFinetti
   resulting path law.
 * `finiteDimensionalLaw_eq_mixture_of_deFinettiMixingLaw` recovers the prescribed finite laws as
   mixtures of finite product measures.
+* `finiteDimensional_moment_eq_mixed_integral` gives the mixed-product moment formula for bounded
+  measurable functions.
 -/
 
 public section
 
 open MeasureTheory
+open scoped MeasureTheory
+open scoped ProbabilityTheory
 
 namespace PercLib.Probability
 
@@ -199,5 +204,95 @@ theorem integral_prod_probabilityMeasure_pi {X : Type*} [MeasurableSpace X]
       ∏ j, ∫ x, f j x ∂(ν : Measure X) := by
   simpa only [ProbabilityMeasure.toMeasure_pi] using
     (MeasureTheory.integral_fintype_prod_eq_prod (fun j x => f j x))
+
+private theorem integrable_prod_probabilityMeasure_pi {X : Type*} [MeasurableSpace X]
+    {J : Finset ℕ} (ν : ProbabilityMeasure X) (f : J → X → ℝ)
+    (hf : ∀ j, Measurable (f j)) (hbound : ∀ j, ∃ C : ℝ, ∀ x, ‖f j x‖ ≤ C) :
+    Integrable (fun x : J → X => ∏ j, f j (x j))
+      (ProbabilityMeasure.pi fun _ : J => ν) := by
+  rw [ProbabilityMeasure.toMeasure_pi]
+  apply Integrable.fintype_prod
+  intro j
+  obtain ⟨C, hC⟩ := hbound j
+  exact Integrable.of_bound (hf j).aestronglyMeasurable C (ae_of_all _ hC)
+
+/-- The de Finetti mixture identity implies the mixed-product moment formula for bounded
+measurable coordinate functions. -/
+theorem finiteDimensional_moment_eq_mixed_integral {X : Type*}
+    [MeasurableSpace X] [StandardBorelSpace X]
+    (P : ∀ J : Finset ℕ, ProbabilityMeasure (J → X))
+    (μ : ProbabilityMeasure (ℕ → X))
+    (hMarg : ∀ J : Finset ℕ, ProbabilityMeasure.map μ J.restrict = P J)
+    (π : ProbabilityMeasure (ProbabilityMeasure X))
+    (hMix : (μ : Measure (ℕ → X)) =
+      Measure.deFinettiBarycenter (π : Measure (ProbabilityMeasure X)))
+    (J : Finset ℕ) (f : J → X → ℝ) (hf : ∀ j, Measurable (f j))
+    (hbound : ∀ j, ∃ C : ℝ, ∀ x, ‖f j x‖ ≤ C) :
+    ∫ ν, ∏ j, ∫ x, f j x ∂(ν : Measure X) ∂(π : Measure (ProbabilityMeasure X)) =
+      ∫ x, ∏ j, f j (x j) ∂(P J : Measure (J → X)) := by
+  classical
+  let g : (J → X) → ℝ := fun x => ∏ j, f j (x j)
+  let C : J → ℝ := fun j => max 0 (Classical.choose (hbound j))
+  let D : ℝ := ∏ j, C j
+  have hD : 0 ≤ D := Finset.prod_nonneg fun j _ => le_max_left 0 _
+  have hg : Measurable g := by
+    dsimp [g]
+    fun_prop
+  have hgbound : ∀ x, ‖g x‖ ≤ D := by
+    intro x
+    change ‖∏ j, f j (x j)‖ ≤ ∏ j, max 0 (Classical.choose (hbound j))
+    rw [norm_prod]
+    apply Finset.prod_le_prod₀
+    · intro j _
+      exact norm_nonneg _
+    · intro j _
+      exact (Classical.choose_spec (hbound j) (x j)).trans (le_max_right 0 _)
+  have hIntP : Integrable g (P J : Measure (J → X)) :=
+    Integrable.of_bound hg.aestronglyMeasurable D (ae_of_all _ hgbound)
+  let e : Fin J.card ≃ J := J.equivFin.symm
+  let K : ProbabilityTheory.Kernel (ProbabilityMeasure X) (J → X) :=
+    ProbabilityTheory.Kernel.map (TauCeti.MeasureTheory.iidBlockKernel J.card)
+      (MeasurableEquiv.piCongrLeft (fun _ : J => X) e)
+  have hK (ν : ProbabilityMeasure X) : K ν =
+      ((ProbabilityMeasure.pi fun _ : J => ν : ProbabilityMeasure (J → X)) : Measure (J → X)) := by
+    change (ProbabilityTheory.Kernel.map (TauCeti.MeasureTheory.iidBlockKernel J.card)
+      (MeasurableEquiv.piCongrLeft (fun _ : J => X) e)) ν = _
+    rw [ProbabilityTheory.Kernel.map_apply
+      (TauCeti.MeasureTheory.iidBlockKernel J.card)
+      (MeasurableEquiv.piCongrLeft (fun _ : J => X) e).measurable,
+      TauCeti.MeasureTheory.iidBlockKernel_apply, ProbabilityMeasure.toMeasure_pi]
+    change (Measure.pi fun _ : Fin J.card => (ν : Measure X)).map
+      (MeasurableEquiv.piCongrLeft (fun _ : J => X) e) = _
+    exact Measure.pi_map_piCongrLeft e (fun _ : J => (ν : Measure X))
+  have hLaw : (P J : Measure (J → X)) =
+      (π : Measure (ProbabilityMeasure X)).bind K := by
+    calc
+      (P J : Measure (J → X)) = (π : Measure (ProbabilityMeasure X)).bind
+          (fun ν => ((ProbabilityMeasure.pi (fun _ : J => ν) : ProbabilityMeasure (J → X)) :
+            Measure (J → X))) :=
+        finiteDimensionalLaw_eq_mixture_of_deFinettiMixingLaw P μ hMarg π hMix J
+      _ = (π : Measure (ProbabilityMeasure X)).bind K :=
+        Measure.bind_congr_right (ae_of_all _ fun ν => (hK ν).symm)
+  have hIntSource : Integrable g ((π : Measure (ProbabilityMeasure X)).bind K) := by
+    rw [← hLaw]
+    exact hIntP
+  have hIntComp : Integrable (fun z : ProbabilityMeasure X × (J → X) => g z.2)
+      ((π : Measure (ProbabilityMeasure X)) ⊗ₘ K) := by
+    exact (Measure.integrable_compProd_snd_iff hg.aestronglyMeasurable).2 hIntSource
+  calc
+    ∫ ν, ∏ j, ∫ x, f j x ∂(ν : Measure X) ∂(π : Measure (ProbabilityMeasure X))
+        = ∫ ν, ∫ x, g x ∂K ν ∂π := by
+            apply integral_congr_ae
+            filter_upwards [] with ν
+            rw [hK ν]
+            simpa only [g, ProbabilityMeasure.toMeasure_pi] using
+              (integral_prod_probabilityMeasure_pi ν f).symm
+    _ = ∫ z, g z.2 ∂((π : Measure (ProbabilityMeasure X)) ⊗ₘ K) :=
+      (Measure.integral_compProd hIntComp).symm
+    _ = ∫ x, g x ∂((π : Measure (ProbabilityMeasure X)).bind K) := by
+      rw [← Measure.snd_compProd, Measure.snd,
+        MeasureTheory.integral_map_of_stronglyMeasurable measurable_snd hg.stronglyMeasurable]
+    _ = ∫ x, g x ∂(P J : Measure (J → X)) := by rw [hLaw]
+    _ = ∫ x, ∏ j, f j (x j) ∂(P J : Measure (J → X)) := rfl
 
 end PercLib.Probability
