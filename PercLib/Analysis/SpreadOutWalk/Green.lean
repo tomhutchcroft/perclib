@@ -822,4 +822,132 @@ theorem norm_boxStep_convolutionPow_add_le_abs_coordinate {d L : ℕ}
 
 end Concentration
 
+private theorem sqrt_inv_pow_le_of_le_three_mul {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (h : a ≤ 3 * b) (d : ℕ) :
+    (Real.sqrt b ^ d)⁻¹ ≤ 3 ^ d * (Real.sqrt a ^ d)⁻¹ := by
+  have hs : Real.sqrt a ≤ 3 * Real.sqrt b := by
+    calc
+      _ ≤ Real.sqrt (3 * b) := Real.sqrt_le_sqrt h
+      _ = Real.sqrt 3 * Real.sqrt b := Real.sqrt_mul (by norm_num) _
+      _ ≤ _ := mul_le_mul_of_nonneg_right (by norm_num [Real.sqrt_le_left]) (Real.sqrt_nonneg _)
+  have hpow := pow_le_pow_left₀ (Real.sqrt_nonneg _) hs d
+  rw [mul_pow] at hpow
+  rw [← div_eq_mul_inv, le_div_iff₀ (by positivity)]
+  calc
+    _ ≤ (Real.sqrt b ^ d)⁻¹ * (3 ^ d * Real.sqrt b ^ d) :=
+      mul_le_mul_of_nonneg_left hpow (by positivity)
+    _ = _ := by field_simp
+
+private theorem exists_coordinate_sq_ge_average (d : ℕ) (hd : 1 ≤ d) (x : Fin d → ℤ) :
+    ∃ i : Fin d, (∑ j, (x j : ℝ) ^ 2) ≤ (d : ℝ) * (x i : ℝ) ^ 2 := by
+  have hi : (Finset.univ : Finset (Fin d)).Nonempty := ⟨⟨0, by omega⟩, Finset.mem_univ _⟩
+  obtain ⟨i, -, hi⟩ := Finset.exists_max_image Finset.univ (fun j : Fin d => (x j : ℝ) ^ 2) hi
+  refine ⟨i, ?_⟩
+  calc
+    _ ≤ ∑ _j : Fin d, (x i : ℝ) ^ 2 := Finset.sum_le_sum fun j hj => hi j hj
+    _ = _ := by simp
+
+/-- The off-diagonal Gaussian bound for the punctured box walk, with the squared Euclidean
+distance written as a coordinate sum. The constants depend only on the dimension. -/
+theorem norm_boxStep_convolutionPow_le_gaussian (d : ℕ) (hd : 1 ≤ d) :
+    ∃ K > 0, ∀ (L n : ℕ), 1 ≤ L → 1 ≤ n → ∀ x : Fin d → ℤ,
+      ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) n x‖ ≤
+        K * (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)⁻¹ * (Real.sqrt (n : ℝ) ^ d)⁻¹ *
+          Real.exp (-(∑ i, (x i : ℝ) ^ 2) / (8 * (d : ℝ) * (n : ℝ) * (L : ℝ) ^ 2)) := by
+  classical
+  obtain ⟨C, hC, hloc⟩ := norm_boxStep_convolutionPow_le d hd
+  let K : ℝ := 2 * C * 3 ^ d + Real.exp 1
+  refine ⟨K, by dsimp [K]; positivity, ?_⟩
+  intro L n hL hn x
+  let D : ℝ := (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)⁻¹
+  let S : ℝ := ∑ i, (x i : ℝ) ^ 2
+  have hL' : (0 : ℝ) < L := by exact_mod_cast (show 0 < L by omega)
+  have hd' : (0 : ℝ) < d := by exact_mod_cast (show 0 < d by omega)
+  have hD : 0 ≤ D := by dsimp [D]; positivity
+  change _ ≤ K * D * (Real.sqrt (n : ℝ) ^ d)⁻¹ *
+    Real.exp (-S / (8 * (d : ℝ) * (n : ℝ) * (L : ℝ) ^ 2))
+  by_cases h1 : n = 1
+  · subst n
+    have hpow : latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) 1 x =
+        (boxStep d L x : ℂ) := by
+      simp only [latticeConvolutionPow]
+      rw [tsum_eq_single 0]
+      · simp
+      · intro y hy
+        simp [hy]
+    rw [hpow, Complex.norm_real, Real.norm_of_nonneg (boxStep_nonneg d L x)]
+    simp only [Nat.cast_one, Real.sqrt_one, one_pow, inv_one, mul_one]
+    rw [boxStep_apply]
+    split_ifs with hs
+    · have hS : S ≤ (d : ℝ) * (L : ℝ) ^ 2 := by
+        calc
+          S ≤ ∑ _i : Fin d, (L : ℝ) ^ 2 := by
+            apply Finset.sum_le_sum
+            intro i _
+            have h : |(x i : ℝ)| ≤ (L : ℝ) := by exact_mod_cast hs.2 i
+            exact sq_le_sq.mpr (by simpa [abs_of_nonneg hL'.le] using h)
+          _ = _ := by simp
+      have he : -1 ≤ -S / (8 * (d : ℝ) * 1 * (L : ℝ) ^ 2) := by
+        apply (le_div_iff₀ (by positivity)).2
+        nlinarith only [hS, mul_nonneg hd'.le (sq_nonneg (L : ℝ))]
+      change D ≤ K * D * _
+      have hK : Real.exp 1 ≤ K := le_add_of_nonneg_left (by positivity)
+      calc
+        D = Real.exp 1 * D * Real.exp (-1) := by
+          rw [mul_right_comm, ← Real.exp_add]
+          norm_num
+        _ ≤ _ := by gcongr; simpa only [mul_one] using he
+    · positivity
+  have hn' : 2 ≤ n := by omega
+  let a := n / 2
+  let b := n - a
+  have hab : a + b = n := by dsimp [a, b]; omega
+  have ha : 1 ≤ a := by dsimp [a]; omega
+  have hb : 1 ≤ b := by dsimp [b, a]; omega
+  have han : n ≤ 3 * a := by dsimp [a]; omega
+  have hbn : n ≤ 3 * b := by dsimp [b, a]; omega
+  have hnR : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  have haR : (0 : ℝ) < a := by exact_mod_cast (show 0 < a by omega)
+  have hbR : (0 : ℝ) < b := by exact_mod_cast (show 0 < b by omega)
+  let P : ℝ := C * D * (3 ^ d * (Real.sqrt (n : ℝ) ^ d)⁻¹)
+  have hP : 0 ≤ P := by dsimp [P]; positivity
+  have hlocal (m : ℕ) (hm : 1 ≤ m) (hm' : n ≤ 3 * m) (y : Fin d → ℤ) :
+      ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) m y‖ ≤ P := by
+    refine (hloc L hL m hm y).trans ?_
+    exact mul_le_mul_of_nonneg_left
+      (sqrt_inv_pow_le_of_le_three_mul hnR (by exact_mod_cast (show 0 < m by omega))
+        (by exact_mod_cast hm') d) (by positivity)
+  obtain ⟨i, hi⟩ := exists_coordinate_sq_ge_average d hd x
+  let r : ℝ := |(x i : ℝ)| / 2
+  have hr : 0 ≤ r := by dsimp [r]; positivity
+  have hx : 2 * r ≤ |(x i : ℝ)| := by dsimp [r]; linarith
+  let E := -S / (8 * (d : ℝ) * (n : ℝ) * (L : ℝ) ^ 2)
+  have hexp (m : ℕ) (hm : 1 ≤ m) (hmn : m ≤ n) :
+      Real.exp (-r ^ 2 / (2 * (m : ℝ) * (L : ℝ) ^ 2)) ≤ Real.exp E := by
+    have hmR : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
+    have hmnR : (m : ℝ) ≤ n := by exact_mod_cast hmn
+    have hrSq : r ^ 2 = (x i : ℝ) ^ 2 / 4 := by dsimp [r]; rw [div_pow, sq_abs]; norm_num
+    apply Real.exp_le_exp.mpr
+    dsimp [E]
+    rw [hrSq]
+    apply (div_le_div_iff₀ (by positivity) (by positivity)).2
+    have hmul : S * (m : ℝ) ≤ (d : ℝ) * (x i : ℝ) ^ 2 * (n : ℝ) :=
+      mul_le_mul hi hmnR hmR.le (by positivity)
+    nlinarith only [mul_le_mul_of_nonneg_right hmul (sq_nonneg (L : ℝ))]
+  have hsplit :=
+    norm_boxStep_convolutionPow_add_le_abs_coordinate hd hL i ha hb x hr hx
+      (hlocal a ha han) (hlocal b hb hbn)
+  rw [hab] at hsplit
+  calc
+    _ ≤ P * Real.exp E + P * Real.exp E :=
+      hsplit.trans (add_le_add
+        (mul_le_mul_of_nonneg_left (hexp a ha (by omega)) hP)
+        (mul_le_mul_of_nonneg_left (hexp b hb (by omega)) hP))
+    _ = (2 * C * 3 ^ d) * D * (Real.sqrt (n : ℝ) ^ d)⁻¹ * Real.exp E := by
+      dsimp [P]
+      ring
+    _ ≤ _ := by
+      gcongr
+      exact le_add_of_nonneg_right (Real.exp_pos _).le
+
 end PercLib.Analysis
