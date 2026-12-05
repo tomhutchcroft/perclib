@@ -682,6 +682,7 @@ public import PercLib.Probability.GhostTransform
 public import PercLib.Probability.Harris
 public import PercLib.Probability.HarrisDecreasing
 public import PercLib.Probability.HigherCorrelation
+public import PercLib.Probability.HigherCorrelation.AnchoredRectangles
 public import PercLib.Probability.HigherCorrelation.Defs
 public import PercLib.Probability.IntegratedLowerTail
 public import PercLib.Probability.InvariantTrace
