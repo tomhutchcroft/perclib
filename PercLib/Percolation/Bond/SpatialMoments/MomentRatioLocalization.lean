@@ -25,6 +25,8 @@ open scoped ENNReal
 
 namespace PercLib.Percolation.Bond
 
+variable {V : Type*}
+
 private theorem pow_succ_le_add_loss (y d : ℝ≥0∞) (n : ℕ) :
     (y + d) ^ (n + 1) ≤ y ^ (n + 1) + ((n + 1 : ℕ) : ℝ≥0∞) * (y + d) ^ n * d := by
   induction n with
