@@ -355,6 +355,17 @@ private theorem exists_path_segment {V : Type*} {G : SimpleGraph V} {u v : V}
       (Walk.isSubwalk_take (p.drop i) (j - i)).trans (Walk.isSubwalk_drop p i)
     exact hr₀.copy rfl hEnd' rfl rfl
 
+private theorem idxOf_eq_of_path_vertex {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} {u v : V} {P : G.Walk u v} (hP : P.IsPath)
+    {i : ℕ} (hi : i ≤ P.length) : P.support.idxOf (P.getVert i) = i := by
+  have hidxle : P.support.idxOf (P.getVert i) ≤ P.length := by
+    have hmem := P.getVert_mem_support i
+    have hx := P.support.idxOf_lt_length_of_mem hmem
+    rw [P.length_support] at hx
+    omega
+  apply hP.getVert_injOn hidxle hi
+  exact P.getVert_support_idxOf (P.getVert_mem_support i)
+
 
 end Walk
 
