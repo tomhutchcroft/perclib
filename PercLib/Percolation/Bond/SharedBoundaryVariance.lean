@@ -9,6 +9,7 @@ public import PercLib.Percolation.Bond.ClusterLaw
 public import PercLib.Probability.Cylinder
 public import PercLib.Probability.DeterminedIndependence
 public import PercLib.Probability.HarrisDecreasing
+public import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 
 /-!
 # Shared boundaries of cluster atoms
@@ -16,8 +17,10 @@ public import PercLib.Probability.HarrisDecreasing
 ## Main results
 
 * `law_shared_boundary_closed_eq_prod`: the finite product of shared closing probabilities.
+* `one_sub_law_shared_boundary_closed_toReal_le_sum`: the shared opening union bound.
 * `law_cluster_eq_mul_law_cluster_eq_of_disjoint`: the exact shared-boundary factor
   for distinct prescribed cluster sets.
+* `law_cluster_eq_inter_toReal_sub_mul_le_of_disjoint`: the disjoint atom covariance bound.
 -/
 
 @[expose] public section
@@ -55,6 +58,34 @@ theorem law_shared_boundary_closed_eq_prod (q : Sym2 V → unitInterval) (C D : 
   change prodBernoulli (fun e => unitInterval.symm (q e)) {ω | (F : Set (Sym2 V)) ⊆ ω} = _
   rw [prodBernoulli_subset]
   exact Finset.prod_congr rfl fun e _ => coe_toNNReal_symm_eq_one_sub _
+
+/-- The probability that at least one shared pair opens is at most the sum of the
+individual opening probabilities. -/
+theorem one_sub_law_shared_boundary_closed_toReal_le_sum
+    (q : Sym2 V → unitInterval) (C D : Finset V) :
+    let F := (Set.toFinite {e : Sym2 V | ∃ u ∈ C, ∃ v ∈ D, e = s(u, v)}).toFinset
+    1 - (law q {ω : Config V | ∀ u ∈ C, ∀ v ∈ D, s(u, v) ∉ ω}).toReal ≤
+      ∑ e ∈ F, (q e : ℝ) := by
+  classical
+  intro F
+  have hprob : (law q {ω : Config V | ∀ u ∈ C, ∀ v ∈ D, s(u, v) ∉ ω}).toReal =
+      ∏ e ∈ F, (1 - (q e : ℝ)) := by
+    rw [law_shared_boundary_closed_eq_prod, ENNReal.toReal_prod]
+    apply Finset.prod_congr rfl
+    intro e _
+    rw [← coe_toNNReal_symm_eq_one_sub, ENNReal.coe_toReal, unitInterval.coe_toNNReal]
+    rfl
+  rw [hprob]
+  let m := F.val.map (fun e => (q e : ℝ))
+  have h₀ (t : ℝ) (ht : t ∈ m) : 0 ≤ t := by
+    obtain ⟨e, _, rfl⟩ := Multiset.mem_map.mp ht
+    exact (q e).2.1
+  have h₁ (t : ℝ) (ht : t ∈ m) : t ≤ 1 := by
+    obtain ⟨e, _, rfl⟩ := Multiset.mem_map.mp ht
+    exact (q e).2.2
+  change 1 - (F.val.map fun e => 1 - (q e : ℝ)).prod ≤ m.sum
+  simpa only [m, Multiset.map_map, Function.comp_def] using
+    Multiset.one_sub_prod_map_one_sub_le_sum h₀ h₁
 
 /-- For two disjoint prescribed clusters, the product of the separate atom probabilities
 is the joint atom probability times the probability that the shared boundary is closed. -/
@@ -132,5 +163,27 @@ theorem law_cluster_eq_mul_law_cluster_eq_of_disjoint (q : Sym2 V → unitInterv
     rw [he]
   change law q A * law q B = law q (A ∩ B) * law q J
   rw [hBfactor, hABfactor, mul_assoc]
+
+/-- The covariance term for two disjoint prescribed clusters is at most the joint
+atom probability times the sum of the shared opening probabilities. -/
+theorem law_cluster_eq_inter_toReal_sub_mul_le_of_disjoint (q : Sym2 V → unitInterval)
+    (x y : V) (C D : Finset V) (hx : x ∈ C) (hy : y ∈ D) (hCD : Disjoint C D) :
+    let F := (Set.toFinite {e : Sym2 V | ∃ u ∈ C, ∃ v ∈ D, e = s(u, v)}).toFinset
+    let joint := (law q {ω | cluster ω x = (C : Set V) ∧
+      cluster ω y = (D : Set V)}).toReal
+    joint - (law q {ω | cluster ω x = (C : Set V)}).toReal *
+        (law q {ω | cluster ω y = (D : Set V)}).toReal ≤
+      joint * ∑ e ∈ F, (q e : ℝ) := by
+  intro F joint
+  have he := congrArg ENNReal.toReal
+    (law_cluster_eq_mul_law_cluster_eq_of_disjoint q x y C D hx hy hCD)
+  simp only [ENNReal.toReal_mul] at he
+  rw [he]
+  calc
+    _ = joint * (1 - (law q {ω : Config V | ∀ u ∈ C, ∀ v ∈ D, s(u, v) ∉ ω}).toReal) := by
+      dsimp only [joint]
+      ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+      (one_sub_law_shared_boundary_closed_toReal_le_sum q C D) ENNReal.toReal_nonneg
 
 end PercLib.Percolation.Bond
