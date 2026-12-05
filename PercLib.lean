@@ -1,6 +1,7 @@
 module
 
 public import PercLib.Analysis.AbelianSums
+public import PercLib.Analysis.AlternatingFourierMoment
 public import PercLib.Analysis.BlockPositivity
 public import PercLib.Analysis.BubbleConvolutionDecay
 public import PercLib.Analysis.CapFlux.Convergence
