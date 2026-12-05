@@ -7,11 +7,15 @@ module
 
 public import PercLib.Analysis.LatticeFourier.Basic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
+public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+public import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # Fourier representation of killed diagrams at a logarithmic boundary
@@ -829,5 +833,731 @@ theorem critical_diagram_ne_top_iff_log_power {d : ℕ} (hd : 0 < d)
   have hh := critical_radian_lintegral_ne_top_iff hd hp hp₀ hp₁ heven hgen hv hdim h
   exact ⟨fun ht => hh.mp (ENNReal.lt_top_of_mul_ne_top_right ht ha).ne,
     fun ht => (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hh.mpr ht).lt_top).ne⟩
+
+/-- Away from the limiting cutoff, the radial profile converges after
+rescaling the logarithmic radius by the logarithmic killing parameter. -/
+theorem log_killing_scaled_profile_tendsto {α β v z : ℝ} (hα : 0 < α) (hv : 0 < v)
+    (hz : 0 < z) (hz' : z ≠ α⁻¹) {s : ℕ} (hs : 0 < s) :
+    Tendsto (fun E : ℝ => (1 + Real.exp (-E) *
+      (v⁻¹ * Real.exp (α * (E * z)) * (E * z) ^ (-β)))⁻¹ ^ s) atTop
+      (𝓝 (if z < α⁻¹ then 1 else 0)) := by
+  let Z : ℝ → ℝ := fun E => Real.exp (-E) * (v⁻¹ * Real.exp (α * (E * z)) * (E * z) ^ (-β))
+  have hZ₀ : ∀ᶠ E in atTop, 0 ≤ Z E :=
+    (eventually_gt_atTop (0 : ℝ)).mono fun E hE => by dsimp [Z]; positivity
+  have hlim : Tendsto (fun E : ℝ => E * z) atTop atTop := tendsto_id.atTop_mul_const hz
+  change Tendsto (fun E => (1 + Z E)⁻¹ ^ s) atTop (𝓝 (if z < α⁻¹ then 1 else 0))
+  by_cases h : z < α⁻¹
+  · rw [ite_eq_left h]
+    have hA : α * z < 1 := by
+      rw [mul_comm]
+      exact (lt_div_iff₀ hα).mp (by simpa only [one_div] using h)
+    let ε := (1 - α * z) / (2 * z)
+    have hε : 0 < ε := div_pos (sub_pos.mpr hA) (by positivity)
+    have heq : ε * z = (1 - α * z) / 2 := by dsimp [ε]; field_simp
+    have hc : 0 < 1 - (α + ε) * z := by linarith only [heq, hA]
+    have hexp : Tendsto (fun E : ℝ => Real.exp (-(1 - (α + ε) * z) * E)) atTop (𝓝 0) := by
+      have hh := Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hc)
+      simpa only [Function.comp_def, id_eq, neg_mul] using hh
+    have hbound : ∀ᶠ E in atTop, Z E ≤ Real.exp (-(1 - (α + ε) * z) * E) := by
+      filter_upwards [hlim.eventually (log_killing_exponential_envelopes α β hv hε)] with E he
+      calc
+        Z E ≤ Real.exp (-E) * Real.exp ((α + ε) * (E * z)) :=
+          mul_le_mul_of_nonneg_left he.2 (Real.exp_nonneg _)
+        _ = _ := by rw [← Real.exp_add]; congr 1; ring
+    have hh := squeeze_zero' hZ₀ hbound hexp
+    have hsum : Tendsto (fun E => 1 + Z E) atTop (𝓝 1) := by
+      simpa only [add_zero] using (tendsto_const_nhds (x := (1 : ℝ))).add hh
+    simpa only [inv_one, one_pow] using (hsum.inv₀ one_ne_zero).pow s
+  · rw [ite_eq_right h]
+    have hzgt : α⁻¹ < z := lt_of_le_of_ne (le_of_not_gt h) (Ne.symm hz')
+    have hA : 1 < α * z := by
+      rw [mul_comm]
+      exact (div_lt_iff₀ hα).mp (by simpa only [one_div] using hzgt)
+    let ε := (α * z - 1) / (2 * z)
+    have hε : 0 < ε := div_pos (sub_pos.mpr hA) (by positivity)
+    have heq : ε * z = (α * z - 1) / 2 := by dsimp [ε]; field_simp
+    have hc : 0 < (α - ε) * z - 1 := by linarith only [heq, hA]
+    have hexp : Tendsto (fun E : ℝ => Real.exp (((α - ε) * z - 1) * E)) atTop atTop :=
+      Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop hc)
+    have hbound : ∀ᶠ E in atTop, Real.exp (((α - ε) * z - 1) * E) ≤ Z E := by
+      filter_upwards [hlim.eventually (log_killing_exponential_envelopes α β hv hε)] with E he
+      calc
+        _ = Real.exp (-E) * Real.exp ((α - ε) * (E * z)) := by
+          rw [← Real.exp_add]; congr 1; ring
+        _ ≤ Z E := mul_le_mul_of_nonneg_left he.1 (Real.exp_nonneg _)
+    have hh := tendsto_atTop_mono' atTop hbound hexp
+    have hsum := tendsto_atTop_add_const_left atTop (1 : ℝ) hh
+    have h0 := (tendsto_inv_atTop_zero.comp hsum).pow s
+    simpa only [Function.comp_def, zero_pow hs.ne'] using h0
+
+private theorem log_killing_scaled_profile_tail_bound {α β v : ℝ} (hα : 0 < α) (hv : 0 < v)
+    (s : ℕ) :
+    ∀ᶠ E : ℝ in atTop, ∀ z ≥ 4 / α,
+      (1 + Real.exp (-E) * (v⁻¹ * Real.exp (α * (E * z)) * (E * z) ^ (-β)))⁻¹ ^ s ≤
+        Real.exp (-(s : ℝ) * (α / 4) * z) := by
+  have hε : 0 < α / 2 := by positivity
+  obtain ⟨U, hU⟩ := eventually_atTop.mp (log_killing_exponential_envelopes α β hv hε)
+  have hL : 0 < 4 / α := by positivity
+  filter_upwards [eventually_ge_atTop (max 1 (U / (4 / α)))] with E hE z hz
+  have hE₁ : 1 ≤ E := (le_max_left _ _).trans hE
+  have hE₀ : 0 ≤ E := zero_le_one.trans hE₁
+  have hU' : U ≤ E * z := ((div_le_iff₀ hL).mp ((le_max_right _ _).trans hE)).trans
+    (mul_le_mul_of_nonneg_left hz hE₀)
+  have hZ : Real.exp (α / 4 * (E * z)) ≤
+      Real.exp (-E) * (v⁻¹ * Real.exp (α * (E * z)) * (E * z) ^ (-β)) := by
+    have hLz := (div_le_iff₀ hα).mp hz
+    have hh := mul_le_mul_of_nonneg_right hLz hE₀
+    calc
+      _ ≤ Real.exp (-E) * Real.exp ((α - α / 2) * (E * z)) := by
+        rw [← Real.exp_add, Real.exp_le_exp]
+        nlinarith only [hh]
+      _ ≤ _ := mul_le_mul_of_nonneg_left (hU _ hU').1 (Real.exp_nonneg _)
+  let Z := Real.exp (-E) * (v⁻¹ * Real.exp (α * (E * z)) * (E * z) ^ (-β))
+  have hZ₀ : 0 < Z := (Real.exp_pos _).trans_le hZ
+  calc
+    _ ≤ Z⁻¹ ^ s := (power_resolvent_cutoff_bounds hZ₀.le s).2.2.2 hZ₀
+    _ ≤ (Real.exp (α / 4 * (E * z)))⁻¹ ^ s :=
+      pow_le_pow_left₀ (inv_nonneg.mpr hZ₀.le) (inv_anti₀ (Real.exp_pos _) hZ) _
+    _ = Real.exp (-(s : ℝ) * (α / 4) * (E * z)) := by
+      rw [← Real.exp_neg, ← Real.exp_nat_mul]
+      congr 1
+      ring
+    _ ≤ _ := by
+      apply Real.exp_le_exp.mpr
+      have hl := mul_le_mul_of_nonneg_right hE₁ (hL.le.trans hz)
+      rw [one_mul] at hl
+      have hh := mul_le_mul_of_nonpos_left hl
+        (neg_nonpos.mpr (show 0 ≤ (s : ℝ) * (α / 4) by positivity))
+      simpa only [neg_mul] using hh
+
+private theorem log_profile_integral_scale {u₀ γ E : ℝ} (hu₀ : 0 < u₀) (hE : 0 < E)
+    (w : ℝ → ℝ) :
+    (∫ u in Set.Ioi u₀, u ^ (-γ) * w u) =
+      E ^ (1 - γ) * ∫ z in Set.Ioi 0,
+        (Set.Ioi (u₀ / E)).indicator (fun z => z ^ (-γ) * w (E * z)) z := by
+  let J := (Set.Ioi (u₀ / E)).indicator (fun z => z ^ (-γ) * w (E * z))
+  change _ = E ^ (1 - γ) * ∫ z in Set.Ioi 0, J z
+  have hz₀ : 0 ≤ u₀ / E := div_nonneg hu₀.le hE.le
+  have hQ : (∫ z in Set.Ioi 0, J z) =
+      ∫ z in Set.Ioi (u₀ / E), z ^ (-γ) * w (E * z) := by
+    dsimp only [J]
+    rw [setIntegral_indicator measurableSet_Ioi, Set.inter_eq_right.mpr (Set.Ioi_subset_Ioi hz₀)]
+  rw [hQ]
+  calc
+    _ = E * ∫ z in Set.Ioi (u₀ / E), (E * z) ^ (-γ) * w (E * z) := by
+      simpa only [smul_eq_mul, mul_div_cancel₀ _ hE.ne'] using
+        (integral_comp_mul_left_Ioi' (fun u => u ^ (-γ) * w u) (u₀ / E) hE).symm
+    _ = E * ∫ z in Set.Ioi (u₀ / E), E ^ (-γ) * (z ^ (-γ) * w (E * z)) := by
+      congr 1
+      apply setIntegral_congr_fun measurableSet_Ioi
+      intro z hz
+      dsimp only
+      rw [Real.mul_rpow hE.le (hz₀.trans hz.le), mul_assoc]
+    _ = _ := by
+      rw [integral_const_mul, ← mul_assoc, show E * E ^ (-γ) = E ^ (1 - γ) by
+        nth_rw 1 [← Real.rpow_one E]
+        rw [← Real.rpow_add hE, sub_eq_add_neg]]
+
+/-- Below the logarithmic boundary, the soft radial killing cutoff has
+the same leading constant as the sharp cutoff. -/
+theorem log_killed_power_integral_equivalent {α β v u₀ γ : ℝ} (hα : 0 < α) (hv : 0 < v)
+    (hu₀ : 0 < u₀) (hγ : γ < 1) {s : ℕ} (hs : 0 < s) :
+    (fun E : ℝ => ∫ u in Set.Ioi u₀, u ^ (-γ) *
+      (1 + Real.exp (-E) * (v⁻¹ * Real.exp (α * u) * u ^ (-β)))⁻¹ ^ s) ~[atTop]
+      (fun E => α ^ (γ - 1) / (1 - γ) * E ^ (1 - γ)) := by
+  let L := 4 / α
+  let c := (s : ℝ) * (α / 4)
+  let A := α ^ (γ - 1) / (1 - γ)
+  let w (E u : ℝ) := (1 + Real.exp (-E) * (v⁻¹ * Real.exp (α * u) * u ^ (-β)))⁻¹ ^ s
+  let J (E : ℝ) := (Set.Ioi (u₀ / E)).indicator (fun z => z ^ (-γ) * w E (E * z))
+  let H := (Set.Iio α⁻¹).indicator (fun z : ℝ => z ^ (-γ))
+  let B (z : ℝ) := (Set.Iio L).indicator (fun z : ℝ => z ^ (-γ)) z +
+    z ^ (-γ) * Real.exp (-c * z)
+  have hL : 0 < L := by positivity
+  have hc : 0 < c := by dsimp [c]; positivity
+  have hA : 0 < A := by dsimp [A]; positivity
+  have hbound : IntegrableOn B (Set.Ioi 0) := by
+    apply Integrable.add
+    · change IntegrableOn _ (Set.Ioi (0 : ℝ))
+      rw [integrableOn_indicator_iff measurableSet_Iio.nullMeasurableSet,
+        Set.inter_comm, Set.Ioi_inter_Iio]
+      exact (intervalIntegral.integrableOn_Ioo_rpow_iff hL).2 (by linarith)
+    · have h := integrableOn_rpow_mul_exp_neg_mul_rpow (by linarith : -1 < -γ) one_pos hc
+      change IntegrableOn _ (Set.Ioi (0 : ℝ))
+      simpa only [Real.rpow_one] using h
+  have hmeas (E : ℝ) : Measurable (J E) := by
+    apply Measurable.indicator _ measurableSet_Ioi
+    dsimp [w]
+    fun_prop
+  have hdom : ∀ᶠ E : ℝ in atTop, ∀ᵐ z ∂volume.restrict (Set.Ioi 0), ‖J E z‖ ≤ B z := by
+    filter_upwards [eventually_gt_atTop (0 : ℝ),
+      log_killing_scaled_profile_tail_bound (β := β) hα hv s] with E hE htail
+    filter_upwards [ae_restrict_mem (measurableSet_Ioi (a := (0 : ℝ)))] with z hz
+    have hz₀ : 0 < z := hz
+    have hweight : 0 ≤ z ^ (-γ) := Real.rpow_nonneg hz₀.le _
+    have hw₀ := power_resolvent_cutoff_bounds (z := Real.exp (-E) *
+      (v⁻¹ * Real.exp (α * (E * z)) * (E * z) ^ (-β))) (by positivity) s
+    have hw : 0 ≤ w E (E * z) ∧ w E (E * z) ≤ 1 := ⟨hw₀.1, hw₀.2.1⟩
+    have hBz : 0 ≤ B z := by
+      unfold B
+      exact add_nonneg (Set.indicator_nonneg (fun _ _ => hweight) z)
+        (mul_nonneg hweight (Real.exp_nonneg _))
+    by_cases hmem : z ∈ Set.Ioi (u₀ / E)
+    · rw [show J E z = _ from Set.indicator_of_mem hmem _,
+        Real.norm_of_nonneg (mul_nonneg hweight hw.1)]
+      by_cases hzL : z ∈ Set.Iio L
+      · dsimp only [B]
+        rw [Set.indicator_of_mem hzL]
+        have hle : z ^ (-γ) * w E (E * z) ≤ z ^ (-γ) := by
+          simpa only [mul_one] using mul_le_mul_of_nonneg_left hw.2 hweight
+        exact hle.trans
+          (le_add_of_nonneg_right (mul_nonneg hweight (Real.exp_nonneg _)))
+      · dsimp only [B]
+        rw [Set.indicator_of_notMem hzL, zero_add]
+        simpa only [c, neg_mul] using mul_le_mul_of_nonneg_left
+          (htail z (le_of_not_gt hzL)) hweight
+    · simpa only [J, Set.indicator_of_notMem hmem, norm_zero] using hBz
+  have hconv : ∀ᵐ z ∂volume.restrict (Set.Ioi 0),
+      Tendsto (fun E => J E z) atTop (𝓝 (H z)) := by
+    filter_upwards [ae_restrict_mem (measurableSet_Ioi (a := (0 : ℝ))),
+      ae_restrict_of_ae (volume.ae_ne α⁻¹)] with z hz hz'
+    have hz₀ : 0 < z := hz
+    have h := log_killing_scaled_profile_tendsto (β := β) hα hv hz₀ hz' hs
+    have hH : H z = z ^ (-γ) * (if z < α⁻¹ then (1 : ℝ) else 0) := by
+      by_cases hzα : z < α⁻¹ <;> simp [H, hzα]
+    rw [hH]
+    apply (h.const_mul (z ^ (-γ))).congr'
+    have hh : Tendsto (fun E : ℝ => E * z) atTop atTop := tendsto_id.atTop_mul_const hz₀
+    filter_upwards [eventually_gt_atTop (0 : ℝ), hh.eventually_gt_atTop u₀] with E hE he
+    have hm : z ∈ Set.Ioi (u₀ / E) := (div_lt_iff₀ hE).mpr (by simpa only [mul_comm] using he)
+    simp [J, hm, w]
+  have hI : (∫ z in Set.Ioi 0, H z) = A := by
+    dsimp only [H]
+    rw [setIntegral_indicator measurableSet_Iio]
+    rw [Set.Ioi_inter_Iio, ← integral_Ioc_eq_integral_Ioo,
+      ← intervalIntegral.integral_of_le (inv_nonneg.mpr hα.le),
+      integral_rpow (Or.inl (by linarith)),
+      show -γ + 1 = 1 - γ by ring, Real.zero_rpow (by linarith : (1 - γ : ℝ) ≠ 0), sub_zero,
+      Real.inv_rpow hα.le, ← Real.rpow_neg hα.le]
+    dsimp [A]
+    congr 2
+    ring
+  have hlim : Tendsto (fun E => ∫ z in Set.Ioi 0, J E z) atTop (𝓝 A) := by
+    rw [← hI]
+    exact tendsto_integral_filter_of_dominated_convergence B
+      (Eventually.of_forall fun E => (hmeas E).aestronglyMeasurable) hdom hbound hconv
+  rw [isEquivalent_iff_tendsto_one]
+  · have hh := hlim.div (tendsto_const_nhds (x := A)) hA.ne'
+    rw [div_self hA.ne'] at hh
+    apply hh.congr'
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with E hE
+    change _ = (∫ u in Set.Ioi u₀, u ^ (-γ) * w E u) / (A * E ^ (1 - γ))
+    rw [log_profile_integral_scale hu₀ hE (w E)]
+    change (∫ z in Set.Ioi 0, J E z) / A =
+      E ^ (1 - γ) * (∫ z in Set.Ioi 0, J E z) / (A * E ^ (1 - γ))
+    field_simp [(Real.rpow_pos_of_pos hE (1 - γ)).ne']
+  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with E hE
+    exact (mul_pos hA (Real.rpow_pos_of_pos hE _)).ne'
+
+private theorem log_inverse_radius_envelope_integrable {u₀ γ : ℝ}
+    (hu₀ : 0 < u₀) (hγ : 1 < γ) :
+    IntegrableOn (fun z : ℝ => z ^ (-γ) * Real.exp (-(u₀ / 2) / z)) (Set.Ioi 0) := by
+  let f (z : ℝ) := z ^ (γ - 2) * Real.exp (-(u₀ / 2) * z)
+  have hf : IntegrableOn f (Set.Ioi 0) := by
+    simpa only [f, Real.rpow_one] using
+      integrableOn_rpow_mul_exp_neg_mul_rpow (by linarith : -1 < γ - 2) one_pos
+        (show 0 < u₀ / 2 by positivity)
+  apply ((integrableOn_Ioi_comp_rpow_iff' f (by norm_num : (-1 : ℝ) ≠ 0)).2 hf).congr_fun
+    _ measurableSet_Ioi
+  intro z hz
+  have hz₀ : 0 < z := hz
+  change z ^ ((-1 : ℝ) - 1) * _ = _
+  dsimp only [f]
+  rw [Real.rpow_neg_one, Real.inv_rpow hz₀.le, ← Real.rpow_neg hz₀.le,
+    ← mul_assoc, ← Real.rpow_add hz₀, show (-1 : ℝ) - 1 + -(γ - 2) = -γ by ring,
+    div_eq_mul_inv]
+  rfl
+
+/-- Above the logarithmic boundary, the radial killing deficit has the
+sharp-cutoff tail equivalent, with its exact leading constant. -/
+theorem log_killed_deficit_integral_equivalent {α β v γ : ℝ} (hα : 0 < α) (hv : 0 < v)
+    (hγ : 1 < γ) {s : ℕ} (hs : 0 < s) :
+    ∃ U > (0 : ℝ), ∀ u₀ ≥ U,
+      (fun E : ℝ => ∫ u in Set.Ioi u₀, u ^ (-γ) *
+        (1 - (1 + Real.exp (-E) * (v⁻¹ * Real.exp (α * u) * u ^ (-β)))⁻¹ ^ s)) ~[atTop]
+        (fun E => α ^ (γ - 1) / (γ - 1) * E ^ (1 - γ)) := by
+  obtain ⟨U, hU⟩ := eventually_atTop.mp (log_killing_exponential_envelopes α β hv hα)
+  refine ⟨max 1 U, zero_lt_one.trans_le (le_max_left _ _), fun u₀ hu₀ => ?_⟩
+  have hu₀pos : 0 < u₀ := zero_lt_one.trans_le ((le_max_left _ _).trans hu₀)
+  let L := 1 / (4 * α)
+  let A := α ^ (γ - 1) / (γ - 1)
+  let w (E u : ℝ) := (1 + Real.exp (-E) * (v⁻¹ * Real.exp (α * u) * u ^ (-β)))⁻¹ ^ s
+  let J (E : ℝ) := (Set.Ioi (u₀ / E)).indicator (fun z => z ^ (-γ) * (1 - w E (E * z)))
+  let H := (Set.Ioi α⁻¹).indicator (fun z : ℝ => z ^ (-γ))
+  let B (z : ℝ) := (s : ℝ) * (z ^ (-γ) * Real.exp (-(u₀ / 2) / z)) +
+    (Set.Ioi L).indicator (fun z : ℝ => z ^ (-γ)) z
+  have hL : 0 < L := by positivity
+  have hA : 0 < A := by dsimp [A]; positivity
+  have hbound : IntegrableOn B (Set.Ioi 0) := by
+    apply Integrable.add ((log_inverse_radius_envelope_integrable hu₀pos hγ).const_mul _)
+    change IntegrableOn _ (Set.Ioi (0 : ℝ))
+    rw [integrableOn_indicator_iff measurableSet_Ioi.nullMeasurableSet,
+      Set.inter_eq_left.mpr (Set.Ioi_subset_Ioi hL.le)]
+    exact integrableOn_Ioi_rpow_of_lt (by linarith) hL
+  have hmeas (E : ℝ) : Measurable (J E) := by
+    apply Measurable.indicator _ measurableSet_Ioi
+    dsimp [w]
+    fun_prop
+  have hdom : ∀ᶠ E : ℝ in atTop, ∀ᵐ z ∂volume.restrict (Set.Ioi 0), ‖J E z‖ ≤ B z := by
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with E hE
+    filter_upwards [ae_restrict_mem (measurableSet_Ioi (a := (0 : ℝ)))] with z hz
+    have hz₀ : 0 < z := hz
+    have hweight : 0 ≤ z ^ (-γ) := Real.rpow_nonneg hz₀.le _
+    let Z := Real.exp (-E) * (v⁻¹ * Real.exp (α * (E * z)) * (E * z) ^ (-β))
+    have hw := power_resolvent_cutoff_bounds (z := Z) (by dsimp [Z]; positivity) s
+    have hBz : 0 ≤ B z := by
+      exact add_nonneg (by positivity)
+        (Set.indicator_nonneg (fun _ _ => hweight) z)
+    by_cases hmem : z ∈ Set.Ioi (u₀ / E)
+    · have hw₀ : 0 ≤ 1 - w E (E * z) := sub_nonneg.mpr hw.2.1
+      rw [show J E z = _ from Set.indicator_of_mem hmem _, Real.norm_of_nonneg
+        (mul_nonneg hweight hw₀)]
+      by_cases hzL : z ∈ Set.Ioi L
+      · dsimp only [B]
+        rw [Set.indicator_of_mem hzL]
+        have hle : 1 - w E (E * z) ≤ 1 := sub_le_self _ hw.1
+        have hle' : z ^ (-γ) * (1 - w E (E * z)) ≤ z ^ (-γ) := by
+          simpa only [mul_one] using mul_le_mul_of_nonneg_left hle hweight
+        exact hle'.trans
+          (le_add_of_nonneg_left (by positivity))
+      · have hzu : u₀ ≤ E * z := by
+          have hh := (div_lt_iff₀ hE).mp (show u₀ / E < z from hmem)
+          simpa only [mul_comm] using hh.le
+        have hu := ((le_max_right _ _).trans hu₀).trans hzu
+        have hexp : Z ≤ Real.exp (-(u₀ / 2) / z) := by
+          have hLz := (le_div_iff₀ (by positivity : 0 < 4 * α)).mp (le_of_not_gt hzL)
+          have hEE := mul_le_mul_of_nonneg_right hLz hE.le
+          have hEz := (div_le_iff₀ hz₀).mpr (show u₀ / 2 ≤ (E / 2) * z by linarith)
+          calc
+            Z ≤ Real.exp (-E) * Real.exp ((α + α) * (E * z)) :=
+              mul_le_mul_of_nonneg_left (hU _ hu).2 (Real.exp_nonneg _)
+            _ ≤ Real.exp (-(E / 2)) := by
+              rw [← Real.exp_add, Real.exp_le_exp]
+              nlinarith only [hEE]
+            _ ≤ _ := Real.exp_le_exp.mpr (by simpa only [neg_div] using neg_le_neg hEz)
+        calc
+          _ ≤ z ^ (-γ) * ((s : ℝ) * Z) := mul_le_mul_of_nonneg_left hw.2.2.1 hweight
+          _ ≤ z ^ (-γ) * ((s : ℝ) * Real.exp (-(u₀ / 2) / z)) := by
+            gcongr
+          _ ≤ B z := by
+            dsimp only [B]
+            rw [Set.indicator_of_notMem hzL, add_zero]
+            exact (mul_left_comm _ _ _).le
+    · simpa only [J, Set.indicator_of_notMem hmem, norm_zero] using hBz
+  have hconv : ∀ᵐ z ∂volume.restrict (Set.Ioi 0),
+      Tendsto (fun E => J E z) atTop (𝓝 (H z)) := by
+    filter_upwards [ae_restrict_mem (measurableSet_Ioi (a := (0 : ℝ))),
+      ae_restrict_of_ae (volume.ae_ne α⁻¹)] with z hz hz'
+    have hz₀ : 0 < z := hz
+    have h := log_killing_scaled_profile_tendsto (β := β) hα hv hz₀ hz' hs
+    have hH : H z = z ^ (-γ) * (1 - if z < α⁻¹ then (1 : ℝ) else 0) := by
+      by_cases hzα : z < α⁻¹
+      · have hn : ¬α⁻¹ < z := not_lt_of_ge hzα.le
+        simp [H, hzα, hn]
+      · have hp : α⁻¹ < z := lt_of_le_of_ne (le_of_not_gt hzα) (Ne.symm hz')
+        simp [H, hzα, hp]
+    rw [hH]
+    apply (((tendsto_const_nhds (x := (1 : ℝ))).sub h).const_mul (z ^ (-γ))).congr'
+    have hh : Tendsto (fun E : ℝ => E * z) atTop atTop := tendsto_id.atTop_mul_const hz₀
+    filter_upwards [eventually_gt_atTop (0 : ℝ), hh.eventually_gt_atTop u₀] with E hE he
+    have hm : z ∈ Set.Ioi (u₀ / E) := (div_lt_iff₀ hE).mpr (by simpa only [mul_comm] using he)
+    simp [J, hm, w]
+  have hI : (∫ z in Set.Ioi 0, H z) = A := by
+    dsimp only [H]
+    rw [setIntegral_indicator measurableSet_Ioi,
+      Set.inter_eq_right.mpr (Set.Ioi_subset_Ioi (inv_nonneg.mpr hα.le))]
+    simpa only [one_div, Real.one_rpow, mul_one, A] using log_cutoff_tail_eq hα zero_lt_one hγ
+  have hlim : Tendsto (fun E => ∫ z in Set.Ioi 0, J E z) atTop (𝓝 A) := by
+    rw [← hI]
+    exact tendsto_integral_filter_of_dominated_convergence B
+      (Eventually.of_forall fun E => (hmeas E).aestronglyMeasurable) hdom hbound hconv
+  rw [isEquivalent_iff_tendsto_one]
+  · have hh := hlim.div (tendsto_const_nhds (x := A)) hA.ne'
+    rw [div_self hA.ne'] at hh
+    apply hh.congr'
+    filter_upwards [eventually_gt_atTop (0 : ℝ)] with E hE
+    change _ = (∫ u in Set.Ioi u₀, u ^ (-γ) * (1 - w E u)) / (A * E ^ (1 - γ))
+    rw [log_profile_integral_scale hu₀pos hE (fun u => 1 - w E u)]
+    change (∫ z in Set.Ioi 0, J E z) / A =
+      E ^ (1 - γ) * (∫ z in Set.Ioi 0, J E z) / (A * E ^ (1 - γ))
+    field_simp [(Real.rpow_pos_of_pos hE (1 - γ)).ne']
+  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with E hE
+    exact (mul_pos hA (Real.rpow_pos_of_pos hE _)).ne'
+
+private theorem log_killing_log_scaled_profile_tendsto {α β v z : ℝ} (hα : 0 < α) (hv : 0 < v)
+    (hz : 0 < z) (hz' : z ≠ 1) {s : ℕ} (hs : 0 < s) :
+    Tendsto (fun E : ℝ => (1 + Real.exp (-E) *
+      (v⁻¹ * Real.exp (α * E ^ z) * (E ^ z) ^ (-β)))⁻¹ ^ s) atTop
+      (𝓝 (if z < 1 then 1 else 0)) := by
+  let Z (E : ℝ) := Real.exp (-E) * (v⁻¹ * Real.exp (α * E ^ z) * (E ^ z) ^ (-β))
+  have hZ₀ : ∀ᶠ E in atTop, 0 ≤ Z E := (eventually_gt_atTop (0 : ℝ)).mono
+    fun E hE => by dsimp [Z]; positivity
+  have hpow (E : ℝ) (hE : 0 < E) : E * E ^ (z - 1) = E ^ z := by
+    rw [Real.rpow_sub hE, Real.rpow_one, mul_div_cancel₀ _ hE.ne']
+  change Tendsto (fun E => (1 + Z E)⁻¹ ^ s) atTop (𝓝 (if z < 1 then 1 else 0))
+  by_cases h : z < 1
+  · rw [ite_eq_left h]
+    have hl : Tendsto (fun E : ℝ => E ^ (z - 1)) atTop (𝓝 0) := by
+      rw [show z - 1 = -(1 - z) by ring]
+      exact tendsto_rpow_neg_atTop (sub_pos.mpr h)
+    have H : Tendsto (fun E : ℝ => E ^ z) atTop atTop := tendsto_rpow_atTop hz
+    have hbound : ∀ᶠ E in atTop, Z E ≤ Real.exp (-(E / 2)) := by
+      filter_upwards [eventually_gt_atTop (0 : ℝ),
+        H.eventually (log_killing_exponential_envelopes α β hv hα),
+        hl.eventually_lt_const (show 0 < 1 / (4 * α) by positivity)] with E hE he hle
+      have hrel : (α + α) * E ^ z ≤ E / 2 := by
+        have hh := mul_le_mul_of_nonneg_right
+          ((lt_div_iff₀ (show 0 < 4 * α by positivity)).mp hle).le hE.le
+        rw [← hpow E hE]
+        nlinarith only [hh]
+      calc
+        _ ≤ Real.exp (-E) * Real.exp ((α + α) * E ^ z) :=
+          mul_le_mul_of_nonneg_left he.2 (Real.exp_nonneg _)
+        _ ≤ _ := by rw [← Real.exp_add, Real.exp_le_exp]; linarith only [hrel]
+    have hexp : Tendsto (fun E : ℝ => Real.exp (-(E / 2))) atTop (𝓝 0) :=
+      Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.atTop_div_const two_pos)
+    have h0 := squeeze_zero' hZ₀ hbound hexp
+    have hsum : Tendsto (fun E => 1 + Z E) atTop (𝓝 1) := by
+      simpa only [add_zero] using (tendsto_const_nhds (x := (1 : ℝ))).add h0
+    simpa only [inv_one, one_pow] using (hsum.inv₀ one_ne_zero).pow s
+  · rw [ite_eq_right h]
+    have hgt : 1 < z := lt_of_le_of_ne (le_of_not_gt h) (Ne.symm hz')
+    have hl := tendsto_rpow_atTop (sub_pos.mpr hgt)
+    have hbound : ∀ᶠ E in atTop, (1 + Z E)⁻¹ ^ s ≤
+        Real.exp (-(s : ℝ) * (α / 4) * E ^ (z - 1)) := by
+      filter_upwards [eventually_gt_atTop (0 : ℝ), hl.eventually_ge_atTop (4 / α),
+        log_killing_scaled_profile_tail_bound (β := β) hα hv s] with E hE he htail
+      simpa only [hpow E hE] using htail _ he
+    have h_exp : Tendsto (fun E : ℝ => Real.exp (-(s : ℝ) * (α / 4) * E ^ (z - 1)))
+        atTop (𝓝 0) := by
+      have h0 := Real.tendsto_exp_neg_atTop_nhds_zero.comp
+        (hl.const_mul_atTop (show 0 < (s : ℝ) * (α / 4) by positivity))
+      simpa only [Function.comp_def, neg_mul] using h0
+    exact squeeze_zero' (hZ₀.mono fun E hE => pow_nonneg (inv_nonneg.mpr (by positivity)) _)
+      hbound h_exp
+
+/-- At the logarithmic boundary, the soft radial killing cutoff grows
+as the logarithm of the logarithmic killing scale. -/
+theorem log_killed_inverse_integral_equivalent {α β v u₀ : ℝ} (hα : 0 < α) (hv : 0 < v)
+    (hu₀ : 1 ≤ u₀) {s : ℕ} (hs : 0 < s) :
+    (fun E : ℝ => ∫ u in Set.Ioi u₀, u⁻¹ *
+      (1 + Real.exp (-E) * (v⁻¹ * Real.exp (α * u) * u ^ (-β)))⁻¹ ^ s) ~[atTop]
+      Real.log := by
+  let c := (s : ℝ) * (α / 4)
+  let w (E u : ℝ) := (1 + Real.exp (-E) * (v⁻¹ * Real.exp (α * u) * u ^ (-β)))⁻¹ ^ s
+  let J (E : ℝ) := (Set.Ioi (Real.log u₀ / Real.log E)).indicator (fun z => w E (E ^ z))
+  let H := (Set.Iio 1).indicator (fun _ : ℝ => (1 : ℝ))
+  let B (z : ℝ) := (Set.Iio 2).indicator (fun _ : ℝ => (1 : ℝ)) z +
+    Real.exp (-c * (z - 1))
+  have hc : 0 < c := by dsimp [c]; positivity
+  have hu : 0 < u₀ := zero_lt_one.trans_le hu₀
+  have hbound : IntegrableOn B (Set.Ioi 0) := by
+    apply Integrable.add
+    · change IntegrableOn _ (Set.Ioi (0 : ℝ))
+      rw [integrableOn_indicator_iff measurableSet_Iio.nullMeasurableSet,
+        Set.inter_comm, Set.Ioi_inter_Iio]
+      exact integrableOn_const (measure_Ioo_lt_top.ne)
+    · have he := integrableOn_rpow_mul_exp_neg_mul_rpow (by norm_num : -1 < (0 : ℝ))
+        one_pos hc
+      have h : IntegrableOn (fun z : ℝ => Real.exp c *
+          (z ^ (0 : ℝ) * Real.exp (-c * z ^ (1 : ℝ)))) (Set.Ioi 0) :=
+        he.const_mul (Real.exp c)
+      change IntegrableOn _ (Set.Ioi (0 : ℝ))
+      refine h.congr_fun (fun z _ => ?_) measurableSet_Ioi
+      simp only [Real.rpow_zero, Real.rpow_one, one_mul, ← Real.exp_add]
+      congr 1
+      ring
+  have hmeas (E : ℝ) : Measurable (J E) := by
+    apply Measurable.indicator _ measurableSet_Ioi
+    dsimp [w]
+    fun_prop
+  have hdom : ∀ᶠ E : ℝ in atTop, ∀ᵐ z ∂volume.restrict (Set.Ioi 0), ‖J E z‖ ≤ B z := by
+    filter_upwards [eventually_ge_atTop (Real.exp 1), eventually_ge_atTop (4 / α),
+      log_killing_scaled_profile_tail_bound (β := β) hα hv s] with E hE hEα htail
+    filter_upwards [ae_restrict_mem (measurableSet_Ioi (a := (0 : ℝ)))] with z hz
+    have hE₀ : 0 < E := (Real.exp_pos _).trans_le hE
+    have hE₁ : 1 ≤ E := (Real.one_le_exp_iff.mpr zero_le_one).trans hE
+    have hw := power_resolvent_cutoff_bounds (z := Real.exp (-E) *
+      (v⁻¹ * Real.exp (α * E ^ z) * (E ^ z) ^ (-β))) (by positivity) s
+    have hBz : 0 ≤ B z := add_nonneg (Set.indicator_nonneg (fun _ _ => zero_le_one) z)
+      (Real.exp_nonneg _)
+    by_cases hm : z ∈ Set.Ioi (Real.log u₀ / Real.log E)
+    · rw [show J E z = _ from Set.indicator_of_mem hm _, Real.norm_of_nonneg hw.1]
+      by_cases hz₂ : z ∈ Set.Iio (2 : ℝ)
+      · dsimp only [B]
+        rw [Set.indicator_of_mem hz₂]
+        exact hw.2.1.trans (le_add_of_nonneg_right (Real.exp_nonneg _))
+      · dsimp only [B]
+        rw [Set.indicator_of_notMem hz₂, zero_add]
+        have hz₂' : 2 ≤ z := le_of_not_gt hz₂
+        have hez : E ≤ E ^ (z - 1) := by
+          simpa only [Real.rpow_one] using
+            Real.rpow_le_rpow_of_exponent_le hE₁ (show 1 ≤ z - 1 by linarith)
+        have hpow : E * E ^ (z - 1) = E ^ z := by
+          rw [Real.rpow_sub hE₀, Real.rpow_one, mul_div_cancel₀ _ hE₀.ne']
+        have he : z - 1 ≤ E ^ (z - 1) := by
+          calc
+            _ ≤ Real.exp (z - 1) :=
+              (le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _)
+            _ = (Real.exp 1) ^ (z - 1) := by rw [Real.exp_one_rpow]
+            _ ≤ _ := Real.rpow_le_rpow (Real.exp_nonneg _) hE (by linarith)
+        calc
+          _ ≤ Real.exp (-c * E ^ (z - 1)) := by
+            simpa only [w, hpow, c, neg_mul] using htail _ (hEα.trans hez)
+          _ ≤ _ := Real.exp_le_exp.mpr (mul_le_mul_of_nonpos_left he (neg_nonpos.mpr hc.le))
+    · simpa only [J, Set.indicator_of_notMem hm, norm_zero] using hBz
+  have hconv : ∀ᵐ z ∂volume.restrict (Set.Ioi 0),
+      Tendsto (fun E => J E z) atTop (𝓝 (H z)) := by
+    filter_upwards [ae_restrict_mem (measurableSet_Ioi (a := (0 : ℝ))),
+      ae_restrict_of_ae (volume.ae_ne (1 : ℝ))] with z hz hz'
+    have hz₀ : 0 < z := hz
+    have h := log_killing_log_scaled_profile_tendsto (β := β) hα hv hz₀ hz' hs
+    have hH : H z = if z < 1 then 1 else 0 := by by_cases h : z < 1 <;> simp [H, h]
+    rw [hH]
+    apply h.congr'
+    have hh := (tendsto_const_nhds (x := Real.log u₀)).div_atTop Real.tendsto_log_atTop
+    filter_upwards [hh.eventually_lt_const hz₀] with E hE
+    have hm : z ∈ Set.Ioi (Real.log u₀ / Real.log E) := hE
+    simp [J, hm, w]
+  have hI : (∫ z in Set.Ioi 0, H z) = 1 := by
+    dsimp only [H]
+    rw [setIntegral_indicator measurableSet_Iio, Set.Ioi_inter_Iio]
+    simp
+  have hl : Tendsto (fun E => ∫ z in Set.Ioi 0, J E z) atTop (𝓝 1) := by
+    rw [← hI]
+    exact tendsto_integral_filter_of_dominated_convergence B
+      (Eventually.of_forall fun E => (hmeas E).aestronglyMeasurable) hdom hbound hconv
+  rw [isEquivalent_iff_tendsto_one]
+  · apply hl.congr'
+    filter_upwards [eventually_gt_atTop (1 : ℝ)] with E hE
+    have hlog : 0 < Real.log E := Real.log_pos hE
+    have hQ : (∫ z in Set.Ioi 0, J E z) =
+        ∫ z in Set.Ioi (Real.log u₀ / Real.log E), w E (E ^ z) := by
+      dsimp only [J]
+      rw [setIntegral_indicator measurableSet_Ioi, Set.inter_eq_right.mpr (Set.Ioi_subset_Ioi
+        (div_nonneg (Real.log_nonneg hu₀) hlog.le))]
+    rw [hQ]
+    change _ = (∫ u in Set.Ioi u₀, u⁻¹ * w E u) / Real.log E
+    apply (eq_div_iff hlog.ne').mpr
+    have h := integral_comp_log_Ioi (fun y => w E (Real.exp y)) hu
+    simp only [smul_eq_mul] at h
+    have h' : (∫ u in Set.Ioi u₀, u⁻¹ * w E u) =
+        ∫ y in Set.Ioi (Real.log u₀), w E (Real.exp y) := by
+      rw [← h]
+      apply setIntegral_congr_fun measurableSet_Ioi
+      intro u hx
+      simp only [Real.exp_log (hu.trans hx)]
+    rw [h', mul_comm]
+    simpa only [smul_eq_mul, Real.rpow_def_of_pos (zero_lt_one.trans hE),
+      mul_div_cancel₀ _ hlog.ne']
+      using integral_comp_mul_left_Ioi' (fun y => w E (Real.exp y))
+        (Real.log u₀ / Real.log E) hlog
+  · exact (eventually_gt_atTop (1 : ℝ)).mono fun _ h => (Real.log_pos h).ne'
+
+/-- Radial integration in the Euclidean norm on the radian coordinates.
+The coefficient is the Euclidean sphere area before Haar normalization. -/
+theorem radian_ball_integral_radial {d : ℕ} (hd : 0 < d) (F : ℝ → ℝ) (R : ℝ) :
+    (∫ k : Fin d → ℝ in {k | ‖WithLp.toLp 2 k‖ < R}, F ‖WithLp.toLp 2 k‖) =
+      (2 * Real.pi ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2)) *
+        ∫ r in Set.Ioo 0 R, r ^ (d - 1) * F r := by
+  have : Nonempty (Fin d) := Fin.pos_iff_nonempty.mp hd
+  let E := EuclideanSpace ℝ (Fin d)
+  let B : Set E := Metric.ball 0 R
+  let e := MeasurableEquiv.toLp 2 (Fin d → ℝ)
+  have hB : {k : Fin d → ℝ | ‖WithLp.toLp 2 k‖ < R} = e ⁻¹' B := by
+    ext k
+    simp only [e, B, Set.mem_ofPred_eq, Set.mem_preimage, MeasurableEquiv.toLp_apply,
+      Metric.mem_ball, dist_zero_right]
+  have hpos : 0 < (d : ℝ) / 2 := by positivity
+  have hΩ : (d : ℝ) * volume.real (Metric.ball (0 : E) 1) =
+      2 * Real.pi ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2) := by
+    rw [Measure.real, EuclideanSpace.volume_ball, Fintype.card_fin, ENNReal.ofReal_one,
+      one_pow, one_mul, ENNReal.toReal_ofReal (by positivity), Real.Gamma_add_one hpos.ne']
+    rw [← Real.rpow_natCast _ d, Real.sqrt_eq_rpow, ← Real.rpow_mul Real.pi_pos.le,
+      show (1 / 2 : ℝ) * d = d / 2 by ring]
+    field_simp [(Real.Gamma_pos_of_pos hpos).ne', hpos.ne']
+  rw [hB]
+  have htrans : (∫ k : Fin d → ℝ in e ⁻¹' B, F ‖WithLp.toLp 2 k‖) =
+      ∫ v in B, F ‖v‖ :=
+    (PiLp.volume_preserving_toLp (Fin d)).setIntegral_preimage_emb
+      e.measurableEmbedding (fun v : E => F ‖v‖) B
+  rw [htrans, ← integral_indicator Metric.isOpen_ball.measurableSet]
+  let G := (Set.Iio R).indicator F
+  have he : (Metric.ball (0 : E) R).indicator (fun v => F ‖v‖) = fun v => G ‖v‖ := by
+    funext v
+    simp only [Set.indicator, Metric.mem_ball, dist_zero_right, G, Set.mem_Iio]
+  rw [he]
+  rw [integral_fun_norm_addHaar (volume : Measure E) G]
+  have hfin : Module.finrank ℝ E = d := finrank_euclideanSpace_fin
+  simp only [hfin, nsmul_eq_mul, smul_eq_mul, ← mul_assoc, hΩ]
+  congr 1
+  have h : (fun r : ℝ => r ^ (d - 1) * G r) =
+      (Set.Iio R).indicator (fun r => r ^ (d - 1) * F r) := by
+    funext r
+    by_cases hr : r < R <;> simp [G, hr]
+  rw [h, setIntegral_indicator measurableSet_Iio, Set.Ioi_inter_Iio]
+
+private theorem resolvent_power_deficit_factor {x τ : ℝ} (hx : 0 < x) (s : ℕ) :
+    x⁻¹ ^ s - (τ + x)⁻¹ ^ s = x⁻¹ ^ s * (1 - (1 + τ / x)⁻¹ ^ s) := by
+  have h : (τ + x) = x * (1 + τ / x) := by field_simp; ring
+  rw [h, mul_inv, mul_pow]
+  ring
+
+/-- Comparison of positive symbols gives opposite bounds for the killed
+resolvent and for the difference between its critical and killed values. -/
+theorem resolvent_power_comparison {x y τ : ℝ} (hx : 0 < x) (hxy : x ≤ y) (hτ : 0 ≤ τ)
+    (s : ℕ) :
+    (τ + y)⁻¹ ^ s ≤ (τ + x)⁻¹ ^ s ∧
+      0 ≤ y⁻¹ ^ s - (τ + y)⁻¹ ^ s ∧
+      y⁻¹ ^ s - (τ + y)⁻¹ ^ s ≤ x⁻¹ ^ s - (τ + x)⁻¹ ^ s ∧
+      x⁻¹ ^ s - (τ + x)⁻¹ ^ s ≤ (s : ℝ) * τ * x⁻¹ ^ (s + 1) := by
+  have hy := hx.trans_le hxy
+  have hτx : 0 < τ + x := add_pos_of_nonneg_of_pos hτ hx
+  have hτy : 0 < τ + y := add_pos_of_nonneg_of_pos hτ hy
+  refine ⟨pow_le_pow_left₀ (inv_nonneg.mpr hτy.le)
+    (inv_anti₀ hτx (add_le_add_right hxy τ)) s, ?_, ?_, ?_⟩
+  · exact sub_nonneg.mpr (pow_le_pow_left₀ (inv_nonneg.mpr hτy.le)
+      (inv_anti₀ hy (le_add_of_nonneg_left hτ)) s)
+  · rw [resolvent_power_deficit_factor hy, resolvent_power_deficit_factor hx]
+    have hxz := power_resolvent_cutoff_bounds (div_nonneg hτ hx.le) s
+    have hyz := power_resolvent_cutoff_bounds (div_nonneg hτ hy.le) s
+    apply mul_le_mul (pow_le_pow_left₀ (inv_nonneg.mpr hy.le) (inv_anti₀ hx hxy) s) _
+      (sub_nonneg.mpr hyz.2.1) (pow_nonneg (inv_nonneg.mpr hx.le) _)
+    apply sub_le_sub_left
+    have h := div_le_div_of_nonneg_left hτ hx hxy
+    exact pow_le_pow_left₀ (inv_nonneg.mpr (by positivity))
+      (inv_anti₀ (by positivity) (show 1 + τ / y ≤ 1 + τ / x by linarith only [h])) s
+  · rw [resolvent_power_deficit_factor hx]
+    have hw := power_resolvent_cutoff_bounds (div_nonneg hτ hx.le) s
+    calc
+      _ ≤ x⁻¹ ^ s * ((s : ℝ) * (τ / x)) :=
+        mul_le_mul_of_nonneg_left hw.2.2.1 (pow_nonneg (inv_nonneg.mpr hx.le) _)
+      _ = _ := by rw [pow_succ, div_eq_mul_inv]; ring
+
+/-- The Euclidean radial model on a radian ball has the exact sphere
+factor under logarithmic substitution. The scalar profile can be the soft
+cutoff itself or its deficit. -/
+theorem radian_log_model_integral {d s : ℕ} (hd : 0 < d) {α β v u₀ : ℝ}
+    (hu₀ : 0 < u₀) (hdim : (d : ℝ) = α * s) (t : ℝ) (F : ℝ → ℝ) :
+    let m := fun r : ℝ => v * r ^ α * (Real.log r⁻¹) ^ β
+    (∫ k : Fin d → ℝ in {k | ‖WithLp.toLp 2 k‖ < Real.exp (-u₀)},
+      (m ‖WithLp.toLp 2 k‖)⁻¹ ^ s * F (t / m ‖WithLp.toLp 2 k‖)) =
+      (2 * Real.pi ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2) * v⁻¹ ^ s) *
+        ∫ u in Set.Ioi u₀, u ^ (-(β * s)) * F (t * (v⁻¹ * Real.exp (α * u) * u ^ (-β))) := by
+  intro m
+  rw [radian_ball_integral_radial hd (fun r => (m r)⁻¹ ^ s * F (t / m r)), mul_assoc]
+  congr 1
+  have he : (∫ r in Set.Ioo 0 (Real.exp (-u₀)), r ^ (d - 1) * ((m r)⁻¹ ^ s * F (t / m r))) =
+      ∫ r in Set.Ioo 0 (Real.exp (-u₀)),
+        v⁻¹ ^ s * (r⁻¹ * (Real.log r⁻¹) ^ (-(β * s)) * F (t / m r)) := by
+    apply setIntegral_congr_fun measurableSet_Ioo
+    intro r hr
+    have hr₀ : 0 < r := hr.1
+    have hr₁ : r < 1 := hr.2.trans (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hu₀))
+    have hm : (m r)⁻¹ ^ s =
+        v⁻¹ ^ s * (r ^ (-(d : ℝ)) * (Real.log r⁻¹) ^ (-(β * s))) := by
+      change (v * r ^ α * (Real.log r⁻¹) ^ β)⁻¹ ^ s = _
+      rw [mul_assoc, mul_inv, mul_pow, critical_radial_power_eq hr₀ hr₁ hdim]
+    have hw : r ^ (d - 1) * r ^ (-(d : ℝ)) = r⁻¹ := by
+      rw [← Real.rpow_natCast r (d - 1), ← Real.rpow_add hr₀, Nat.cast_sub
+        (Nat.one_le_of_lt hd), Nat.cast_one, show (d : ℝ) - 1 + -(d : ℝ) = -1 by ring,
+        Real.rpow_neg_one]
+    dsimp only
+    rw [hm]
+    calc
+      _ = v⁻¹ ^ s * ((r ^ (d - 1) * r ^ (-(d : ℝ))) *
+          (Real.log r⁻¹) ^ (-(β * s)) * F (t / m r)) := by ring
+      _ = _ := by rw [hw]
+  rw [he, integral_const_mul, log_radial_integral_substitution (fun r => F (t / m r))]
+  congr 1
+  apply setIntegral_congr_fun measurableSet_Ioi
+  intro u hu
+  have hu_pos : 0 < u := hu₀.trans hu
+  have hh : (m (Real.exp (-u)))⁻¹ = v⁻¹ * Real.exp (α * u) * u ^ (-β) := by
+    dsimp only [m]
+    rw [← Real.exp_neg, neg_neg, Real.log_exp, mul_inv, mul_inv,
+      ← Real.rpow_neg hu_pos.le, Real.rpow_def_of_pos (Real.exp_pos _) α, Real.log_exp,
+      ← Real.exp_neg]
+    congr 2
+    ring
+  simp only [div_eq_mul_inv, hh]
+
+/-- A uniform equivalent of the symbol gives relative bounds with
+arbitrarily small error on every sufficiently small Euclidean ball. -/
+theorem radian_symbol_near_log_power {d : ℕ} {q : (Fin d → ℝ) → ℝ} {v α β ε : ℝ}
+    (hv : 0 < v) (hε : 0 < ε)
+    (h : q ~[𝓝[≠] 0]
+      (fun k => v * ‖WithLp.toLp 2 k‖ ^ α * (Real.log ‖WithLp.toLp 2 k‖⁻¹) ^ β)) :
+    ∃ U > 0, ∀ u₀ ≥ U, ∀ k ≠ 0, ‖WithLp.toLp 2 k‖ < Real.exp (-u₀) →
+      let m := ‖WithLp.toLp 2 k‖ ^ α * (Real.log ‖WithLp.toLp 2 k‖⁻¹) ^ β
+      0 < m ∧ (1 - ε) * v * m ≤ q k ∧ q k ≤ (1 + ε) * v * m := by
+  obtain ⟨δ, hδ, hh⟩ := Metric.eventually_nhds_iff_ball.mp
+    (eventually_nhdsWithin_iff.mp (h.isLittleO.bound hε))
+  let a := min δ (1 / 2)
+  have ha : 0 < a := lt_min hδ (by norm_num)
+  have ha₁ : a < 1 := (min_le_right _ _).trans_lt (by norm_num)
+  refine ⟨-Real.log a, neg_pos.mpr (Real.log_neg ha ha₁), fun u₀ hu₀ k hk hkr => ?_⟩
+  let r := ‖WithLp.toLp 2 k‖
+  intro m
+  have hr₀ : 0 < r := norm_pos_iff.mpr ((WithLp.toLp_eq_zero 2).not.mpr hk)
+  have hre : r < a := hkr.trans_le (by
+    rw [← Real.exp_log ha, Real.exp_le_exp]
+    linarith only [hu₀])
+  have hg : 0 < Real.log r⁻¹ :=
+    Real.log_pos (one_lt_inv_iff₀.mpr ⟨hr₀, hre.trans ha₁⟩)
+  have hm : 0 < m := mul_pos (Real.rpow_pos_of_pos hr₀ _) (Real.rpow_pos_of_pos hg _)
+  have hnorm : ‖k‖ ≤ r := (pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun i => by
+    simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le (WithLp.toLp 2 k) i
+  have hb : k ∈ Metric.ball 0 δ := by
+    rw [Metric.mem_ball, dist_zero_right]
+    exact hnorm.trans_lt (hre.trans_le (min_le_left _ _))
+  have he := hh k hb (by simpa using hk)
+  change ‖q k - v * r ^ α * (Real.log r⁻¹) ^ β‖ ≤
+    ε * ‖v * r ^ α * (Real.log r⁻¹) ^ β‖ at he
+  simp only [mul_assoc] at he
+  change ‖q k - v * m‖ ≤ ε * ‖v * m‖ at he
+  rw [Real.norm_of_nonneg (mul_nonneg hv.le hm.le), Real.norm_eq_abs, abs_le] at he
+  exact ⟨hm, by linarith only [he.1], by linarith only [he.2]⟩
+
+/-- Changing to logarithmic killing (E=log(t/(1-t))) factors the
+finite-killing diagram into (t^{-s}) times the shifted spectral integral. -/
+theorem killed_diagram_eq_exponential_integral {d : ℕ} {p : (Fin d → ℤ) → ℝ}
+    (hp : Summable p) (hp₀ : 0 ≤ p) (hp₁ : ∑' x, p x = 1)
+    (heven : Function.Even p) {t : ℝ} (ht₀ : 0 < t) (ht₁ : t < 1) (s : ℕ) :
+    let f := fun x => (p x : ℂ)
+    let G : (Fin d → ℤ) → ℂ := fun x => ∑' n, (t : ℂ) ^ n * latticeConvolutionPow f n x
+    let q := fun k => 1 - (latticeFourierRadians f k).re
+    let E := Real.log (t / (1 - t))
+    (latticeConvolutionPow G s 0).re =
+      (t⁻¹ ^ s * ((2 * Real.pi) ^ d)⁻¹) *
+        ∫ k in Set.pi Set.univ (fun _ => Set.Icc (-Real.pi) Real.pi),
+          (Real.exp (-E) + q k)⁻¹ ^ s := by
+  intro f G q E
+  have h := killed_diagram_eq_radian_integral hp hp₀ hp₁ heven ht₀.le ht₁ s
+  rw [h, Complex.ofReal_re]
+  have hE : Real.exp (-E) = (1 - t) / t := by
+    dsimp only [E]
+    rw [Real.exp_neg, Real.exp_log (div_pos ht₀ (sub_pos.mpr ht₁)), inv_div]
+  have hr (k : Fin d → ℝ) :
+      (1 - t + t * q k)⁻¹ ^ s = t⁻¹ ^ s * (Real.exp (-E) + q k)⁻¹ ^ s := by
+    have he : 1 - t + t * q k = t * (Real.exp (-E) + q k) := by
+      rw [hE, mul_add, mul_div_cancel₀ _ ht₀.ne']
+    rw [he, mul_inv, mul_pow]
+  have heq : (∫ k in Set.pi Set.univ (fun _ => Set.Icc (-Real.pi) Real.pi),
+      (1 - t + t * q k)⁻¹ ^ s) =
+      ∫ k in Set.pi Set.univ (fun _ => Set.Icc (-Real.pi) Real.pi),
+        t⁻¹ ^ s * (Real.exp (-E) + q k)⁻¹ ^ s := by simp only [hr]
+  rw [heq, integral_const_mul]
+  ring
 
 end PercLib.Analysis
