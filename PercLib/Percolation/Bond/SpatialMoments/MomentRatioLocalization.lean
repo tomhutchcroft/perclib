@@ -14,6 +14,12 @@ public import Mathlib.MeasureTheory.Integral.MeanInequalities
 The expected volume lost outside a ball and the ratio of moments of orders
 `2q - 1`, `1` and `q` bound the relative loss of the moment of order `q`.
 This is the argument of wiki assertion 39MV in `cutoff-localization`.
+
+## Main results
+
+* `lintegral_pow_succ_le_add_moment_loss` bounds the moment lost when part of a mass is removed.
+* `cluster_moment_relative_ball_loss` turns a spatial bound and a moment ratio into relative loss.
+* `exists_cluster_moments_le_mul_ball_of_moment_ratios` chooses a uniform radius multiplier.
 -/
 
 @[expose] public section
