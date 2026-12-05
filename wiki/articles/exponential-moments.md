@@ -77,6 +77,12 @@
 <p>The <a href="/coverage/sources/perclib-22d8485-moment-tails/">seventeen-contract inventory</a> records the coefficient identities, moment expansion, endpoint and tail estimates, and a point-mass witness with $X=\chi\geq1$. This file supplies an analytic implication from the full moment hypothesis. Applying it to extended cluster volume first uses finite susceptibility to exclude infinite volume almost surely, and then chooses a real-valued representative; the tree-graph moment input and any uniform-susceptibility refinement remain separate.</p>
 
 
+:::details Taylor tails at arbitrary frequencies
+<p>For a probability law $\nu$ on $\mathbb R$ with all moments finite, write $M_j(\nu)=\int x^j\,d\nu(x)$. At a real frequency $t$, the order-$2m$ remainder in the characteristic-function expansion is bounded by $|t|^{2m}M_{2m}(\nu)/(2m)!$.</p>
+<p>Suppose all raw moments of probability laws $\nu_n$ converge to those of $\nu$, and each moment of $\nu_n$ is integrable for all sufficiently large $n$. If the remainder bound for $\nu$ tends to zero as $m\to\infty$ for each fixed $t$, then the characteristic functions converge pointwise. Indeed, choose $m$ at that frequency, compare the two Taylor polynomials up to degree $2m-1$, then let $n$ tend to infinity. The polynomial difference tends to zero and the sum of the two remainder bounds tends to twice the bound for $\nu$. Lévy's continuity theorem then gives weak convergence.</p>
+<p>For a centered Gaussian with variance $\sigma^2$, the bound is $(\sigma^2t^2/2)^m/m!$, which tends to zero at every frequency. For an exponential law of rate $\lambda&gt;0$, it is $(|t|/\lambda)^{2m}$, which tends to zero only for $|t|&lt;\lambda$. This illustrates the difference between the all-frequency Taylor criterion and a factorial moment estimate that gives a moment-generating function near zero.</p>
+:::
+
 ## The inputs to the finite-range argument {#section-range-source}
 
 <p>The <a href="/coverage/sources/perclib-3978a2f-models/">source for IXEZ</a> assumes that $X$ and $Xe^{X/(4\chi^2)}$ are integrable, with $\chi=\mathbb E X\geq1$. It first derives square integrability from the exponential bound and then fourth-moment integrability from the pointwise split at $T=24\chi^2\log(2\chi)$. Thus Jensen's inequality and the subtraction of finite integrals in the proof do not presuppose the moments being estimated. No percolation structure enters this analytic comparison.</p>
