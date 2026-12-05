@@ -182,8 +182,48 @@ theorem nonbacktracking_word_counts {D G : Type*} [Fintype D] [AddCommGroup G]
     | zero => rw [hCs]; simp [C, I, hvalid0]
     | succ n ih => rw [hCs, ite_eq_right (Nat.succ_ne_zero n), ih, pow_succ]; ring
 
-set_option maxHeartbeats 800000 in
--- Elaborating the product summability identity unfolds the inline direction-word count.
+/-- The product series of nonnegative counts with geometric row sums. -/
+private theorem absolute_count_series {X : Type*} (b : ℕ → X → ℝ) (q : ℝ)
+    (hq₀ : 0 < q - 1) (hnonneg : ∀ n x, 0 ≤ b n x) (hsum : ∀ n, Summable (b n))
+    (hzero : (∑' x, b 0 x) = 1)
+    (htotal : ∀ n, (∑' x, b (n + 1) x) = q * (q - 1) ^ n)
+    (z : ℂ) (hz : ‖z‖ < 1 / (q - 1)) :
+    (Summable fun w : ℕ × X => ‖z ^ w.1 * (b w.1 w.2 : ℂ)‖) ∧
+      (∑' w : ℕ × X, ‖z‖ ^ w.1 * b w.1 w.2) =
+        (1 + ‖z‖) / (1 - (q - 1) * ‖z‖) := by
+  let r := ‖z‖
+  let f (n : ℕ) := ∑' x, r ^ n * b n x
+  have hg₀ : 0 ≤ (q - 1) * r := mul_nonneg hq₀.le (norm_nonneg _)
+  have hg₁ : (q - 1) * r < 1 := by
+    rw [mul_comm]
+    exact (lt_div_iff₀ hq₀).mp hz
+  have hf0 : f 0 = 1 := by simpa only [f, pow_zero, one_mul] using hzero
+  have hfS (n : ℕ) : f (n + 1) = (q * r) * ((q - 1) * r) ^ n := by
+    dsimp only [f]
+    rw [tsum_mul_left, htotal, mul_pow, pow_succ]
+    ring
+  have hf : Summable f := by
+    refine (summable_nat_add_iff 1).mp ?_
+    simpa only [hfS] using (summable_geometric_of_lt_one hg₀ hg₁).mul_left (q * r)
+  have hrow (n : ℕ) : Summable (fun x : X => r ^ n * b n x) :=
+    (hsum n).mul_left (r ^ n)
+  have hprod : Summable fun w : ℕ × (X) => r ^ w.1 * b w.1 w.2 :=
+    (summable_prod_of_nonneg fun w => mul_nonneg (pow_nonneg (norm_nonneg z) _) (hnonneg _ _)).mpr
+      ⟨hrow, hf⟩
+  refine ⟨hprod.congr fun w => ?_, ?_⟩
+  · rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (hnonneg _ _)]
+  · rw [hprod.tsum_prod' hrow]
+    change ∑' n, f n = _
+    rw [← hf.sum_add_tsum_nat_add 1, Finset.sum_range_one, hf0, tsum_congr hfS,
+      tsum_mul_left, tsum_geometric_of_lt_one hg₀ hg₁]
+    change 1 + q * r * (1 - (q - 1) * r)⁻¹ = (1 + r) / (1 - (q - 1) * r)
+    let den := 1 - (q - 1) * r
+    have hden : den ≠ 0 := sub_ne_zero.mpr hg₁.ne'
+    change 1 + (q * r) / den = (1 + r) / den
+    calc
+      _ = den / den + (q * r) / den := by rw [div_self hden]
+      _ = _ := by rw [← add_div]; congr 1; dsimp [den]; ring
+
 open Classical in
 /-- Counts of signed unit direction words on the integer lattice, and the
 absolutely convergent generating series. The real counts are cast to complex
@@ -266,44 +306,13 @@ theorem nonbacktracking_lattice_counts {d : ℕ} (hd : 1 ≤ d) :
     have h := hr (n + 1) x
     rw [← hconv] at h
     simpa using h
-  · intro z hz
-    let r := ‖z‖
-    let f (n : ℕ) := ∑' x, r ^ n * b n x
+  · have hzero : (∑' x, b 0 x) = 1 := by
+      simp only [h0]
+      rw [tsum_eq_single 0 (fun x hx => show δ x = 0 from ite_eq_right hx)]
+      exact ite_eq_left rfl
     have hq₀ : 0 < q - 1 := by
       have hh : (1 : ℝ) ≤ d := by exact_mod_cast hd
       dsimp [q]; linarith
-    have hg₀ : 0 ≤ (q - 1) * r := mul_nonneg hq₀.le (norm_nonneg _)
-    have hg₁ : (q - 1) * r < 1 := by
-      rw [mul_comm]
-      exact (lt_div_iff₀ hq₀).mp hz
-    have hf0 : f 0 = 1 := by
-      simp only [f, pow_zero, one_mul, h0]
-      rw [tsum_eq_single 0 (fun x hx => show δ x = 0 from ite_eq_right hx)]
-      exact ite_eq_left rfl
-    have hfS (n : ℕ) : f (n + 1) = (q * r) * ((q - 1) * r) ^ n := by
-      dsimp only [f]
-      rw [tsum_mul_left, htotal, mul_pow, pow_succ]
-      ring
-    have hf : Summable f := by
-      refine (summable_nat_add_iff 1).mp ?_
-      simpa only [hfS] using (summable_geometric_of_lt_one hg₀ hg₁).mul_left (q * r)
-    have hrow (n : ℕ) : Summable (fun x : Fin d → ℤ => r ^ n * b n x) :=
-      (hsum n).mul_left (r ^ n)
-    have hprod : Summable fun w : ℕ × (Fin d → ℤ) => r ^ w.1 * b w.1 w.2 :=
-      (summable_prod_of_nonneg fun w => mul_nonneg (pow_nonneg (norm_nonneg z) _) (hnonneg _ _)).mpr
-        ⟨hrow, hf⟩
-    refine ⟨hprod.congr fun w => ?_, ?_⟩
-    · rw [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (hnonneg _ _)]
-    · rw [hprod.tsum_prod' hrow]
-      change ∑' n, f n = _
-      rw [← hf.sum_add_tsum_nat_add 1, Finset.sum_range_one, hf0, tsum_congr hfS,
-        tsum_mul_left, tsum_geometric_of_lt_one hg₀ hg₁]
-      change 1 + q * r * (1 - (q - 1) * r)⁻¹ = (1 + r) / (1 - (q - 1) * r)
-      let den := 1 - (q - 1) * r
-      have hden : den ≠ 0 := sub_ne_zero.mpr hg₁.ne'
-      change 1 + (q * r) / den = (1 + r) / den
-      calc
-        _ = den / den + (q * r) / den := by rw [div_self hden]
-        _ = _ := by rw [← add_div]; congr 1; dsimp [den]; ring
+    exact absolute_count_series b q hq₀ hnonneg hsum hzero htotal
 
 end PercLib.Analysis
