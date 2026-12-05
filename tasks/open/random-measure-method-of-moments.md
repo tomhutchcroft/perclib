@@ -37,3 +37,6 @@ Mathlib, Tau Ceti, and PercLib `main`.
 Done when proved with no `sorry`. Pieces 1–3 are independently useful. If piece 4 stalls, open a PR containing 1–3 and report.
 
 Branch: `work/codex-pub-<agent>-random-measure-method-of-moments`, targeting `claude/zen-lovelace-rvlcw2`.
+
+## Note (maintainer, 5 Dec)
+PaperLib (google-deepmind/formal-papers, Apache-2.0) may already contain much of this; see card `port-from-paperlib` (families 1–2) before proving from scratch.
