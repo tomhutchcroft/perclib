@@ -784,6 +784,7 @@ public import PercLib.Probability.TailSums
 public import PercLib.Probability.TotalVariation
 public import PercLib.Probability.Transport.Pullback
 public import PercLib.Probability.Transport.Reindexing
+public import PercLib.Probability.TriangularArrayGaussianMoments
 public import PercLib.Probability.TruncatedMaximal
 public import PercLib.Probability.VarianceTensorization
 public import PercLib.Probability.WeakKernels
