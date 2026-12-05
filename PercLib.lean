@@ -587,6 +587,7 @@ public import PercLib.Percolation.Bond.TriangleInvariant
 public import PercLib.Percolation.Bond.TruncatedSusceptibility
 public import PercLib.Percolation.Bond.UniformRootVolume
 public import PercLib.Percolation.Bond.UniformVolumeTail
+public import PercLib.Percolation.Bond.UniversalCappedClusterMean
 public import PercLib.Percolation.Bond.VolumeTails
 public import PercLib.Percolation.Bond.WalkSum
 public import PercLib.Percolation.Bond.WindowFibreMajorant
