@@ -565,4 +565,261 @@ theorem norm_boxStep_convolutionPow_le (d : ℕ) (hd : 1 ≤ d) :
     have hs : 0 ≤ (Real.sqrt ((m : ℝ) + 2))⁻¹ := by positivity
     exact (le_mul_of_one_le_left hs (by linarith : 1 ≤ (C + 2) * (1 / 2 : ℝ)))
 
+section Concentration
+
+variable {d : Type*} [Fintype d]
+
+private theorem latticeConvolutionPow_mul_exp (f : (d → ℤ) → ℂ) (a : (d → ℤ) →+ ℝ)
+    (n : ℕ) (x : d → ℤ) :
+    latticeConvolutionPow (fun z => f z * (Real.exp (a z) : ℂ)) n x =
+      latticeConvolutionPow f n x * (Real.exp (a x) : ℂ) := by
+  classical
+  induction n generalizing x with
+  | zero =>
+      by_cases hx : x = 0
+      · simp [hx, latticeConvolutionPow]
+      · simp [hx, latticeConvolutionPow]
+  | succ n ih =>
+      rw [latticeConvolutionPow, latticeConvolutionPow, ← tsum_mul_right]
+      apply tsum_congr
+      intro y
+      rw [ih]
+      have h : (Real.exp (a y) : ℂ) * (Real.exp (a (x - y)) : ℂ) =
+          (Real.exp (a x) : ℂ) := by
+        rw [← Complex.ofReal_mul, ← Real.exp_add, ← map_add]
+        congr 3
+        abel
+      rw [← h]
+      ring
+
+private theorem tsum_latticeConvolutionPow_mul_exp (f : (d → ℤ) → ℂ) (a : (d → ℤ) →+ ℝ)
+    (hf : Summable fun z => ‖f z * (Real.exp (a z) : ℂ)‖) (n : ℕ) :
+    (∑' z, latticeConvolutionPow f n z * (Real.exp (a z) : ℂ)) =
+      (∑' z, f z * (Real.exp (a z) : ℂ)) ^ n := by
+  simp_rw [← latticeConvolutionPow_mul_exp f a n]
+  simpa only [latticeFourier_zero] using (latticeFourier_convolutionPow hf n).2 0
+
+private theorem latticeConvolutionPow_eq_ofReal_of_nonneg
+    (u : (d → ℤ) → ℝ) (hu : ∀ x, 0 ≤ u x) (n : ℕ) :
+    ∀ x, ∃ p : ℝ, 0 ≤ p ∧ latticeConvolutionPow (fun z => (u z : ℂ)) n x = (p : ℂ) := by
+  classical
+  induction n with
+  | zero =>
+      intro x
+      by_cases hx : x = 0
+      · exact ⟨1, zero_le_one, by simp [latticeConvolutionPow, hx]⟩
+      · exact ⟨0, le_rfl, by simp [latticeConvolutionPow, hx]⟩
+  | succ n ih =>
+      choose p hp he using ih
+      intro x
+      refine ⟨∑' y, p y * u (x - y), tsum_nonneg fun y => mul_nonneg (hp y) (hu _), ?_⟩
+      rw [latticeConvolutionPow, Complex.ofReal_tsum]
+      simp only [he, Complex.ofReal_mul]
+
+private theorem tsum_norm_latticeConvolutionPow_mul_exp
+    (u : (d → ℤ) → ℝ) (hu : ∀ x, 0 ≤ u x) (a : (d → ℤ) →+ ℝ)
+    (h : Summable fun z => ‖(u z : ℂ) * (Real.exp (a z) : ℂ)‖) (n : ℕ) :
+    (∑' z, ‖latticeConvolutionPow (fun x => (u x : ℂ)) n z‖ * Real.exp (a z)) =
+      (∑' z, u z * Real.exp (a z)) ^ n := by
+  have hnorm (z : d → ℤ) :
+      (‖latticeConvolutionPow (fun x => (u x : ℂ)) n z‖ : ℂ) =
+        latticeConvolutionPow (fun x => (u x : ℂ)) n z := by
+    obtain ⟨p, hp, he⟩ := latticeConvolutionPow_eq_ofReal_of_nonneg u hu n z
+    rw [he, Complex.norm_real, Real.norm_of_nonneg hp]
+  apply Complex.ofReal_injective
+  simp only [Complex.ofReal_tsum, Complex.ofReal_mul, Complex.ofReal_pow, hnorm]
+  exact tsum_latticeConvolutionPow_mul_exp _ a h n
+
+private theorem latticeConvolutionPow_add_of_summable (f : (d → ℤ) → ℂ)
+    (hf : Summable fun x => ‖f x‖) (m n : ℕ) :
+    latticeConvolutionPow f (m + n) =
+      fun x => ∑' y, latticeConvolutionPow f m y * latticeConvolutionPow f n (x - y) := by
+  have hm := latticeFourier_convolutionPow hf m
+  have hn := latticeFourier_convolutionPow hf n
+  have hsum := latticeFourier_convolution hm.1 hn.1
+  apply eq_of_latticeFourier_ae_eq (latticeFourier_convolutionPow hf (m + n)).1 hsum.1
+  filter_upwards with θ
+  rw [(latticeFourier_convolutionPow hf (m + n)).2 θ, hsum.2.1 θ, hm.2 θ, hn.2 θ, pow_add]
+
+private theorem tsum_boxStep_convolutionPow_coordinate_tail_le_exp {r t : ℝ}
+    {d L : ℕ} (hL : 1 ≤ L) (i : Fin d) (n : ℕ) (ht : 0 ≤ t) :
+    (∑' z, if r ≤ (z i : ℝ) then
+      ‖latticeConvolutionPow (fun x => (boxStep d L x : ℂ)) n z‖ else 0) ≤
+      Real.exp ((n : ℝ) * ((t * (L : ℝ)) ^ 2 / 2) - t * r) := by
+  classical
+  let u := boxStep d L
+  let a : (Fin d → ℤ) →+ ℝ :=
+    { toFun := fun z => t * (z i : ℝ)
+      map_zero' := by simp
+      map_add' := by intro x y; simp [Int.cast_add, mul_add] }
+  let P := latticeConvolutionPow (fun z => (u z : ℂ)) n
+  let B := Fintype.piFinset (fun _ : Fin d => Finset.Icc (-(L : ℤ)) (L : ℤ))
+  have hB (z : Fin d → ℤ) : z ∈ B ↔ ∀ j, |z j| ≤ (L : ℤ) := by
+    simp only [B, Fintype.mem_piFinset, Finset.mem_Icc, abs_le]
+  have hout (z : Fin d → ℤ) (hz : z ∉ B) : u z = 0 := by
+    rw [show u z = boxStep d L z from rfl, boxStep_apply]
+    exact ite_eq_right fun h => hz ((hB z).2 h.2)
+  have hf (g : (Fin d → ℤ) → ℂ) :
+      Summable fun z => ‖(u z : ℂ) * g z‖ :=
+    summable_of_ne_finset_zero (s := B) (fun z hz => by simp [hout z hz])
+  have hP : Summable fun z => ‖P z‖ := by
+    have hu : Summable fun z => ‖(u z : ℂ)‖ := by simpa using hf (fun _ => 1)
+    exact (latticeFourier_convolutionPow hu n).1
+  have htilt : Summable fun z => ‖P z‖ * Real.exp (a z) := by
+    convert (latticeFourier_convolutionPow (hf (fun z => Real.exp (a z))) n).1 using 1
+    funext z
+    rw [latticeConvolutionPow_mul_exp, norm_mul, Complex.norm_real,
+      Real.norm_of_nonneg (Real.exp_pos _).le]
+  have htail : Summable fun z => if r ≤ (z i : ℝ) then ‖P z‖ else 0 :=
+    Summable.of_nonneg_of_le (fun z => by split_ifs <;> positivity)
+      (fun z => by split_ifs <;> first | rfl | positivity) hP
+  change (∑' z, if r ≤ (z i : ℝ) then ‖P z‖ else 0) ≤ _
+  calc
+    _ ≤ ∑' z, (‖P z‖ * Real.exp (a z)) * Real.exp (-(t * r)) := by
+      apply htail.tsum_le_tsum _ (htilt.mul_right _)
+      intro z
+      split_ifs with hz
+      · rw [mul_assoc, ← Real.exp_add]
+        refine le_mul_of_one_le_right (norm_nonneg _) ?_
+        apply Real.one_le_exp_iff.mpr
+        change 0 ≤ t * (z i : ℝ) + -(t * r)
+        linarith [mul_le_mul_of_nonneg_left hz ht]
+      · positivity
+    _ = (∑' z, u z * Real.exp (a z)) ^ n * Real.exp (-(t * r)) := by
+      rw [tsum_mul_right]
+      exact congrArg (fun x : ℝ => x * Real.exp (-(t * r)))
+        (tsum_norm_latticeConvolutionPow_mul_exp u (boxStep_nonneg d L) a (hf _) n)
+    _ ≤ Real.exp ((n : ℝ) * ((t * (L : ℝ)) ^ 2 / 2) - t * r) := by
+      rw [sub_eq_add_neg, Real.exp_add, Real.exp_nat_mul]
+      refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ ?_ ?_ n) (Real.exp_pos _).le
+      · exact tsum_nonneg fun z => mul_nonneg (boxStep_nonneg d L z) (Real.exp_pos _).le
+      · exact tsum_boxStep_mul_exp_coordinate_le hL i t
+
+/-- The mass beyond a nonnegative coordinate threshold satisfies the Gaussian tail bound. -/
+theorem tsum_boxStep_convolutionPow_coordinate_tail_le {r : ℝ} (hr : 0 ≤ r)
+    {d L : ℕ} (hL : 1 ≤ L) (i : Fin d) {n : ℕ} (hn : 1 ≤ n) :
+    (∑' z, if r ≤ (z i : ℝ) then
+      ‖latticeConvolutionPow (fun x => (boxStep d L x : ℂ)) n z‖ else 0) ≤
+      Real.exp (-r ^ 2 / (2 * (n : ℝ) * (L : ℝ) ^ 2)) := by
+  have hL' : 0 < (L : ℝ) := by exact_mod_cast (show 0 < L by omega)
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
+  let t := r / ((n : ℝ) * (L : ℝ) ^ 2)
+  have ht : 0 ≤ t := by dsimp [t]; positivity
+  refine (tsum_boxStep_convolutionPow_coordinate_tail_le_exp hL i n ht).trans_eq ?_
+  congr 1
+  dsimp [t]
+  field_simp
+  ring
+
+private theorem norm_boxStep_convolutionPow_add_le_coordinate {d L : ℕ}
+    (hd : 1 ≤ d) (hL : 1 ≤ L) (i : Fin d)
+    {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (x : Fin d → ℤ)
+    {r A B : ℝ} (hr : 0 ≤ r) (hx : 2 * r ≤ (x i : ℝ))
+    (hA : ∀ y, ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) m y‖ ≤ A)
+    (hB : ∀ y, ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) n y‖ ≤ B) :
+    ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) (m + n) x‖ ≤
+      B * Real.exp (-r ^ 2 / (2 * (m : ℝ) * (L : ℝ) ^ 2)) +
+      A * Real.exp (-r ^ 2 / (2 * (n : ℝ) * (L : ℝ) ^ 2)) := by
+  let f : (Fin d → ℤ) → ℂ := fun z => boxStep d L z
+  let P := latticeConvolutionPow f m
+  let Q := latticeConvolutionPow f n
+  have hf : Summable fun z => ‖f z‖ := by
+    have hs : Summable (boxStep d L) := by
+      by_contra h
+      have he := tsum_boxStep hd hL
+      rw [tsum_eq_zero_of_not_summable h] at he
+      exact zero_ne_one he
+    simpa only [f, Complex.norm_real, Real.norm_eq_abs,
+      fun z => abs_of_nonneg (boxStep_nonneg d L z)] using hs
+  have hP := (latticeFourier_convolutionPow hf m).1
+  have hQ := (latticeFourier_convolutionPow hf n).1
+  have hA₀ := (norm_nonneg (P 0)).trans (hA 0)
+  have hB₀ := (norm_nonneg (Q 0)).trans (hB 0)
+  let e : (Fin d → ℤ) ≃ (Fin d → ℤ) :=
+    { toFun := fun y => x - y
+      invFun := fun y => x - y
+      left_inv := fun y => sub_sub_cancel x y
+      right_inv := fun y => sub_sub_cancel x y }
+  let p := fun y => if r ≤ (y i : ℝ) then ‖P y‖ else 0
+  let q := fun y => if r ≤ (y i : ℝ) then ‖Q y‖ else 0
+  have hp : Summable p := Summable.of_nonneg_of_le
+    (fun y => by dsimp [p]; split_ifs <;> positivity)
+    (fun y => by dsimp [p]; split_ifs <;> first | rfl | positivity) hP
+  have hq : Summable q := Summable.of_nonneg_of_le
+    (fun y => by dsimp [q]; split_ifs <;> positivity)
+    (fun y => by dsimp [q]; split_ifs <;> first | rfl | positivity) hQ
+  have hprod : Summable fun y => ‖P y * Q (x - y)‖ := by
+    apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _) _ (hP.mul_right B)
+    intro y
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_left (hB _) (norm_nonneg _)
+  rw [latticeConvolutionPow_add_of_summable f hf]
+  refine (norm_tsum_le_tsum_norm hprod).trans ?_
+  calc
+    _ ≤ tsum (fun y => B * p y + A * q (e y)) := by
+      apply hprod.tsum_le_tsum _ ((hp.mul_left B).add ((e.summable_iff.mpr hq).mul_left A))
+      intro y
+      rw [norm_mul]
+      change ‖P y‖ * ‖Q (x - y)‖ ≤ B * p y + A * q (x - y)
+      by_cases hy : r ≤ (y i : ℝ)
+      · dsimp [p]
+        rw [ite_eq_left hy]
+        have hb : ‖P y‖ * ‖Q (x - y)‖ ≤ B * ‖P y‖ := by
+          rw [mul_comm B]
+          exact mul_le_mul_of_nonneg_left (hB _) (norm_nonneg _)
+        exact hb.trans (le_add_of_nonneg_right (by dsimp [q]; split_ifs <;> positivity))
+      · have hy' : r ≤ ((x - y) i : ℝ) := by
+          simp only [Pi.sub_apply, Int.cast_sub]
+          linarith
+        change r ≤ ((x i - y i : ℤ) : ℝ) at hy'
+        dsimp [q]
+        rw [ite_eq_left hy']
+        have ha : ‖P y‖ * ‖Q (x - y)‖ ≤ A * ‖Q (x - y)‖ :=
+          mul_le_mul_of_nonneg_right (hA y) (norm_nonneg _)
+        exact ha.trans (le_add_of_nonneg_left (by simp [p, hy]))
+    _ = B * (∑' y, p y) + A * ∑' y, q y := by
+      have hqe : Summable (fun y => q (e y)) := e.summable_iff.mpr hq
+      rw [(hp.mul_left B).tsum_add (hqe.mul_left A), tsum_mul_left, tsum_mul_left, e.tsum_eq q]
+    _ ≤ _ := add_le_add
+      (mul_le_mul_of_nonneg_left (tsum_boxStep_convolutionPow_coordinate_tail_le hr hL i hm) hB₀)
+      (mul_le_mul_of_nonneg_left (tsum_boxStep_convolutionPow_coordinate_tail_le hr hL i hn) hA₀)
+
+private theorem latticeConvolutionPow_even (f : (d → ℤ) → ℂ) (hf : Function.Even f)
+    (n : ℕ) : Function.Even (latticeConvolutionPow f n) := by
+  classical
+  induction n with
+  | zero => intro x; simp [latticeConvolutionPow]
+  | succ n ih =>
+      intro x
+      simp only [latticeConvolutionPow]
+      rw [← (Equiv.neg (d → ℤ)).tsum_eq
+        (fun y => latticeConvolutionPow f n y * f (-x - y))]
+      apply tsum_congr
+      intro y
+      simp only [Equiv.neg_apply]
+      rw [ih y]
+      rw [show -x - -y = -(x - y) by abel, hf]
+
+/-- Split a convolution into two times. If a coordinate is large at the endpoint,
+ at least one factor contributes a large displacement in its direction. -/
+theorem norm_boxStep_convolutionPow_add_le_abs_coordinate {d L : ℕ}
+    (hd : 1 ≤ d) (hL : 1 ≤ L) (i : Fin d)
+    {m n : ℕ} (hm : 1 ≤ m) (hn : 1 ≤ n) (x : Fin d → ℤ)
+    {r A B : ℝ} (hr : 0 ≤ r) (hx : 2 * r ≤ |(x i : ℝ)|)
+    (hA : ∀ y, ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) m y‖ ≤ A)
+    (hB : ∀ y, ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) n y‖ ≤ B) :
+    ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) (m + n) x‖ ≤
+      B * Real.exp (-r ^ 2 / (2 * (m : ℝ) * (L : ℝ) ^ 2)) +
+      A * Real.exp (-r ^ 2 / (2 * (n : ℝ) * (L : ℝ) ^ 2)) := by
+  by_cases h : 0 ≤ (x i : ℝ)
+  · exact norm_boxStep_convolutionPow_add_le_coordinate hd hL i hm hn x hr
+      (by simpa only [abs_of_nonneg h] using hx) hA hB
+  · have he : Function.Even (fun z => (boxStep d L z : ℂ)) :=
+      fun z => congrArg Complex.ofReal (boxStep_neg d L z)
+    rw [← latticeConvolutionPow_even _ he (m + n) x]
+    exact norm_boxStep_convolutionPow_add_le_coordinate hd hL i hm hn (-x) hr
+      (by simpa only [Pi.neg_apply, Int.cast_neg, abs_of_neg (lt_of_not_ge h)] using hx) hA hB
+
+end Concentration
+
 end PercLib.Analysis
