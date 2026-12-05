@@ -590,6 +590,7 @@ public import PercLib.Percolation.Bond.TriangleComparison
 public import PercLib.Percolation.Bond.TriangleDecay
 public import PercLib.Percolation.Bond.TriangleInvariant
 public import PercLib.Percolation.Bond.TruncatedSusceptibility
+public import PercLib.Percolation.Bond.TwoGhostStarCancellation
 public import PercLib.Percolation.Bond.UniformRootVolume
 public import PercLib.Percolation.Bond.UniformVolumeTail
 public import PercLib.Percolation.Bond.VolumeTails
