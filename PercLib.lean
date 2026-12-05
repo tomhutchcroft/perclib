@@ -709,6 +709,7 @@ public import PercLib.Probability.ProductExpectation
 public import PercLib.Probability.ProfileBK
 public import PercLib.Probability.RatioContraction
 public import PercLib.Probability.RevealmentDerivative
+public import PercLib.Probability.RootOccupationPolynomialTail
 public import PercLib.Probability.RootVisitTails
 public import PercLib.Probability.Russo
 public import PercLib.Probability.RussoCylinder
