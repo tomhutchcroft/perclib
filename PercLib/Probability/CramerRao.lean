@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 PercLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: PercLib contributors
+-/
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -11,6 +16,23 @@ public import Mathlib.Probability.Moments.Variance
 The score represents the derivative of expectation. Centering the statistic and applying
 Cauchy–Schwarz gives the information inequality. Applying the same inequality on each fibre
 gives monotonicity of Fisher information under a statistic.
+
+## Main results
+
+* `deriv_sum_pmf_mul_eq_sum_score`: the score represents the derivative of expectation.
+* `sum_pmf_mul_score_eq_zero`: the score of a normalized family has mean zero.
+* `sq_deriv_expectation_le_variance_mul_fisher`: the finite-sum Cramér–Rao inequality.
+* `sq_deriv_expectation_le_measure_variance_mul_fisher`: Cramér–Rao with Mathlib variance.
+* `deriv_sum_fibre_div_eq_sum_score`: the image score is the mean score on its fibre.
+* `sum_fibre_fisher_le`: Fisher information decreases under a statistic.
+
+## References
+
+* H. Cramér, *Mathematical Methods of Statistics*, Princeton University Press, 1946, §32.3.
+* C. R. Rao, *Information and the accuracy attainable in the estimation of statistical
+  parameters*, Bull. Calcutta Math. Soc. 37 (1945), 81–91.
+* E. L. Lehmann and G. Casella, *Theory of Point Estimation*, second edition, Springer, 1998,
+  §2.5, Theorem 5.10 (The Information Inequality).
 -/
 
 public section
