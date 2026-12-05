@@ -26,22 +26,20 @@ uniqueness of the positive square root (wiki assertion Z4JP).
 
 noncomputable section
 
-open scoped ENNReal
+open scoped ENNReal lp
 
 namespace PercLib.Analysis
 
 variable {V : Type*}
 
-local notation "H" => lp (fun _ : V => ℝ) 2
-
 private theorem ell2_operator_smul_comm :
-    SMulCommClass ℝ (H →L[ℝ] H) (H →L[ℝ] H) := by
+    SMulCommClass ℝ (ℓ²(V, ℝ) →L[ℝ] ℓ²(V, ℝ)) (ℓ²(V, ℝ) →L[ℝ] ℓ²(V, ℝ)) := by
   constructor
   intro a b c
   exact ContinuousLinearMap.ext fun x => (b.map_smul a (c x)).symm
 
 private theorem ell2_operator_smul_assoc :
-    IsScalarTower ℝ (H →L[ℝ] H) (H →L[ℝ] H) := by
+    IsScalarTower ℝ (ℓ²(V, ℝ) →L[ℝ] ℓ²(V, ℝ)) (ℓ²(V, ℝ) →L[ℝ] ℓ²(V, ℝ)) := by
   constructor
   intro a b c
   exact ContinuousLinearMap.ext fun _ => rfl
@@ -49,9 +47,9 @@ private theorem ell2_operator_smul_assoc :
 attribute [local instance] ell2_operator_smul_comm ell2_operator_smul_assoc
 
 private theorem exists_ell2_perm (e : Equiv.Perm V) :
-    ∃ U : H ≃ₗᵢ[ℝ] H, ∀ f x, U f x = f (e.symm x) := by
+    ∃ U : ℓ²(V, ℝ) ≃ₗᵢ[ℝ] ℓ²(V, ℝ), ∀ f x, U f x = f (e.symm x) := by
   have hp : 0 < (2 : ℝ≥0∞).toReal := by norm_num
-  let reindex (p : Equiv.Perm V) (f : H) : H :=
+  let reindex (p : Equiv.Perm V) (f : ℓ²(V, ℝ)) : ℓ²(V, ℝ) :=
     ⟨fun x => f (p.symm x), memℓp_gen ((p.symm.summable_iff).2 ((lp.memℓp f).summable hp))⟩
   refine ⟨{
     toFun := reindex e
@@ -69,9 +67,10 @@ private theorem exists_ell2_perm (e : Equiv.Perm V) :
 
 /-- Invariant matrix entries are preserved by the positive square root of a bounded
 real operator on `ℓ²(V)`. Its norm is exactly the square root of the original norm. -/
-theorem positive_sqrt_entries_perm [DecidableEq V] (T : H →L[ℝ] H) (hT : T.IsPositive) :
-    ∃ S : H →L[ℝ] H, S.IsPositive ∧ S * S = T ∧
-      (∀ Q : H →L[ℝ] H, Q.IsPositive → Q * Q = T → Q = S) ∧
+theorem positive_sqrt_entries_perm [DecidableEq V]
+    (T : ℓ²(V, ℝ) →L[ℝ] ℓ²(V, ℝ)) (hT : T.IsPositive) :
+    ∃ S : ℓ²(V, ℝ) →L[ℝ] ℓ²(V, ℝ), S.IsPositive ∧ S * S = T ∧
+      (∀ Q : ℓ²(V, ℝ) →L[ℝ] ℓ²(V, ℝ), Q.IsPositive → Q * Q = T → Q = S) ∧
       (∀ e : Equiv.Perm V,
         (∀ i j, (T (lp.single 2 (e j) 1)) (e i) = (T (lp.single 2 j 1)) i) →
         ∀ i j, (S (lp.single 2 (e j) 1)) (e i) = (S (lp.single 2 j 1)) i) ∧
@@ -102,7 +101,7 @@ theorem positive_sqrt_entries_perm [DecidableEq V] (T : H →L[ℝ] H) (hT : T.I
     funext i
     simp only [ContinuousLinearMap.comp_apply, lp.singleContinuousLinearMap_apply,
       LinearIsometryEquiv.conjStarAlgEquiv_apply_apply, hinv, hU]
-    have hx (k : V) : lp.single 2 k a = a • (lp.single 2 k (1 : ℝ) : H) := by
+    have hx (k : V) : lp.single 2 k a = a • (lp.single 2 k (1 : ℝ) : ℓ²(V, ℝ)) := by
       rw [← lp.single_smul]
       simp
     simp only [hx, map_smul, lp.coeFn_smul, Pi.smul_apply]
@@ -111,7 +110,7 @@ theorem positive_sqrt_entries_perm [DecidableEq V] (T : H →L[ℝ] H) (hT : T.I
   have hpos : 0 ≤ U.conjStarAlgEquiv (CFC.sqrt T) := by
     apply ContinuousLinearMap.nonneg_iff_isPositive.mpr
     have h := (ContinuousLinearMap.nonneg_iff_isPositive.mp (CFC.sqrt_nonneg T)).conj_adjoint
-      (U : H →L[ℝ] H)
+      (U : ℓ²(V, ℝ) →L[ℝ] ℓ²(V, ℝ))
     simpa only [LinearIsometryEquiv.conjStarAlgEquiv_apply, U.adjoint_eq_symm] using h
   have hroot : CFC.sqrt T = U.conjStarAlgEquiv (CFC.sqrt T) := by
     apply CFC.sqrt_unique _ hpos
@@ -122,10 +121,10 @@ theorem positive_sqrt_entries_perm [DecidableEq V] (T : H →L[ℝ] H) (hT : T.I
 
 /-- The positive square root of a group-invariant operator is group-invariant. -/
 theorem positive_sqrt_entries_smul {G : Type*} [Group G] [MulAction G V] [DecidableEq V]
-    (T : H →L[ℝ] H) (hT : T.IsPositive)
+    (T : ℓ²(V, ℝ) →L[ℝ] ℓ²(V, ℝ)) (hT : T.IsPositive)
     (hentries : ∀ (g : G) i j,
       (T (lp.single 2 (g • j) 1)) (g • i) = (T (lp.single 2 j 1)) i) :
-    ∃ S : H →L[ℝ] H, S.IsPositive ∧ S * S = T ∧
+    ∃ S : ℓ²(V, ℝ) →L[ℝ] ℓ²(V, ℝ), S.IsPositive ∧ S * S = T ∧
       (∀ (g : G) i j, (S (lp.single 2 (g • j) 1)) (g • i) = (S (lp.single 2 j 1)) i) ∧
       ‖S‖ = Real.sqrt ‖T‖ := by
   obtain ⟨S, hpos, hsq, _, hperm, hnorm⟩ := positive_sqrt_entries_perm T hT
