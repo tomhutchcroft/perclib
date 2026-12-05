@@ -533,7 +533,8 @@ private theorem radial_gaussian_power_integral_scale {d : ℕ} {α b R : ℝ} (h
       (R ^ α / R ^ d) * ∫ u : Fin d → ℝ, ‖u‖ ^ (-α) * Real.exp (-b * ‖u‖ ^ 2) := by
   let f := fun u : Fin d → ℝ => ‖u‖ ^ (-α) * Real.exp (-b * ‖u‖ ^ 2)
   have h : (∫ u : Fin d → ℝ, f (R • u)) = (R ^ d)⁻¹ * ∫ u, f u := by
-    simpa only [Module.finrank_pi, Fintype.card_fin, smul_eq_mul, abs_of_nonneg (show 0 ≤ (R ^ d)⁻¹ by positivity)] using
+    simpa only [Module.finrank_pi, Fintype.card_fin, smul_eq_mul,
+      abs_of_nonneg (show 0 ≤ (R ^ d)⁻¹ by positivity)] using
       Measure.integral_comp_smul volume f R
   have hpt (u : Fin d → ℝ) :
       ‖u‖ ^ (-α) * Real.exp (-b * R ^ 2 * ‖u‖ ^ 2) = R ^ α * f (R • u) := by
@@ -559,7 +560,8 @@ private theorem integrableOn_unit_cube_of_torus {d : ℕ} {F : UnitAddTorus (Fin
       (volume.comap Subtype.val) (Measure.pi fun _ => AddCircle.haarAddCircle) := by
     with_unfolding_all exact (UnitAddTorus.measurePreserving_equivPiIoc b).symm
   rw [TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle] at hF
-  exact (hm.integrable_comp_emb (UnitAddTorus.measurableEquivPiIoc b).symm.measurableEmbedding).2 hF
+  exact (hm.integrable_comp_emb
+    (UnitAddTorus.measurableEquivPiIoc b).symm.measurableEmbedding).2 hF
 
 /-- The smoothed mass is a real integral over the open-left unit cube,
 with the positive Fourier kernel calculated by Poisson summation. -/
@@ -694,8 +696,10 @@ theorem gaussian_mass_of_spectral_power_bounds {d : ℕ} (hd : 0 < d)
   have hw : Summable fun x => ‖(w x : ℂ)‖ := by simpa only [hwn] using hws
   have hKF : IntegrableOn (fun u => K u * f u) Q := by
     apply integrableOn_unit_cube_of_torus (F := fun θ => K₀ θ * ρ θ)
-    apply hρ.bdd_mul ((Complex.continuous_re.comp (continuous_latticeFourier hw)).aestronglyMeasurable)
-    exact Eventually.of_forall fun θ => (Complex.abs_re_le_norm _).trans (norm_latticeFourier_le hw θ)
+    have hcont := Complex.continuous_re.comp (continuous_latticeFourier hw)
+    apply hρ.bdd_mul hcont.aestronglyMeasurable
+    exact Eventually.of_forall fun θ =>
+      (Complex.abs_re_le_norm _).trans (norm_latticeFourier_le hw θ)
   have hKP : P ⊆ Q := by
     intro u hu i
     have hnorm : ‖u‖ < R⁻¹ := by simpa only [P, Metric.mem_ball, dist_zero_right] using hu
@@ -925,8 +929,9 @@ theorem lattice_box_mass_of_spectral_power_exponent {d : ℕ} (hd : 0 < d)
   have hεaux : ∀ᶠ ε : ℝ in 𝓝[>] 0, 0 < ε ∧
       ε < min (min α (d - α)) (η / 2) := by
     have hp : ∀ᶠ ε : ℝ in 𝓝[>] 0, 0 < ε := self_mem_nhdsWithin
-    exact hp.and
-      (nhdsWithin_le_nhds (eventually_lt_nhds (lt_min (lt_min hα (sub_pos.mpr hαd)) (by positivity))))
+    have hm : 0 < min (min α (d - α)) (η / 2) :=
+      lt_min (lt_min hα (sub_pos.mpr hαd)) (by positivity)
+    exact hp.and (nhdsWithin_le_nhds (eventually_lt_nhds hm))
   obtain ⟨ε, hεnear, hε₀, he⟩ := (hnear.and hεaux).exists
   have heα := (lt_min_iff.mp (lt_min_iff.mp he).1).1
   have hed := (lt_min_iff.mp (lt_min_iff.mp he).1).2
