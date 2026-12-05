@@ -410,6 +410,7 @@ public import PercLib.Percolation.Bond.FiniteVolumeRusso
 public import PercLib.Percolation.Bond.FirstExit
 public import PercLib.Percolation.Bond.Forest
 public import PercLib.Percolation.Bond.FourthMoment
+public import PercLib.Percolation.Bond.GhostCovariance
 public import PercLib.Percolation.Bond.GhostIntensity
 public import PercLib.Percolation.Bond.GlobalConnectivity
 public import PercLib.Percolation.Bond.HarrisDecreasing
