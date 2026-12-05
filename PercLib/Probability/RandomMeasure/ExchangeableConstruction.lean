@@ -7,6 +7,8 @@ module
 public import Mathlib.Data.Finset.Image
 public import Mathlib.Logic.Equiv.Fintype
 public import Mathlib.MeasureTheory.Constructions.KolmogorovExtension
+public import Mathlib.MeasureTheory.Integral.Pi
+public import Mathlib.Probability.Kernel.MeasurableIntegral
 public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.DeFinetti
 
@@ -179,5 +181,23 @@ theorem finiteDimensionalLaw_eq_mixture_of_deFinettiMixingLaw {X : Type*}
       (fun q : ProbabilityMeasure (J → X) => (q : Measure (J → X))) (hMarg J)
   rw [hMix, deFinettiBarycenter_map_restrict] at hMarg'
   exact hMarg'.symm
+
+/-- Integrating a measurable real function against a random probability measure is measurable in
+the probability measure. -/
+theorem measurable_integral_probabilityMeasure {X : Type*} [MeasurableSpace X]
+    {f : X → ℝ} (hf : Measurable f) :
+    Measurable fun ν : ProbabilityMeasure X => ∫ x, f x ∂(ν : Measure X) := by
+  let κ : ProbabilityTheory.Kernel (ProbabilityMeasure X) X :=
+    ⟨fun ν => (ν : Measure X), measurable_subtype_coe⟩
+  exact (hf.stronglyMeasurable.integral_kernel (κ := κ)).measurable
+
+/-- The integral of a product of coordinate functions under a finite product probability measure
+factors into the product of the coordinate integrals. -/
+theorem integral_prod_probabilityMeasure_pi {X : Type*} [MeasurableSpace X]
+    {J : Finset ℕ} (ν : ProbabilityMeasure X) (f : J → X → ℝ) :
+    ∫ x : J → X, ∏ j, f j (x j) ∂(ProbabilityMeasure.pi fun _ : J => ν) =
+      ∏ j, ∫ x, f j x ∂(ν : Measure X) := by
+  simpa only [ProbabilityMeasure.toMeasure_pi] using
+    (MeasureTheory.integral_fintype_prod_eq_prod (fun j x => f j x))
 
 end PercLib.Probability
