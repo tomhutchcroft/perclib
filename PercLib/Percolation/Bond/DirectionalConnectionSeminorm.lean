@@ -11,6 +11,7 @@ module
 public import PercLib.Percolation.Bond.CorrelationLength
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
+public import Mathlib.Data.Pi.Interval
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.MetricSpace.Lipschitz
 
@@ -18,7 +19,14 @@ public import Mathlib.Topology.MetricSpace.Lipschitz
 # The lattice connection distance
 
 Positive coordinate connection probabilities give a global Lipschitz bound on the negative
-logarithm of the two-point function. The bound uses the coordinate sum of absolute values.
+logarithm of the two-point function. Integer homogeneity of the limiting rate gives the rational
+extension, and density gives a unique continuous real seminorm. A finite grid of lattice directions
+makes the approximation uniform.
+
+## Main results
+
+* `abs_neg_log_tau_zero_sub_le` bounds the variation in the lattice ℓ¹ norm.
+* `existsUnique_directionalConnectionSeminorm` gives the seminorm and both probability bounds.
 -/
 
 @[expose] public section
@@ -285,22 +293,23 @@ theorem latticeConnectionRate_div_eq
   rw [div_eq_div_iff (Nat.cast_ne_zero.mpr hk) (Nat.cast_ne_zero.mpr hl)]
   simpa only [mul_comm] using hr
 
-omit hinv in
-/-- The rate on rational vectors, obtained from a positive common denominator. -/
-def rationalConnectionRate (v : Fin d → ℚ) : ℝ :=
+section RationalExtension
+
+variable (rate : (Fin d → ℚ) → ℝ)
+variable (hrate : ∀ v : Fin d → ℚ,
   let h := exists_clear_denominators v
   let z : Fin d → ℤ := fun i => (h.choose_spec.2 i).choose
-  (⨅ n : ℕ+, -Real.log (tau q 0 ((n : ℕ) • z)).toReal / (n : ℕ)) / h.choose
+  rate v = (⨅ n : ℕ+, -Real.log (tau q 0 ((n : ℕ) • z)).toReal / (n : ℕ)) / h.choose)
+include hrate
 
 /-- The rational rate may be computed with any positive common denominator. -/
-theorem rationalConnectionRate_eq
+private theorem rationalConnectionRate_eq
     (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1))
     (v : Fin d → ℚ) (x : Fin d → ℤ) {k : ℕ} (hk : 0 < k)
     (hx : ∀ i, (x i : ℚ) = k * v i) :
-    rationalConnectionRate q v =
+    rate v =
       (⨅ n : ℕ+, -Real.log (tau q 0 ((n : ℕ) • x)).toReal / (n : ℕ)) / k := by
-  unfold rationalConnectionRate
-  dsimp only
+  rw [hrate]
   let h := exists_clear_denominators v
   apply latticeConnectionRate_div_eq q hinv hstep _ _ h.choose_spec.1.ne' hk.ne'
   ext i
@@ -309,7 +318,7 @@ theorem rationalConnectionRate_eq
   rw [(h.choose_spec.2 i).choose_spec, hx]
   ring
 
-omit hinv in
+omit hinv hrate in
 private theorem exists_clear_denominators_pair (v w : Fin d → ℚ) :
     ∃ (k : ℕ) (x y : Fin d → ℤ), 0 < k ∧
       (∀ i, (x i : ℚ) = k * v i) ∧ (∀ i, (y i : ℚ) = k * w i) := by
@@ -323,16 +332,16 @@ private theorem exists_clear_denominators_pair (v w : Fin d → ℚ) :
   exact ⟨k, x, y, hk, hx, hy⟩
 
 /-- The rational connection rate is Lipschitz in the coordinate ℓ¹ norm. -/
-theorem abs_rationalConnectionRate_sub_le
+private theorem abs_rationalConnectionRate_sub_le
     (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1))
     {A : ℝ} (hA : ∀ i : Fin d, (-Real.log (tau q 0 (Pi.single i 1)).toReal) ≤ A)
     (v w : Fin d → ℚ) :
-    |rationalConnectionRate q v - rationalConnectionRate q w| ≤
+    |rate v - rate w| ≤
       A * ∑ i, |(v i : ℝ) - (w i : ℝ)| := by
   obtain ⟨k, x, y, hk, hx, hy⟩ := exists_clear_denominators_pair v w
   have hk' : 0 < (k : ℝ) := Nat.cast_pos.mpr hk
-  rw [rationalConnectionRate_eq q hinv hstep v x hk hx,
-    rationalConnectionRate_eq q hinv hstep w y hk hy, ← sub_div, abs_div,
+  rw [rationalConnectionRate_eq q hinv rate hrate hstep v x hk hx,
+    rationalConnectionRate_eq q hinv rate hrate hstep w y hk hy, ← sub_div, abs_div,
     abs_of_pos hk', div_le_iff₀ hk']
   have hc (i : Fin d) : (((x - y) i).natAbs : ℝ) =
       (k : ℝ) * |(v i : ℝ) - (w i : ℝ)| := by
@@ -346,23 +355,23 @@ theorem abs_rationalConnectionRate_sub_le
   ring
 
 /-- The connection rate is subadditive on rational vectors. -/
-theorem rationalConnectionRate_add_le
+private theorem rationalConnectionRate_add_le
     (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1)) (v w : Fin d → ℚ) :
-    rationalConnectionRate q (v + w) ≤ rationalConnectionRate q v + rationalConnectionRate q w :=
+    rate (v + w) ≤ rate v + rate w :=
       by
   obtain ⟨k, x, y, hk, hx, hy⟩ := exists_clear_denominators_pair v w
   have hxy (i : Fin d) : ((x + y) i : ℚ) = k * (v + w) i := by
     simp only [Pi.add_apply, Int.cast_add, hx, hy, mul_add]
-  rw [rationalConnectionRate_eq q hinv hstep _ _ hk hxy,
-    rationalConnectionRate_eq q hinv hstep _ _ hk hx,
-    rationalConnectionRate_eq q hinv hstep _ _ hk hy, ← add_div]
+  rw [rationalConnectionRate_eq q hinv rate hrate hstep _ _ hk hxy,
+    rationalConnectionRate_eq q hinv rate hrate hstep _ _ hk hx,
+    rationalConnectionRate_eq q hinv rate hrate hstep _ _ hk hy, ← add_div]
   exact div_le_div_of_nonneg_right (latticeConnectionRate_add_le q hinv hstep x y)
     (Nat.cast_nonneg k)
 
 /-- The rational connection rate scales by the absolute value of a rational scalar. -/
-theorem rationalConnectionRate_smul
+private theorem rationalConnectionRate_smul
     (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1)) (a : ℚ) (v : Fin d → ℚ) :
-    rationalConnectionRate q (a • v) = |(a : ℝ)| * rationalConnectionRate q v := by
+    rate (a • v) = |(a : ℝ)| * rate v := by
   obtain ⟨k, hk, hv⟩ := exists_clear_denominators v
   choose x hx using hv
   have ha : (a.num : ℚ) = (a.den : ℚ) * a := by
@@ -371,8 +380,8 @@ theorem rationalConnectionRate_smul
   have hax (i : Fin d) : ((a.num • x) i : ℚ) = (a.den * k : ℕ) * (a • v) i := by
     simp only [Pi.smul_apply, Int.cast_mul, Nat.cast_mul, smul_eq_mul, hx, ha]
     ring
-  rw [rationalConnectionRate_eq q hinv hstep _ _ (Nat.mul_pos a.den_pos hk) hax,
-    rationalConnectionRate_eq q hinv hstep _ _ hk hx]
+  rw [rationalConnectionRate_eq q hinv rate hrate hstep _ _ (Nat.mul_pos a.den_pos hk) hax,
+    rationalConnectionRate_eq q hinv rate hrate hstep _ _ hk hx]
   have hrate : (⨅ n : ℕ+, -Real.log (tau q 0 ((n : ℕ) • (a.num • x))).toReal / (n : ℕ)) =
     (a.num.natAbs : ℝ) * (⨅ n : ℕ+, -Real.log (tau q 0 ((n : ℕ) • x)).toReal / (n : ℕ)) :=
     latticeConnectionRate_zsmul q hinv hstep x a.num
@@ -384,19 +393,19 @@ theorem rationalConnectionRate_smul
   field_simp
 
 /-- The rational rates determine a unique continuous function on real vectors. -/
-theorem existsUnique_continuous_extending_rationalConnectionRate
+private theorem existsUnique_continuous_extending_rationalConnectionRate
     (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1))
     {A : ℝ} (hA0 : 0 ≤ A) (hA : ∀ i : Fin d, (-Real.log (tau q 0 (Pi.single i 1)).toReal) ≤ A) :
     ∃! f : (Fin d → ℝ) → ℝ, Continuous f ∧
-      ∀ v : Fin d → ℚ, f (fun i => (v i : ℝ)) = rationalConnectionRate q v := by
+      ∀ v : Fin d → ℚ, f (fun i => (v i : ℝ)) = rate v := by
   classical
   let coeVec : (Fin d → ℚ) → (Fin d → ℝ) := fun v i => v i
   have hinj : Function.Injective coeVec := fun v w h => by
     ext i
     exact Rat.cast_injective (congrFun h i)
   let g : (Fin d → ℝ) → ℝ := fun x =>
-    if h : x ∈ Set.range coeVec then rationalConnectionRate q h.choose else 0
-  have hg (v : Fin d → ℚ) : g (coeVec v) = rationalConnectionRate q v := by
+    if h : x ∈ Set.range coeVec then rate h.choose else 0
+  have hg (v : Fin d → ℚ) : g (coeVec v) = rate v := by
     have hv : coeVec v ∈ Set.range coeVec := ⟨v, rfl⟩
     rw [show g (coeVec v) = _ from dite_eq_left hv, hinj hv.choose_spec]
   let K : NNReal := ⟨A * d, mul_nonneg hA0 (Nat.cast_nonneg _)⟩
@@ -404,7 +413,7 @@ theorem existsUnique_continuous_extending_rationalConnectionRate
     refine LipschitzOnWith.of_dist_le_mul ?_
     rintro _ ⟨v, rfl⟩ _ ⟨w, rfl⟩
     rw [hg, hg, Real.dist_eq]
-    refine (abs_rationalConnectionRate_sub_le q hinv hstep hA v w).trans ?_
+    refine (abs_rationalConnectionRate_sub_le q hinv rate hrate hstep hA v w).trans ?_
     have hsum : ∑ i, |(v i : ℝ) - (w i : ℝ)| ≤ d * dist (coeVec v) (coeVec w) := by
       calc
         _ ≤ ∑ _ : Fin d, dist (coeVec v) (coeVec w) :=
@@ -415,22 +424,23 @@ theorem existsUnique_continuous_extending_rationalConnectionRate
     rw [mul_assoc]
     exact mul_le_mul_of_nonneg_left hsum hA0
   obtain ⟨f, hf, hfg⟩ := hK.extend_real
-  have hfq (v : Fin d → ℚ) : f (coeVec v) = rationalConnectionRate q v :=
+  have hfq (v : Fin d → ℚ) : f (coeVec v) = rate v :=
     (hfg ⟨v, rfl⟩).symm.trans (hg v)
   refine ⟨f, ⟨hf.continuous, hfq⟩, fun f' ⟨hf'c, hf'q⟩ => ?_⟩
   have hd : DenseRange coeVec := DenseRange.piMap fun _ => Rat.denseRange_cast
   exact hd.equalizer hf'c hf.continuous (funext fun v => (hf'q v).trans (hfq v).symm)
 
 /-- The lattice directional rate extends to a unique continuous real seminorm. -/
-theorem existsUnique_continuous_seminorm_extending_rationalConnectionRate
+private theorem existsUnique_continuous_seminorm_extending_rationalConnectionRate
     (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1))
     {A : ℝ} (hA0 : 0 ≤ A) (hA : ∀ i : Fin d, -Real.log (tau q 0 (Pi.single i 1)).toReal ≤ A) :
     ∃! m : Seminorm ℝ (Fin d → ℝ), Continuous m ∧
-      ∀ v : Fin d → ℚ, m (fun i => (v i : ℝ)) = rationalConnectionRate q v := by
+      ∀ v : Fin d → ℚ, m (fun i => (v i : ℝ)) = rate v := by
   let coeVec : (Fin d → ℚ) → (Fin d → ℝ) := fun v i => v i
   have hd : DenseRange coeVec := DenseRange.piMap fun _ => Rat.denseRange_cast
   obtain ⟨f, ⟨hf, hfq⟩, huniq⟩ :=
-    existsUnique_continuous_extending_rationalConnectionRate q hinv hstep hA0 hA
+    existsUnique_continuous_extending_rationalConnectionRate q hinv rate hrate
+      hstep hA0 hA
   have hadd (x y : Fin d → ℝ) : f (x + y) ≤ f x + f y := by
     have hclosed : IsClosed {p : (Fin d → ℝ) × (Fin d → ℝ) |
         f (p.1 + p.2) ≤ f p.1 + f p.2} :=
@@ -444,7 +454,7 @@ theorem existsUnique_continuous_seminorm_extending_rationalConnectionRate
       ext i
       exact (Rat.cast_add _ _).symm
     rw [hco, hfq, hfq, hfq]
-    exact rationalConnectionRate_add_le q hinv hstep v w
+    exact rationalConnectionRate_add_le q hinv rate hrate hstep v w
   have hsmul (a : ℝ) (x : Fin d → ℝ) : f (a • x) = ‖a‖ * f x := by
     have hclosed : IsClosed {p : ℝ × (Fin d → ℝ) | f (p.1 • p.2) = ‖p.1‖ * f p.2} :=
       isClosed_eq (hf.comp (continuous_fst.smul continuous_snd))
@@ -457,17 +467,17 @@ theorem existsUnique_continuous_seminorm_extending_rationalConnectionRate
       ext i
       exact (Rat.cast_mul _ _).symm
     rw [hco, hfq, hfq, Real.norm_eq_abs]
-    exact rationalConnectionRate_smul q hinv hstep b v
+    exact rationalConnectionRate_smul q hinv rate hrate hstep b v
   refine ⟨Seminorm.of f hadd hsmul, ⟨hf, hfq⟩, fun m hm => ?_⟩
   ext x
   exact congrFun (huniq m hm) x
 
 /-- Every continuous extension of the rational rate inherits its coordinate ℓ¹ bound. -/
-theorem abs_continuous_extension_sub_le
+private theorem abs_continuous_extension_sub_le
     (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1))
     {A : ℝ} (hA : ∀ i : Fin d, -Real.log (tau q 0 (Pi.single i 1)).toReal ≤ A)
     {f : (Fin d → ℝ) → ℝ} (hf : Continuous f)
-    (hfq : ∀ v : Fin d → ℚ, f (fun i => (v i : ℝ)) = rationalConnectionRate q v)
+    (hfq : ∀ v : Fin d → ℚ, f (fun i => (v i : ℝ)) = rate v)
     (x y : Fin d → ℝ) :
     |f x - f y| ≤ A * ∑ i, |x i - y i| := by
   let coeVec : (Fin d → ℚ) → (Fin d → ℝ) := fun v i => v i
@@ -483,16 +493,219 @@ theorem abs_continuous_extension_sub_le
   rintro ⟨v, w⟩
   change |f (coeVec v) - f (coeVec w)| ≤ A * ∑ i, |(v i : ℝ) - (w i : ℝ)|
   rw [hfq, hfq]
-  exact abs_rationalConnectionRate_sub_le q hinv hstep hA v w
+  exact abs_rationalConnectionRate_sub_le q hinv rate hrate hstep hA v w
 
 /-- On lattice vectors, an extension of the rational rate agrees with the directional infimum. -/
-theorem rationalConnectionRate_intCast
+private theorem rationalConnectionRate_intCast
     (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1)) (x : Fin d → ℤ) :
-    rationalConnectionRate q (fun i => (x i : ℚ)) =
+    rate (fun i => (x i : ℚ)) =
       ⨅ n : ℕ+, -Real.log (tau q 0 ((n : ℕ) • x)).toReal / (n : ℕ) := by
   simpa only [Nat.cast_one, one_mul, div_one] using
-    rationalConnectionRate_eq q hinv hstep (fun i => (x i : ℚ)) x Nat.one_pos
+    rationalConnectionRate_eq q hinv rate hrate hstep (fun i => (x i : ℚ)) x Nat.one_pos
       (fun i => by simp)
+
+omit hinv hrate in
+/-- A finite coordinate grid approximates lattice points by large multiples of its vectors. -/
+private theorem lattice_grid_approximation
+    (B : ℕ) (hB : 0 < B) (x : Fin d → ℤ)
+    (r : ℝ) (hr : 0 < r) (hx : ∀ i, |(x i : ℝ)| ≤ r) :
+    ∃ v ∈ Finset.Icc (fun _ : Fin d => -(B : ℤ)) (fun _ => (B : ℤ)),
+      ∑ i, (((x - ⌊r / B⌋₊ • v) i).natAbs : ℝ) ≤ d * (r / B + B) := by
+  let z (i : Fin d) : ℝ := (B : ℝ) * (x i : ℝ) / r
+  let v (i : Fin d) : ℤ := ⌊z i⌋
+  let k : ℕ := ⌊r / B⌋₊
+  have bpos : 0 < (B : ℝ) := Nat.cast_pos.mpr hB
+  have hz (i : Fin d) : |z i| ≤ B := by
+    dsimp [z]
+    rw [abs_div, abs_of_pos hr, abs_mul, abs_of_pos bpos, div_le_iff₀ hr]
+    simpa only [mul_comm] using mul_le_mul_of_nonneg_left (hx i) bpos.le
+  have hvlo (i : Fin d) : -(B : ℤ) ≤ v i :=
+    Int.le_floor.mpr (by exact_mod_cast (abs_le.mp (hz i)).1)
+  have hvhi (i : Fin d) : v i ≤ (B : ℤ) := by
+    have h := (Int.floor_le (z i)).trans (abs_le.mp (hz i)).2
+    exact_mod_cast h
+  refine ⟨v, Finset.mem_Icc.mpr ⟨hvlo, hvhi⟩, ?_⟩
+  change (∑ i, (((x - k • v) i).natAbs : ℝ)) ≤ _
+  have hk : (k : ℝ) ≤ r / B := Nat.floor_le (div_nonneg hr.le bpos.le)
+  have hk' : r / B - (k : ℝ) ≤ 1 := (Nat.self_sub_floor_lt_one (r / B)).le
+  have hcoord (i : Fin d) : (((x - k • v) i).natAbs : ℝ) ≤ r / B + B := by
+    rw [Nat.cast_natAbs, Int.cast_abs, Pi.sub_apply, Int.cast_sub]
+    have hcast : ((k • v) i : ℝ) = (k : ℝ) * (v i : ℝ) := by
+      simp only [Pi.smul_apply, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast]
+    rw [hcast]
+    have hv : |(v i : ℝ)| ≤ B := abs_le.mpr ⟨by exact_mod_cast hvlo i, by exact_mod_cast hvhi i⟩
+    have he : |z i - (v i : ℝ)| ≤ 1 := by
+      rw [abs_of_nonneg (sub_nonneg.mpr (Int.floor_le _))]
+      exact sub_le_iff_le_add.mpr (by simpa only [add_comm] using (Int.lt_floor_add_one (z i)).le)
+    have hscale : (r / (B : ℝ)) * z i = x i := by
+      dsimp [z]
+      field_simp
+    calc
+      _ = |(r / (B : ℝ)) * (z i - v i) + (r / B - (k : ℝ)) * v i| := by
+        congr 1
+        linear_combination -hscale
+      _ ≤ |(r / (B : ℝ)) * (z i - v i)| + |(r / B - (k : ℝ)) * v i| :=
+        abs_add_le _ _
+      _ ≤ r / B + B := by
+        rw [abs_mul, abs_mul, abs_of_nonneg (div_nonneg hr.le bpos.le),
+          abs_of_nonneg (sub_nonneg.mpr hk)]
+        exact add_le_add (by simpa using mul_le_mul_of_nonneg_left he (div_nonneg hr.le bpos.le))
+          (by simpa using mul_le_mul hk' hv (abs_nonneg _) zero_le_one)
+  calc
+    _ ≤ ∑ _ : Fin d, (r / B + B) := Finset.sum_le_sum fun i _ => hcoord i
+    _ = _ := by simp [nsmul_eq_mul, mul_add]
+
+/-- The asymptotic seminorm approximates the connection distance uniformly on the lattice. -/
+private theorem eventually_uniform_connection_distance
+    (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1))
+    {A : ℝ} (hA0 : 0 ≤ A) (hA : ∀ i : Fin d, -Real.log (tau q 0 (Pi.single i 1)).toReal ≤ A)
+    (m : Seminorm ℝ (Fin d → ℝ)) (hm : Continuous m)
+    (hmq : ∀ v : Fin d → ℚ, m (fun i => (v i : ℝ)) = rate v)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ R : ℝ, ∀ x : Fin d → ℤ, R ≤ (∑ i, ((x i).natAbs : ℝ)) →
+      0 ≤ -Real.log (tau q 0 x).toReal - m (fun i => (x i : ℝ)) ∧
+      -Real.log (tau q 0 x).toReal - m (fun i => (x i : ℝ)) ≤ ε * ∑ i, ((x i).natAbs : ℝ) := by
+  let coeVec : (Fin d → ℤ) → (Fin d → ℝ) := fun x i => x i
+  let D : (Fin d → ℤ) → ℝ := fun x => -Real.log (tau q 0 x).toReal
+  have hmz (x : Fin d → ℤ) : m (coeVec x) = rate (fun i => (x i : ℚ)) := by
+    simpa only [Rat.cast_intCast] using hmq (fun i => (x i : ℚ))
+  have hlim (v : Fin d → ℤ) :
+      Tendsto (fun n : ℕ => D (n • v) / n) atTop (𝓝 (m (coeVec v))) := by
+    rw [hmz, rationalConnectionRate_intCast q hinv rate hrate hstep]
+    exact tendsto_latticeConnectionRate q hinv hstep v
+  have hlow (x : Fin d → ℤ) : m (coeVec x) ≤ D x := by
+    rw [hmz, rationalConnectionRate_intCast q hinv rate hrate hstep]
+    exact latticeConnectionRate_le q x
+  obtain ⟨B, hB⟩ := exists_nat_gt (max 1 (8 * A * d / ε))
+  have hB1 : (1 : ℝ) ≤ B := ((le_max_left _ _).trans hB.le)
+  have hB0 : 0 < (B : ℝ) := zero_lt_one.trans_le hB1
+  have hBnat : 0 < B := Nat.cast_pos.mp hB0
+  have hcoeff : 2 * A * d / (B : ℝ) ≤ ε / 4 := by
+    have hb := (div_le_iff₀ hε).mp ((le_max_right _ _).trans hB.le)
+    exact (div_le_iff₀ hB0).mpr (by nlinarith only [hb])
+  let T : Finset (Fin d → ℤ) := Finset.Icc (fun _ => -(B : ℤ)) (fun _ => (B : ℤ))
+  have hfinite : ∀ᶠ n : ℕ in atTop, ∀ v ∈ T, D (n • v) / n < m (coeVec v) + ε / 4 := by
+    refine (eventually_all_finset T).2 fun v _ => ?_
+    exact (hlim v).eventually_lt_const (by linarith)
+  obtain ⟨M, hM⟩ := eventually_atTop.mp hfinite
+  let R : ℝ := (B : ℝ) * (M + 1) + 8 * A * d * B / ε
+  refine ⟨R, fun x hx => ⟨sub_nonneg.mpr (hlow x), ?_⟩⟩
+  let r : ℝ := ∑ i, ((x i).natAbs : ℝ)
+  have hconst : 0 ≤ 8 * A * d * B / ε :=
+    div_nonneg (by positivity) hε.le
+  have hR₁ : (B : ℝ) * (M + 1) ≤ r := (le_add_of_nonneg_right hconst).trans hx
+  have hr : 0 < r := (mul_pos hB0 (by positivity : 0 < (M : ℝ) + 1)).trans_le hR₁
+  have hR₂ : 8 * A * d * B / ε ≤ r :=
+    (le_add_of_nonneg_left (by positivity : 0 ≤ (B : ℝ) * (M + 1))).trans hx
+  have herr : 2 * A * d * B ≤ ε / 4 * r :=
+    by nlinarith only [(div_le_iff₀ hε).mp hR₂]
+  have hxcoord (i : Fin d) : |(x i : ℝ)| ≤ r := by
+    rw [← Int.cast_abs, ← Nat.cast_natAbs]
+    exact Finset.single_le_sum (fun j _ => Nat.cast_nonneg (x j).natAbs) (Finset.mem_univ i)
+  obtain ⟨v, hvT, hvx⟩ := lattice_grid_approximation B hBnat x r hr hxcoord
+  let k : ℕ := ⌊r / B⌋₊
+  let y : Fin d → ℤ := k • v
+  have hk : M + 1 ≤ k := (Nat.le_floor_iff (div_nonneg hr.le hB0.le)).2 (by
+    rw [Nat.cast_add, Nat.cast_one]
+    exact (le_div_iff₀ hB0).2 (by simpa only [mul_comm] using hR₁))
+  have hk0 : 0 < (k : ℝ) := Nat.cast_pos.mpr (by omega)
+  have hkr : (k : ℝ) ≤ r := (Nat.floor_le (div_nonneg hr.le hB0.le)).trans
+    (div_le_self hr.le hB1)
+  have hclose : ∑ i, (((x - y) i).natAbs : ℝ) ≤ d * (r / B + B) := hvx
+  have hD := abs_neg_log_tau_zero_sub_le q hinv hstep hA x y
+  have hmxy :=
+    abs_continuous_extension_sub_le q hinv rate hrate hstep hA hm hmq (coeVec x) (coeVec y)
+  have hdist : ∑ i, |coeVec x i - coeVec y i| = ∑ i, (((x - y) i).natAbs : ℝ) := by
+    simp only [coeVec, Nat.cast_natAbs, Int.cast_abs, Pi.sub_apply, Int.cast_sub]
+  rw [hdist] at hmxy
+  have hry : m (coeVec y) = (k : ℝ) * m (coeVec v) := by
+    have hcoe : coeVec y = (k : ℝ) • coeVec v := by
+      ext i
+      change ((k • v i : ℤ) : ℝ) = (k : ℝ) * (v i : ℝ)
+      simp only [nsmul_eq_mul, Int.cast_mul, Int.cast_natCast]
+    rw [hcoe, map_smul_eq_mul, Real.norm_of_nonneg hk0.le]
+  have hvlim := hM k (by omega) v hvT
+  have hy : D y - m (coeVec y) ≤ ε / 4 * r := by
+    have h := (div_lt_iff₀ hk0).mp hvlim
+    rw [hry]
+    change D (k • v) - (k : ℝ) * m (coeVec v) ≤ _
+    nlinarith only [h, mul_le_mul_of_nonneg_left hkr (by positivity : 0 ≤ ε / 4)]
+  have hmesh : 2 * A * (d * (r / B + B)) ≤ ε / 2 * r := calc
+    _ = (2 * A * d / B) * r + 2 * A * d * B := by ring
+    _ ≤ _ := by nlinarith only [mul_le_mul_of_nonneg_right hcoeff hr.le, herr]
+  change D x - m (coeVec x) ≤ ε * r
+  have hclose' := mul_le_mul_of_nonneg_left hclose hA0
+  change |D x - D y| ≤ _ at hD
+  linarith only [hD, hmxy, hy, hmesh, hclose', mul_nonneg hε.le hr.le,
+    le_abs_self (D x - D y), neg_abs_le (m (coeVec x) - m (coeVec y))]
+
+end RationalExtension
+
+/-- The directional connection limit defines a continuous seminorm with uniform lattice error. -/
+theorem existsUnique_directionalConnectionSeminorm [Nonempty (Fin d)]
+    (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1)) :
+    let A := (Finset.univ : Finset (Fin d)).sup' Finset.univ_nonempty
+      (fun i => -Real.log (tau q 0 (Pi.single i 1)).toReal)
+    ∃! m : Seminorm ℝ (Fin d → ℝ), Continuous m ∧
+      (∀ x : Fin d → ℤ, m (fun i => (x i : ℝ)) =
+        ⨅ n : ℕ+, -Real.log (tau q 0 ((n : ℕ) • x)).toReal / (n : ℕ)) ∧
+      (∀ v : Fin d → ℝ, m v ≤ A * ∑ i, |v i|) ∧
+      ∀ ε > 0, ∃ R : ℝ, ∀ x : Fin d → ℤ, R ≤ (∑ i, ((x i).natAbs : ℝ)) →
+        let r : ℝ := ∑ i, ((x i).natAbs : ℝ)
+        let mₓ := m (fun i => (x i : ℝ))
+        (0 ≤ -Real.log (tau q 0 x).toReal - mₓ ∧
+          -Real.log (tau q 0 x).toReal - mₓ ≤ ε * r) ∧
+        Real.exp (-mₓ - ε * r) ≤ (tau q 0 x).toReal ∧
+          (tau q 0 x).toReal ≤ Real.exp (-mₓ) := by
+  intro A
+  let rate (v : Fin d → ℚ) : ℝ :=
+    let h := exists_clear_denominators v
+    let z : Fin d → ℤ := fun i => (h.choose_spec.2 i).choose
+    (⨅ n : ℕ+, -Real.log (tau q 0 ((n : ℕ) • z)).toReal / (n : ℕ)) / h.choose
+  have hrate (v : Fin d → ℚ) :
+      let h := exists_clear_denominators v
+      let z : Fin d → ℤ := fun i => (h.choose_spec.2 i).choose
+      rate v = (⨅ n : ℕ+, -Real.log (tau q 0 ((n : ℕ) • z)).toReal / (n : ℕ)) / h.choose :=
+    rfl
+  have hA (i : Fin d) : -Real.log (tau q 0 (Pi.single i 1)).toReal ≤ A :=
+    Finset.le_sup' (fun j : Fin d => -Real.log (tau q 0 (Pi.single j 1)).toReal)
+      (Finset.mem_univ i)
+  have hA0 : 0 ≤ A :=
+    (neg_log_tau_nonneg q 0 _).trans (hA (Classical.choice ‹Nonempty (Fin d)›))
+  obtain ⟨m, ⟨hm, hmq⟩, huniq⟩ :=
+    existsUnique_continuous_seminorm_extending_rationalConnectionRate q hinv rate hrate
+      hstep hA0 hA
+  refine ⟨m, ⟨hm, ?_, ?_, ?_⟩, ?_⟩
+  · intro x
+    rw [show m (fun i => (x i : ℝ)) = rate (fun i => (x i : ℚ)) by
+      simpa only [Rat.cast_intCast] using hmq (fun i => (x i : ℚ))]
+    exact rationalConnectionRate_intCast q hinv rate hrate hstep x
+  · intro v
+    simpa [abs_of_nonneg (apply_nonneg m v)] using
+      abs_continuous_extension_sub_le q hinv rate hrate hstep hA hm hmq v 0
+  · intro ε hε
+    obtain ⟨R, hR⟩ :=
+      eventually_uniform_connection_distance q hinv rate hrate hstep hA0 hA m hm hmq hε
+    refine ⟨R, fun x hx => ?_⟩
+    have hτ := tau_toReal_pos (tau_zero_pos_of_coordinate_pos q hinv hstep x)
+    refine ⟨hR x hx, ?_, ?_⟩
+    · rw [← Real.exp_log hτ]
+      exact Real.exp_le_exp.mpr (by linarith [(hR x hx).2])
+    · rw [← Real.exp_log hτ]
+      exact Real.exp_le_exp.mpr (by linarith [(hR x hx).1])
+  · rintro m' ⟨hm'c, hm'z, _, _⟩
+    refine huniq m' ⟨hm'c, fun v => ?_⟩
+    obtain ⟨k, hk, hv⟩ := exists_clear_denominators v
+    choose x hx using hv
+    have hcoe : (fun i => (x i : ℝ)) = (k : ℝ) • (fun i => (v i : ℝ)) := by
+      ext i
+      change (x i : ℝ) = (k : ℝ) * (v i : ℝ)
+      exact_mod_cast hx i
+    have hz := hm'z x
+    rw [hcoe, map_smul_eq_mul, Real.norm_of_nonneg (Nat.cast_nonneg k)] at hz
+    rw [rationalConnectionRate_eq q hinv rate hrate hstep v x hk hx]
+    rw [eq_div_iff (Nat.cast_ne_zero.mpr hk.ne')]
+    simpa only [mul_comm] using hz
 
 end PercLib.Percolation.Bond
 
