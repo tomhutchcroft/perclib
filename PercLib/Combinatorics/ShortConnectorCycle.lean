@@ -15,7 +15,7 @@ public import Mathlib.Data.Nat.Dist
 * A short simple connector between distant vertices of a simple path yields a long cycle.
 -/
 
-public section
+@[expose] public section
 
 namespace PercLib.Combinatorics
 
@@ -365,6 +365,68 @@ private theorem idxOf_eq_of_path_vertex {V : Type*} [DecidableEq V]
     omega
   apply hP.getVert_injOn hidxle hi
   exact P.getVert_support_idxOf (P.getVert_mem_support i)
+
+private theorem segment_interior_index {V : Type*} {G : SimpleGraph V}
+    {u v : V} (p : G.Walk u v) {i n t : ℕ} (ht : t < n) :
+    ((p.drop i).take n).getVert t = p.getVert (i + t) := by
+  rw [Walk.take_getVert, Walk.drop_getVert]
+  simp [Nat.min_eq_right (Nat.le_of_lt ht)]
+
+theorem exists_support_index_of_subwalk {V : Type*} {G : SimpleGraph V}
+    {u v a b : V} {r : G.Walk a b} {p : G.Walk u v}
+    (h : r.IsSubwalk p) (z : V) (hz : z ∈ r.support) :
+    ∃ n t, t < r.support.length ∧ n + t < p.support.length ∧
+      p.getVert (n + t) = z := by
+  rw [Walk.isSubwalk_iff_support_isInfix] at h
+  rw [List.infix_iff_getElem?] at h
+  obtain ⟨n, hn, hget⟩ := h
+  obtain ⟨t, ht, rfl⟩ := List.mem_iff_getElem.mp hz
+  have hpos := hget t (by simpa [r.length_support] using ht)
+  obtain ⟨hklt, hkval⟩ := List.getElem?_eq_some_iff.mp hpos
+  refine ⟨n, t, ht, by simpa [Nat.add_comm] using hklt, ?_⟩
+  have hlenp : p.support.length = p.length + 1 := Walk.length_support p
+  rw [p.getVert_eq_support_getElem (by omega)]
+  simpa [Nat.add_comm] using hkval
+
+theorem exists_subwalk_support_offset {V : Type*} {G : SimpleGraph V}
+    {u v a b : V} {r : G.Walk a b} {p : G.Walk u v}
+    (h : r.IsSubwalk p) :
+    ∃ n, r.support.length + n ≤ p.support.length ∧
+      ∀ (t : ℕ) (ht : t < r.support.length),
+        p.support[t + n]? = some r.support[t] := by
+  rw [Walk.isSubwalk_iff_support_isInfix] at h
+  exact List.infix_iff_getElem?.mp h
+
+private theorem segment_offset_eq_start {V : Type*} {G : SimpleGraph V}
+    {u v : V} {p : G.Walk u v} (hp : p.IsPath) {i j : ℕ}
+    (hij : i ≤ j) (hj : j ≤ p.length) :
+    ∃ n, ((p.drop i).take (j - i)).support.length + n ≤ p.support.length ∧
+      (∀ t (ht : t < ((p.drop i).take (j - i)).support.length),
+        p.support[t + n]? = some ((p.drop i).take (j - i)).support[t]) ∧ n = i := by
+  have hsub : ((p.drop i).take (j - i)).IsSubwalk p :=
+    (Walk.isSubwalk_take (p.drop i) (j - i)).trans (Walk.isSubwalk_drop p i)
+  obtain ⟨n, hn, hget⟩ := exists_subwalk_support_offset hsub
+  refine ⟨n, hn, hget, ?_⟩
+  have hseglen : ((p.drop i).take (j - i)).length = j - i := by
+    simp [Walk.take_length, Walk.drop_length]
+    omega
+  have hzero : 0 < ((p.drop i).take (j - i)).support.length := by
+    rw [Walk.length_support, hseglen]
+    omega
+  have hstartList : p.support[n]? = some (p.getVert i) := by
+    have h := hget 0 (by simp [Walk.length_support, hseglen])
+    simpa using h
+  have hleN : n ≤ p.length := by
+    have hpl : p.support.length = p.length + 1 := Walk.length_support p
+    omega
+  have hstart : p.getVert n = p.getVert i := by
+    have hsome := p.getVert_eq_support_getElem? hleN
+    have hopt : some (p.getVert n) = some (p.getVert i) := hsome.trans hstartList
+    exact Option.some.inj hopt
+  have hleI : i ≤ p.length := by omega
+  have hni : n = i := hp.getVert_injOn hleN hleI hstart
+  exact hni
+
 
 
 end Walk
