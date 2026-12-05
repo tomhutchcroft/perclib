@@ -727,6 +727,7 @@ public import PercLib.Probability.Russo
 public import PercLib.Probability.RussoCylinder
 public import PercLib.Probability.RussoFinset
 public import PercLib.Probability.RussoIntegral
+public import PercLib.Probability.ScalarMomentConvergence
 public import PercLib.Probability.SectionComparison
 public import PercLib.Probability.SizeBias
 public import PercLib.Probability.SizeBias.ClusterMeasure
