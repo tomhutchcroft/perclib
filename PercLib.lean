@@ -479,6 +479,7 @@ public import PercLib.Percolation.Bond.ProfileRegularity
 public import PercLib.Percolation.Bond.RestorationFibreMajorant
 public import PercLib.Percolation.Bond.RestorationWindow
 public import PercLib.Percolation.Bond.RestorationWindow.Defs
+public import PercLib.Percolation.Bond.RestrictedConnectionDeletion
 public import PercLib.Percolation.Bond.RestrictedSusceptibility
 public import PercLib.Percolation.Bond.RootGlobalPercolation
 public import PercLib.Percolation.Bond.RootIndependence
