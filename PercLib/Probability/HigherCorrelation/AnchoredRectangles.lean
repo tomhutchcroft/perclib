@@ -36,75 +36,68 @@ namespace PercLib
 
 variable {ι κ : Type*} [Fintype κ]
 
-/-- The lower-anchored rectangle with coordinate cutoffs `r`. -/
-def lowerAnchoredRectangle (r : κ → unitInterval) : Set (κ → unitInterval) :=
-  Set.pi Set.univ fun j ↦ Iic (r j)
-
 /-- A product of lower-rectangle indicators has integral equal to the
 product of the minimum cutoffs in each coordinate. -/
 theorem integral_prod_lowerAnchoredRectangle_indicator
     (r : ι → κ → unitInterval) (s : Finset ι) :
-    ∫ x, ∏ i ∈ s, (lowerAnchoredRectangle (r i)).indicator (fun _ ↦ (1 : ℝ)) x =
+    ∫ x, ∏ i ∈ s, (Set.Iic (r i)).indicator (fun _ ↦ (1 : ℝ)) x =
       ∏ j, (↑(s.inf fun i ↦ r i j) : ℝ) := by
   classical
   let a (j : κ) := s.inf fun i ↦ r i j
-  change (∫ x, ∏ i ∈ s, (lowerAnchoredRectangle (r i)).indicator (fun _ ↦ (1 : ℝ)) x) =
+  change (∫ x, ∏ i ∈ s, (Set.Iic (r i)).indicator (fun _ ↦ (1 : ℝ)) x) =
     ∏ j, (a j : ℝ)
   have hmem (x : κ → unitInterval) :
-      x ∈ lowerAnchoredRectangle a ↔ ∀ i ∈ s, x ∈ lowerAnchoredRectangle (r i) := by
-    simp only [lowerAnchoredRectangle, mem_pi, mem_univ, true_implies, Set.mem_Iic]
+      x ∈ Set.Iic a ↔ ∀ i ∈ s, x ∈ Set.Iic (r i) := by
+    simp only [Set.mem_Iic, Pi.le_def]
     constructor
     · intro hx i hi j
       exact (hx j).trans (Finset.inf_le hi)
     · intro hx j
       exact Finset.le_inf fun i hi ↦ hx i hi j
   have hprod (x : κ → unitInterval) :
-      (∏ i ∈ s, (lowerAnchoredRectangle (r i)).indicator (fun _ ↦ (1 : ℝ)) x) =
-        (lowerAnchoredRectangle a).indicator (fun _ ↦ (1 : ℝ)) x := by
-    by_cases hx : x ∈ lowerAnchoredRectangle a
+      (∏ i ∈ s, (Set.Iic (r i)).indicator (fun _ ↦ (1 : ℝ)) x) =
+        (Set.Iic a).indicator (fun _ ↦ (1 : ℝ)) x := by
+    by_cases hx : x ∈ Set.Iic a
     · rw [indicator_of_mem hx]
       exact Finset.prod_eq_one fun i hi ↦ indicator_of_mem ((hmem x).mp hx i hi) _
     · obtain ⟨i, hi, hxi⟩ := by simpa only [hmem, not_forall] using hx
       rw [indicator_of_notMem hx]
       exact Finset.prod_eq_zero hi (indicator_of_notMem hxi _)
   simp_rw [hprod]
-  change (∫ x, (lowerAnchoredRectangle a).indicator (1 : (κ → unitInterval) → ℝ) x) = _
-  rw [integral_indicator_one]
-  · rw [Measure.real, lowerAnchoredRectangle, volume_pi_pi]
+  change (∫ x, (Set.Iic a).indicator (1 : (κ → unitInterval) → ℝ) x) = _
+  have hpi : Set.Iic a = Set.pi Set.univ (fun j ↦ Set.Iic (a j)) := by
+    ext x
+    simp only [Set.mem_Iic, Pi.le_def, mem_pi, mem_univ, true_implies]
+  rw [hpi, integral_indicator_one]
+  · rw [Measure.real, volume_pi_pi]
     simp [unitInterval.volume_Iic, ENNReal.toReal_prod, unitInterval.nonneg]
   · exact MeasurableSet.pi Set.countable_univ fun _ _ ↦ measurableSet_Iic
-
-/-- The upper-anchored rectangle with coordinate cutoffs `r`. -/
-def upperAnchoredRectangle (r : κ → unitInterval) : Set (κ → unitInterval) :=
-  Set.pi Set.univ fun j ↦ Ici (r j)
 
 /-- Simultaneous reflection preserves the correlation and exchanges upper rectangles
 with lower rectangles with reflected cutoffs. -/
 theorem higherCorrelation_upperAnchoredRectangle_eq_lower [DecidableEq ι]
     (r : ι → κ → unitInterval) (s : Finset ι) :
-    higherCorrelation volume s (fun i ↦ (upperAnchoredRectangle (r i)).indicator (fun _ ↦ 1)) =
+    higherCorrelation volume s (fun i ↦ (Set.Ici (r i)).indicator (fun _ ↦ 1)) =
       higherCorrelation volume s (fun i ↦
-        (lowerAnchoredRectangle (fun j ↦ unitInterval.symm (r i j))).indicator (fun _ ↦ 1)) := by
+        (Set.Iic (fun j ↦ unitInterval.symm (r i j))).indicator (fun _ ↦ 1)) := by
   let e : (κ → unitInterval) ≃ᵐ (κ → unitInterval) :=
     MeasurableEquiv.piCongrRight fun _ ↦ unitInterval.symmMeasurableEquiv
   have he : MeasurePreserving e volume volume :=
     measurePreserving_pi (fun _ ↦ volume) (fun _ ↦ volume) fun _ ↦
       unitInterval.measurePreserving_symm
   have hmem (i : ι) (x : κ → unitInterval) :
-      x ∈ upperAnchoredRectangle (r i) ↔
-        e x ∈ lowerAnchoredRectangle (fun j ↦ unitInterval.symm (r i j)) := by
-    simp only [upperAnchoredRectangle, lowerAnchoredRectangle, mem_pi, mem_univ,
-      true_implies, Set.mem_Ici, Set.mem_Iic]
+      x ∈ Set.Ici (r i) ↔
+        e x ∈ Set.Iic (fun j ↦ unitInterval.symm (r i j)) := by
     change (∀ j, r i j ≤ x j) ↔ ∀ j, unitInterval.symm (x j) ≤ unitInterval.symm (r i j)
     simp only [unitInterval.symm_le_symm]
   simp only [higherCorrelation_def]
   refine Finset.sum_congr rfl fun P _ ↦ congrArg _ ?_
   refine Finset.prod_congr rfl fun B _ ↦ congrArg _ ?_
   rw [← he.integral_comp' (fun x ↦ ∏ i ∈ B,
-    (lowerAnchoredRectangle (fun j ↦ unitInterval.symm (r i j))).indicator (fun _ ↦ (1 : ℝ)) x)]
+    (Set.Iic (fun j ↦ unitInterval.symm (r i j))).indicator (fun _ ↦ (1 : ℝ)) x)]
   refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  by_cases hx : x ∈ upperAnchoredRectangle (r i)
+  by_cases hx : x ∈ Set.Ici (r i)
   · rw [indicator_of_mem hx, indicator_of_mem ((hmem i x).mp hx)]
   · rw [indicator_of_notMem hx, indicator_of_notMem ((hmem i x).not.mp hx)]
 
@@ -124,29 +117,27 @@ private theorem parts_avoid_eq_erase [DecidableEq ι] {s B : Finset ι}
     exact ⟨C, hC, fun h ↦ P.ne_empty hC (hd.eq_bot_of_le h),
       Finset.sdiff_eq_self_iff_disjoint.mpr hd⟩
 
-private def partitionWithBlockEquiv [DecidableEq ι] {s B : Finset ι}
-    (hBs : B ⊆ s) (hB : B.Nonempty) :
-    {P : Finpartition s // B ∈ P.parts} ≃ Finpartition (s \ B) where
-  toFun P := P.1.avoid B
-  invFun Q := ⟨Q.extend hB.ne_empty disjoint_sdiff_self_left
-    (Finset.sdiff_union_of_subset hBs), Finset.mem_insert_self B Q.parts⟩
-  left_inv P := by
-    apply Subtype.ext
-    apply Finpartition.ext
-    rw [Finpartition.extend_parts, parts_avoid_eq_erase P.1 P.2,
-      Finset.insert_erase P.2]
-  right_inv Q := by
-    apply Finpartition.ext
-    rw [parts_avoid_eq_erase _ (Finset.mem_insert_self B Q.parts),
-      Finpartition.extend_parts, Finset.erase_insert]
-    intro h
-    exact hB.ne_empty ((disjoint_sdiff_self_right : Disjoint B (s \ B)).eq_bot_of_le (Q.le h))
-
 private theorem sum_partitions_with_block [DecidableEq ι] {s B : Finset ι}
     (hBs : B ⊆ s) (hB : B.Nonempty) (f : Finpartition (s \ B) → ℝ) :
     ∑ P : {P : Finpartition s // B ∈ P.parts}, f (P.1.avoid B) =
-      ∑ Q : Finpartition (s \ B), f Q :=
-  Fintype.sum_equiv (partitionWithBlockEquiv hBs hB) _ _ (fun _ ↦ rfl)
+      ∑ Q : Finpartition (s \ B), f Q := by
+  let equiv : {P : Finpartition s // B ∈ P.parts} ≃ Finpartition (s \ B) := {
+    toFun P := P.1.avoid B
+    invFun Q := ⟨Q.extend hB.ne_empty disjoint_sdiff_self_left
+      (Finset.sdiff_union_of_subset hBs), Finset.mem_insert_self B Q.parts⟩
+    left_inv P := by
+      apply Subtype.ext
+      apply Finpartition.ext
+      rw [Finpartition.extend_parts, parts_avoid_eq_erase P.1 P.2,
+        Finset.insert_erase P.2]
+    right_inv Q := by
+      apply Finpartition.ext
+      rw [parts_avoid_eq_erase _ (Finset.mem_insert_self B Q.parts),
+        Finpartition.extend_parts, Finset.erase_insert]
+      intro h
+      exact hB.ne_empty ((disjoint_sdiff_self_right : Disjoint B (s \ B)).eq_bot_of_le (Q.le h))
+  }
+  exact Fintype.sum_equiv equiv _ _ (fun _ ↦ rfl)
 
 private theorem sum_proper_block_contributions [DecidableEq ι] {s B : Finset ι}
     (hBs : B ⊆ s) (hB : B.Nonempty) (hproper : B ≠ s) (w : Finset ι → ℝ) :
@@ -178,24 +169,25 @@ private theorem sum_proper_block_contributions [DecidableEq ι] {s B : Finset ι
   rw [hc, hpow, hprod]
   ring
 
-private def partitionPolynomial [DecidableEq ι] (s : Finset ι) (w : Finset ι → ℝ) : ℝ :=
-  ∑ P : Finpartition s, (-1 : ℝ) ^ (P.parts.card - 1) * ∏ D ∈ P.parts, w D
-
 /-- Increasing the weights of proper blocks containing `a` decreases the polynomial
 when all their complementary polynomials are nonnegative. -/
 private theorem partitionPolynomial_le_of_raise_blocks [DecidableEq ι]
     {s : Finset ι} {a : ι} (ha : a ∈ s) (w v : Finset ι → ℝ)
     (hunchanged : ∀ D ⊆ s, a ∉ D → v D = w D)
-    (hraise : ∀ B ⊆ s, a ∈ B → w B ≤ v B) (hfull : v s = w s)
-    (hpos : ∀ B ⊆ s, a ∈ B → B ≠ s → 0 ≤ partitionPolynomial (s \ B) w) :
-    partitionPolynomial s v ≤ partitionPolynomial s w := by
+    (hraise : ∀ B ⊆ s, a ∈ B → w B ≤ v B) (hfull : v s = w s) :
+    let poly (t : Finset ι) (weights : Finset ι → ℝ) :=
+      ∑ P : Finpartition t, (-1 : ℝ) ^ (P.parts.card - 1) * ∏ D ∈ P.parts, weights D
+    (∀ B ⊆ s, a ∈ B → B ≠ s → 0 ≤ poly (s \ B) w) →
+      poly s v ≤ poly s w := by
+  intro poly hpos
   classical
   apply sub_nonpos.mp
-  unfold partitionPolynomial
+  dsimp only [poly]
   rw [← Finset.sum_sub_distrib, ← Finset.sum_fiberwise_of_maps_to
     (t := s.powerset.filter fun B ↦ a ∈ B)
     (g := fun P : Finpartition s ↦ P.part a)
-    (fun P _ ↦ Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (P.part_subset a), P.mem_part ha⟩)]
+    (fun P _ ↦ Finset.mem_filter.mpr
+      ⟨Finset.mem_powerset.mpr (P.part_subset a), P.mem_part ha⟩)]
   apply Finset.sum_nonpos
   intro B hB
   obtain ⟨hBs, haB⟩ := Finset.mem_filter.mp hB
@@ -233,27 +225,27 @@ private theorem partitionPolynomial_le_of_raise_blocks [DecidableEq ι]
     rw [← Finset.mul_prod_erase _ u P.2]
     simp [u, hfull]
   · rw [sum_proper_block_contributions (Finset.mem_powerset.mp hBs) ⟨a, haB⟩ heq]
-    have hsum : partitionPolynomial (s \ B) u = partitionPolynomial (s \ B) w := by
-      unfold partitionPolynomial
+    have hsum : poly (s \ B) u = poly (s \ B) w := by
+      dsimp only [poly]
       refine Finset.sum_congr rfl fun P _ ↦ congrArg _ (Finset.prod_congr rfl fun D hD ↦ ?_)
       exact Function.update_of_ne (fun h ↦ (Finset.mem_sdiff.mp (P.le hD (h ▸ haB))).2 haB) ..
-    change -u B * partitionPolynomial (s \ B) u ≤ 0
+    change -u B * poly (s \ B) u ≤ 0
     rw [hsum]
     exact mul_nonpos_of_nonpos_of_nonneg
       (by simpa [u] using sub_nonneg.mpr (hraise B (Finset.mem_powerset.mp hBs) haB))
       (hpos B (Finset.mem_powerset.mp hBs) haB heq)
 
-private def cutoffWeight (c : ι → unitInterval) (w : Finset ι → ℝ) (B : Finset ι) : ℝ :=
-  (↑(B.inf c) : ℝ) * w B
-
 private theorem partitionPolynomial_raise_cutoffs [DecidableEq ι]
     {s : Finset ι} {p : ι} (hp : p ∈ s) (c : ι → unitInterval)
     (hmin : ∀ i ∈ s, c p ≤ c i) (w : Finset ι → ℝ)
     (hw : ∀ B ⊆ s, 0 ≤ w B)
-    (hpos : ∀ d : ι → unitInterval, ∀ t ⊂ s, 0 ≤ partitionPolynomial t (cutoffWeight d w))
     {t : Finset ι} (ht : t ⊆ s.erase p) :
-    partitionPolynomial s (cutoffWeight (fun i ↦ if i ∈ t then ⊤ else c i) w) ≤
-      partitionPolynomial s (cutoffWeight c w) := by
+    let poly (t : Finset ι) (weights : Finset ι → ℝ) :=
+      ∑ P : Finpartition t, (-1 : ℝ) ^ (P.parts.card - 1) * ∏ D ∈ P.parts, weights D
+    let cut (a : ι → unitInterval) (B : Finset ι) := (↑(B.inf a) : ℝ) * w B
+    (∀ d : ι → unitInterval, ∀ u ⊂ s, 0 ≤ poly u (cut d)) →
+      poly s (cut fun i ↦ if i ∈ t then ⊤ else c i) ≤ poly s (cut c) := by
+  intro poly cut hpos
   classical
   induction t using Finset.induction_on with
   | empty => simp
@@ -278,25 +270,30 @@ private theorem partitionPolynomial_raise_cutoffs [DecidableEq ι]
     apply le_trans _ (ih fun _ hb ↦ ht (Finset.mem_insert_of_mem hb))
     apply partitionPolynomial_le_of_raise_blocks ha.2
     · intro B _ hab
-      unfold cutoffWeight
+      dsimp only [cut]
       rw [Finset.inf_congr rfl (fun i hi ↦ hsame i fun h ↦ hab (h ▸ hi))]
     · intro B hBs _
       exact mul_le_mul_of_nonneg_right (Finset.le_inf fun i hi ↦
         (Finset.inf_le hi).trans (hde i)) (hw B hBs)
-    · change cutoffWeight e w s = cutoffWeight d w s
-      rw [cutoffWeight, cutoffWeight, hfull]
+    · change cut e s = cut d s
+      dsimp only [cut]
+      rw [hfull]
     · intro B hBs haB _
       exact hpos d _ (Finset.sdiff_ssubset hBs ⟨a, haB⟩)
 
 private theorem partitionPolynomial_raised_endpoint [DecidableEq ι]
     {s : Finset ι} {p : ι} (hp : p ∈ s) (c : ι → unitInterval) (w : Finset ι → ℝ) :
-    partitionPolynomial s (cutoffWeight (fun i ↦ if i ∈ s.erase p then ⊤ else c i) w) =
-      (c p : ℝ) * partitionPolynomial s w := by
+    let poly (t : Finset ι) (weights : Finset ι → ℝ) :=
+      ∑ P : Finpartition t, (-1 : ℝ) ^ (P.parts.card - 1) * ∏ D ∈ P.parts, weights D
+    let cut (a : ι → unitInterval) (B : Finset ι) := (↑(B.inf a) : ℝ) * w B
+    poly s (cut fun i ↦ if i ∈ s.erase p then ⊤ else c i) =
+      (c p : ℝ) * poly s w := by
+  intro poly cut
   let d (i : ι) := if i ∈ s.erase p then (⊤ : unitInterval) else c i
   have hdp : d p = c p := by simp [d]
   have hdi (i : ι) (hi : i ∈ s) (hne : i ≠ p) : d i = ⊤ := by simp [d, hi, hne]
-  change partitionPolynomial s (cutoffWeight d w) = _
-  unfold partitionPolynomial
+  change poly s (cut d) = _
+  dsimp only [poly]
   rw [Finset.mul_sum]
   refine Finset.sum_congr rfl fun P _ ↦ ?_
   let B := P.part p
@@ -310,7 +307,7 @@ private theorem partitionPolynomial_raised_endpoint [DecidableEq ι]
     · simp [h, hdp]
     · rw [hdi i (P.le hB hi) h]
       exact le_top
-  have hother : ∀ D ∈ P.parts.erase B, cutoffWeight d w D = w D := by
+  have hother : ∀ D ∈ P.parts.erase B, cut d D = w D := by
     intro D hD
     obtain ⟨hne, hmem⟩ := Finset.mem_erase.mp hD
     have htop : D.inf d = ⊤ := by
@@ -318,39 +315,48 @@ private theorem partitionPolynomial_raised_endpoint [DecidableEq ι]
       refine Finset.le_inf fun i hi ↦ ?_
       rw [hdi i (P.le hmem hi) (fun h ↦
         Finset.disjoint_left.mp (P.disjoint hmem hB hne) (h ▸ hi) hpB)]
-    rw [cutoffWeight, htop]
+    dsimp only [cut]
+    rw [htop]
     change (1 : ℝ) * w D = w D
     exact one_mul _
-  rw [← Finset.mul_prod_erase _ (cutoffWeight d w) hB, ← Finset.mul_prod_erase _ w hB,
-    Finset.prod_congr rfl hother, cutoffWeight, hcut]
+  rw [← Finset.mul_prod_erase _ (cut d) hB, ← Finset.mul_prod_erase _ w hB,
+    Finset.prod_congr rfl hother]
+  dsimp only [cut]
+  rw [hcut]
   ring
-
-private def rectangleWeight (r : ι → κ → unitInterval) (B : Finset ι) : ℝ :=
-  ((B.card - 1).factorial : ℝ) * ∏ j, (↑(B.inf fun i ↦ r i j) : ℝ)
 
 private theorem higherCorrelation_lower_eq_partitionPolynomial [DecidableEq ι]
     (r : ι → κ → unitInterval) (s : Finset ι) :
-    higherCorrelation volume s (fun i ↦ (lowerAnchoredRectangle (r i)).indicator (fun _ ↦ 1)) =
-      partitionPolynomial s (rectangleWeight r) := by
-  simp only [partitionPolynomial, higherCorrelation_def, rectangleWeight,
-    integral_prod_lowerAnchoredRectangle_indicator]
+    higherCorrelation volume s (fun i ↦ (Set.Iic (r i)).indicator (fun _ ↦ 1)) =
+      ∑ P : Finpartition s, (-1 : ℝ) ^ (P.parts.card - 1) *
+        ∏ B ∈ P.parts, ((B.card - 1).factorial : ℝ) *
+          ∏ j, (↑(B.inf fun i ↦ r i j) : ℝ) := by
+  simp only [higherCorrelation_def, integral_prod_lowerAnchoredRectangle_indicator]
 
-private theorem rectangleWeight_succ {d : ℕ} (r : ι → Fin (d + 1) → unitInterval) :
-    rectangleWeight r =
-      cutoffWeight (fun i ↦ r i 0) (rectangleWeight fun i (j : Fin d) ↦ r i j.succ) := by
-  funext B
-  simp only [rectangleWeight, cutoffWeight, Fin.prod_univ_succ]
+private theorem rectangleWeight_succ {d : ℕ} (r : ι → Fin (d + 1) → unitInterval)
+    (B : Finset ι) :
+    ((B.card - 1).factorial : ℝ) * ∏ j, (↑(B.inf fun i ↦ r i j) : ℝ) =
+      (↑(B.inf fun i ↦ r i 0) : ℝ) *
+        (((B.card - 1).factorial : ℝ) *
+          ∏ j : Fin d, (↑(B.inf fun i ↦ r i j.succ) : ℝ)) := by
+  rw [Fin.prod_univ_succ]
   ring
 
 private theorem partitionPolynomial_rectangles_nonneg [DecidableEq ι] (d : ℕ)
     (r : ι → Fin d → unitInterval) (s : Finset ι) :
-    0 ≤ partitionPolynomial s (rectangleWeight r) := by
+    let poly (t : Finset ι) (weights : Finset ι → ℝ) :=
+      ∑ P : Finpartition t, (-1 : ℝ) ^ (P.parts.card - 1) * ∏ D ∈ P.parts, weights D
+    let weight {n : ℕ} (q : ι → Fin n → unitInterval) (B : Finset ι) :=
+      ((B.card - 1).factorial : ℝ) * ∏ j, (↑(B.inf fun i ↦ q i j) : ℝ)
+    0 ≤ poly s (weight r) := by
+  intro poly weight
   induction d generalizing s with
   | zero =>
+    dsimp only [poly, weight]
     rw [← higherCorrelation_lower_eq_partitionPolynomial]
-    have hset (i : ι) : lowerAnchoredRectangle (r i) = Set.univ := by
+    have hset (i : ι) : Set.Iic (r i) = Set.univ := by
       ext x
-      simp [lowerAnchoredRectangle]
+      simp
     simp only [hset, Set.indicator_univ]
     induction s using Finset.induction_on with
     | empty =>
@@ -371,39 +377,41 @@ private theorem partitionPolynomial_rectangles_nonneg [DecidableEq ι] (d : ℕ)
       by_cases hn : s.Nonempty
       · let c (i : ι) := r i 0
         let q (i : ι) (j : Fin d) := r i j.succ
-        let w := rectangleWeight q
+        let w := weight q
         obtain ⟨p, hp, hpm⟩ := Finset.mem_image.mp (Finset.min'_mem _ (hn.image c))
         have hmin : ∀ i ∈ s, c p ≤ c i := by
           intro i hi
           exact hpm.trans_le (Finset.min'_le (s.image c) _ (Finset.mem_image_of_mem c hi))
         have hw : ∀ B ⊆ s, 0 ≤ w B := by
           intro B _
-          exact mul_nonneg (Nat.cast_nonneg _) (Finset.prod_nonneg fun _ _ ↦ unitInterval.nonneg _)
+          exact mul_nonneg (Nat.cast_nonneg _)
+            (Finset.prod_nonneg fun _ _ ↦ unitInterval.nonneg _)
+        let cut (a : ι → unitInterval) (B : Finset ι) := (↑(B.inf a) : ℝ) * w B
         have hpos (a : ι → unitInterval) (t : Finset ι) (ht : t ⊂ s) :
-            0 ≤ partitionPolynomial t (cutoffWeight a w) := by
+            0 ≤ poly t (cut a) := by
           let v (i : ι) : Fin (d + 1) → unitInterval := Fin.cases (a i) (q i)
-          have hv := rectangleWeight_succ v
-          change rectangleWeight v = cutoffWeight a w at hv
+          have hv : weight v = cut a := funext (rectangleWeight_succ v)
           rw [← hv]
           exact hs t ht v
-        rw [rectangleWeight_succ]
-        change 0 ≤ partitionPolynomial s (cutoffWeight c w)
-        apply le_trans _ (partitionPolynomial_raise_cutoffs hp c hmin w hw hpos
-          (t := s.erase p) (Finset.Subset.refl _))
+        have hr : weight r = cut c := funext (rectangleWeight_succ r)
+        change 0 ≤ poly s (weight r)
+        rw [hr]
+        apply le_trans _ (partitionPolynomial_raise_cutoffs hp c hmin w hw
+          (t := s.erase p) (Finset.Subset.refl _) hpos)
         rw [partitionPolynomial_raised_endpoint hp]
         exact mul_nonneg (unitInterval.nonneg _) (ih q s)
       · rw [Finset.not_nonempty_iff_eq_empty.mp hn]
-        change 0 ≤ partitionPolynomial (⊥ : Finset ι) (rectangleWeight r)
+        change 0 ≤ poly (⊥ : Finset ι) (weight r)
         have he (P : Finpartition (⊥ : Finset ι)) : P.parts = ∅ :=
           Finpartition.parts_eq_empty_iff.mpr rfl
-        simp [partitionPolynomial, he]
+        simp [poly, he]
 
 /-- Higher correlations of lower-anchored rectangle indicators in a finite-dimensional
 unit cube are nonnegative. -/
 theorem higherCorrelation_lowerAnchoredRectangle_nonneg [DecidableEq ι] {d : ℕ}
     (r : ι → Fin d → unitInterval) (s : Finset ι) :
     0 ≤ higherCorrelation volume s
-      (fun i ↦ (lowerAnchoredRectangle (r i)).indicator (fun _ ↦ 1)) := by
+      (fun i ↦ (Set.Iic (r i)).indicator (fun _ ↦ 1)) := by
   rw [higherCorrelation_lower_eq_partitionPolynomial]
   exact partitionPolynomial_rectangles_nonneg d r s
 
@@ -412,7 +420,7 @@ unit cube are nonnegative. -/
 theorem higherCorrelation_upperAnchoredRectangle_nonneg [DecidableEq ι] {d : ℕ}
     (r : ι → Fin d → unitInterval) (s : Finset ι) :
     0 ≤ higherCorrelation volume s
-      (fun i ↦ (upperAnchoredRectangle (r i)).indicator (fun _ ↦ 1)) := by
+      (fun i ↦ (Set.Ici (r i)).indicator (fun _ ↦ 1)) := by
   rw [higherCorrelation_upperAnchoredRectangle_eq_lower]
   exact higherCorrelation_lowerAnchoredRectangle_nonneg _ _
 
