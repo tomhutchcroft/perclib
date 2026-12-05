@@ -176,4 +176,89 @@ theorem norm_boxStep_symbol_pow_le_exp (d : ℕ) (hd : 1 ≤ d) :
     _ ≤ Real.exp (-a) ^ n := pow_le_pow_left₀ (norm_nonneg _) (hsym.trans hexp) n
     _ = _ := by rw [← Real.exp_nat_mul]; congr 1; dsimp [a]; ring
 
+/-- The contribution near zero is bounded by the Gaussian integral, and the remaining
+frequencies retain the inverse box-volume factor. -/
+theorem boxStep_symbol_pow_integral_le (d : ℕ) (hd : 1 ≤ d) :
+    ∃ c > 0, ∀ L : ℕ, 1 ≤ L → (d ≠ 1 ∨ L ≠ 1) → ∀ m : ℕ,
+      ((2 * Real.pi) ^ d)⁻¹ *
+        (∫ k in Set.pi Set.univ (fun _ => Set.Icc (-Real.pi) Real.pi),
+          ‖latticeFourierRadians (fun z => (boxStep d L z : ℂ)) k‖ ^ (m + 2)) ≤
+      ((2 * Real.pi) ^ d)⁻¹ *
+          Real.sqrt (Real.pi / (((m : ℝ) + 2) * c * (L : ℝ) ^ 2)) ^ d +
+        Real.exp (-c) ^ m * (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)⁻¹ := by
+  obtain ⟨c, hc, henv⟩ := norm_boxStep_symbol_pow_le_exp d hd
+  refine ⟨c, hc, ?_⟩
+  intro L hL hex m
+  let F : (Fin d → ℝ) → ℝ := fun k =>
+    ‖latticeFourierRadians (fun z => (boxStep d L z : ℂ)) k‖
+  let B : Set (Fin d → ℝ) := Set.pi Set.univ (fun _ => Set.Icc (-Real.pi) Real.pi)
+  let Q : (Fin d → ℝ) → ℝ := fun k => (L : ℝ) ^ 2 * ∑ i, k i ^ 2
+  let S := B ∩ {k | Q k ≤ 1}
+  let N : ℝ := ((2 * Real.pi) ^ d)⁻¹
+  let b : ℝ := ((m : ℝ) + 2) * c * (L : ℝ) ^ 2
+  let G : (Fin d → ℝ) → ℝ := fun k => Real.exp (-b * ∑ i, k i ^ 2)
+  change N * (∫ k in B, F k ^ (m + 2)) ≤ _
+  have hQ : Continuous Q := by dsimp [Q]; fun_prop
+  have hB : IsCompact B := isCompact_univ_pi fun _ => isCompact_Icc
+  have hS : MeasurableSet S := hB.measurableSet.inter
+    (measurableSet_le hQ.measurable measurable_const)
+  have hSB : S ⊆ B := Set.inter_subset_left
+  have hF : Continuous F :=
+    (continuous_latticeFourierRadians (summable_norm_boxStep_complex hd hL)).norm
+  have hI : IntegrableOn (fun k => F k ^ (m + 2)) B :=
+    (hF.pow _).continuousOn.integrableOn_compact hB
+  have hk (k : Fin d → ℝ) (hkB : k ∈ B) : ∀ i, |k i| ≤ Real.pi := by
+    intro i
+    exact abs_le.mpr (hkB i (Set.mem_univ i))
+  have hfar : N * (∫ k in B \ S, F k ^ (m + 2)) ≤
+      Real.exp (-c) ^ m * (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)⁻¹ := by
+    refine boxStep_symbol_pow_integral_le_of_norm_le hd hL (hB.measurableSet.diff hS)
+      Set.sdiff_subset (Real.exp_pos _).le (fun k hk' => ?_) m
+    have hkQ : 1 ≤ Q k := le_of_lt (lt_of_not_ge fun h => hk'.2 ⟨hk'.1, h⟩)
+    dsimp [Q] at hkQ
+    simpa only [pow_one, Nat.cast_one, one_mul, mul_one, min_eq_right hkQ] using
+      henv L hL hex k (hk k hk'.1) 1
+  have hLp : (0 : ℝ) < L := by exact_mod_cast (show 0 < L by omega)
+  have hb : 0 < b := by dsimp [b]; positivity
+  have hG : Integrable G := by
+    dsimp [G]
+    simp_rw [Finset.mul_sum, Real.exp_sum]
+    exact Integrable.fintype_prod (fun _ => integrable_exp_neg_mul_sq hb)
+  have hnear : (∫ k in S, F k ^ (m + 2)) ≤ Real.sqrt (Real.pi / b) ^ d := by
+    calc
+      _ ≤ ∫ k in S, G k := by
+        refine setIntegral_mono_on (hI.mono_set hSB) hG.integrableOn hS (fun k hk' => ?_)
+        have h := henv L hL hex k (hk k hk'.1) (m + 2)
+        rw [Nat.cast_add, Nat.cast_ofNat, min_eq_left hk'.2] at h
+        convert h using 2
+        dsimp [G, b, Q]
+        ring
+      _ ≤ ∫ k, G k := setIntegral_le_integral hG
+        (Filter.Eventually.of_forall fun k => (Real.exp_pos _).le)
+      _ = _ := integral_exp_neg_mul_sum_sq d b
+  have hN : 0 ≤ N := by dsimp [N]; positivity
+  have hsplit := setIntegral_sdiff hS hI hSB
+  linarith only [mul_le_mul_of_nonneg_left hnear hN, hfar,
+    congrArg (fun t : ℝ => N * t) hsplit]
+
+/-- Fourier inversion bounds every convolution coefficient by the same normalized integral. -/
+theorem norm_boxStep_convolutionPow_le_symbol_integral {d L : ℕ} (hd : 1 ≤ d) (hL : 1 ≤ L)
+    (n : ℕ) (x : Fin d → ℤ) :
+    ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) n x‖ ≤
+      ((2 * Real.pi) ^ d)⁻¹ *
+        (∫ k in Set.pi Set.univ (fun _ => Set.Icc (-Real.pi) Real.pi),
+          ‖latticeFourierRadians (fun z => (boxStep d L z : ℂ)) k‖ ^ n) := by
+  have hs := summable_norm_boxStep_complex hd hL
+  rw [latticeFourierRadians_inversion (latticeFourier_convolutionPow hs n).1 x,
+    Fintype.card_fin, norm_smul, Real.norm_of_nonneg (by positivity)]
+  apply mul_le_mul_of_nonneg_left _ (by positivity)
+  refine (norm_integral_le_integral_norm _).trans_eq ?_
+  apply integral_congr_ae
+  filter_upwards with k
+  rw [latticeFourierRadians_convolutionPow hs n, norm_mul, norm_pow]
+  have hre : (∑ i, (k i : ℂ) * (x i : ℂ)) =
+      ((∑ i, k i * (x i : ℝ) : ℝ) : ℂ) := by push_cast; rfl
+  rw [hre, neg_mul, ← mul_neg, ← Complex.ofReal_neg, mul_comm Complex.I,
+    Complex.norm_exp_ofReal_mul_I, mul_one]
+
 end PercLib.Analysis
