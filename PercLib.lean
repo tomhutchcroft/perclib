@@ -709,6 +709,7 @@ public import PercLib.Probability.ProdBernoulli
 public import PercLib.Probability.ProdBernoulliIndependence
 public import PercLib.Probability.ProductExpectation
 public import PercLib.Probability.ProfileBK
+public import PercLib.Probability.RandomMeasure.MethodOfMoments
 public import PercLib.Probability.RatioContraction
 public import PercLib.Probability.RevealmentDerivative
 public import PercLib.Probability.RootVisitTails
