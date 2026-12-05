@@ -4,6 +4,7 @@ public import PercLib.Analysis.AbelianSums
 public import PercLib.Analysis.BlockPositivity
 public import PercLib.Analysis.CapFlux.Convergence
 public import PercLib.Analysis.CapFlux.Defs
+public import PercLib.Analysis.CommutingPositiveAndo
 public import PercLib.Analysis.CriticalDrivenODE
 public import PercLib.Analysis.CriticalLogODE
 public import PercLib.Analysis.DiscreteConvolution
