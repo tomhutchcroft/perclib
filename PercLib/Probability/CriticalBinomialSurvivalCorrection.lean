@@ -133,10 +133,10 @@ private theorem critical_binomial_recurrence_pos_tendsto {n : ℕ} (hn : 2 ≤ n
   exact ⟨fun m => (hb m).1, hz ▸ hlim⟩
 
 private theorem quadratic_limit_of_cubic {F T : ℝ → ℝ} {a b : ℝ}
-    (hT : Continuous T) (hF : ∀ x, F x = x * (1 - a*x + b*x^2 + x^3*T x)) :
-    Tendsto (fun x => (F x - x + a*x^2) / x^2) (𝓝[>] 0) (𝓝 0) := by
-  have hc : Continuous fun x => b*x + x^2*T x := by fun_prop
-  have ht : Tendsto (fun x => b*x + x^2*T x) (𝓝[>] 0) (𝓝 0) := by
+    (hT : Continuous T) (hF : ∀ x, F x = x * (1 - a * x + b * x ^ 2 + x ^ 3 * T x)) :
+    Tendsto (fun x => (F x - x + a * x ^ 2) / x ^ 2) (𝓝[>] 0) (𝓝 0) := by
+  have hc : Continuous fun x => b * x + x ^ 2 * T x := by fun_prop
+  have ht : Tendsto (fun x => b * x + x ^ 2 * T x) (𝓝[>] 0) (𝓝 0) := by
     have h := (hc.continuousAt (x := (0 : ℝ))).tendsto.mono_left
       (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
     simpa using h
@@ -147,29 +147,29 @@ private theorem quadratic_limit_of_cubic {F T : ℝ → ℝ} {a b : ℝ}
   ring
 
 private theorem reciprocal_increment_isBigO {F T : ℝ → ℝ} {a b : ℝ}
-    (hT : Continuous T) (hF : ∀ x, F x = x * (1 - a*x + b*x^2 + x^3*T x)) :
-    (fun x => (F x)⁻¹ - x⁻¹ - a - (a^2-b)*x) =O[𝓝[>] 0] (fun x => x^2) := by
-  let D (x : ℝ) := 1 - a*x + b*x^2 + x^3*T x
-  let c := a^2 - b
-  let R (x : ℝ) := -T x * (1 + a*x + c*x^2) + a*c - a*b - c*b*x
+    (hT : Continuous T) (hF : ∀ x, F x = x * (1 - a * x + b * x ^ 2 + x ^ 3 * T x)) :
+    (fun x => (F x)⁻¹ - x⁻¹ - a - (a ^ 2 - b) * x) =O[𝓝[>] 0] (fun x => x ^ 2) := by
+  let D (x : ℝ) := 1 - a * x + b * x ^ 2 + x ^ 3 * T x
+  let c := a ^ 2 - b
+  let R (x : ℝ) := -T x * (1 + a * x + c * x ^ 2) + a * c - a * b - c * b * x
   have hD : Continuous D := by dsimp only [D]; fun_prop
   have hD₀ : D 0 = 1 := by simp [D]
   have hR : Continuous R := by dsimp only [R]; fun_prop
   have hl : Tendsto (fun x => R x / D x) (𝓝[>] 0) (𝓝 (R 0 / D 0)) :=
     ((hR.continuousAt.tendsto).div hD.continuousAt.tendsto (by rw [hD₀]; norm_num)).mono_left
       nhdsWithin_le_nhds
-  have hb := hl.isBigO_one ℝ |>.mul (isBigO_refl (fun x : ℝ => x^2) (𝓝[>] 0))
+  have hb := hl.isBigO_one ℝ |>.mul (isBigO_refl (fun x : ℝ => x ^ 2) (𝓝[>] 0))
   have hd : ∀ᶠ x in 𝓝[>] 0, D x ≠ 0 :=
     (hD.continuousAt.continuousWithinAt (s := Set.Ioi (0 : ℝ))).eventually
       (eventually_ne_nhds (by rw [hD₀]; norm_num))
   refine (hb.congr' ?_ ?_)
   · filter_upwards [self_mem_nhdsWithin, hd] with x (hx : 0 < x) hdx
-    change R x / D x * x^2 = (F x)⁻¹ - x⁻¹ - a - c*x
+    change R x / D x * x ^ 2 = (F x)⁻¹ - x⁻¹ - a - c * x
     rw [show F x = x * D x from hF x]
     field_simp [hx.ne', hdx]
     dsimp only [D, R, c]
     ring
-  · exact Eventually.of_forall fun x => one_mul (x^2)
+  · exact Eventually.of_forall fun x => one_mul (x ^ 2)
 
 private theorem sum_range_isBigO_of_pos {f g : ℕ → ℝ}
     (h : f =O[atTop] g) (hg : ∀ n, 0 < g n) :
@@ -205,17 +205,17 @@ private theorem harmonic_real_eq_sum_inv_succ (n : ℕ) :
 
 private theorem reciprocal_survival_log_correction {u : ℕ → ℝ} {a b : ℝ}
     (ha : 0 < a) (hu : ∀ m, 0 < u m) (hzero : Tendsto u atTop (𝓝 0))
-    (hlead : Tendsto (fun m : ℕ => (m : ℝ)*u m) atTop (𝓝 (1/a)))
-    (hstep : (fun m => (u (m+1))⁻¹ - (u m)⁻¹ - a - (a^2-b)*u m)
-      =O[atTop] (fun m => (u m)^2)) :
-    (fun m : ℕ => (u m)⁻¹ - a*(m : ℝ) - ((a^2-b)/a)*Real.log (m : ℝ))
+    (hlead : Tendsto (fun m : ℕ => (m : ℝ) * u m) atTop (𝓝 (1 / a)))
+    (hstep : (fun m => (u (m + 1))⁻¹ - (u m)⁻¹ - a - (a ^ 2 - b) * u m)
+      =O[atTop] (fun m => (u m) ^ 2)) :
+    (fun m : ℕ => (u m)⁻¹ - a * (m : ℝ) - ((a ^ 2 - b) / a) * Real.log (m : ℝ))
       =O[atTop] (fun _ => (1 : ℝ)) := by
   let M (m : ℕ) : ℝ := (m : ℝ) + 1
   let q (m : ℕ) : ℝ := (M m)⁻¹
   let L (m : ℕ) : ℝ := Real.log (M m)
-  let c := a^2-b
+  let c := a ^ 2 - b
   let z (m : ℕ) := (u m)⁻¹
-  let d (m : ℕ) := z (m+1) - z m - a
+  let d (m : ℕ) := z (m + 1) - z m - a
   have hM (m : ℕ) : 0 < M m := by dsimp only [M]; positivity
   have hq (m : ℕ) : 0 < q m := inv_pos.mpr (hM m)
   have hMtop : Tendsto M atTop atTop :=
@@ -225,7 +225,7 @@ private theorem reciprocal_survival_log_correction {u : ℕ → ℝ} {a b : ℝ}
     refine isBigO_iff.mpr ⟨1, ?_⟩
     filter_upwards [hLtop.eventually_ge_atTop 1] with m hm
     simpa [Real.norm_of_nonneg (zero_le_one.trans hm)] using hm
-  have hMq : Tendsto (fun m => M m * u m) atTop (𝓝 (1/a)) := by
+  have hMq : Tendsto (fun m => M m * u m) atTop (𝓝 (1 / a)) := by
     have h := hlead.add hzero
     rw [add_zero] at h
     exact h.congr fun m => by dsimp only [M]; ring
@@ -247,7 +247,7 @@ private theorem reciprocal_survival_log_correction {u : ℕ → ℝ} {a b : ℝ}
     exact hh.congr (fun m => by dsimp only [z, d, c]; ring) (fun _ => rfl)
   have hsum := sum_range_isBigO_of_pos hd hq
   have htel (f : ℕ → ℝ) (m : ℕ) :
-      (∑ j ∈ range m, (d j - f j)) = z m - a*m - z 0 - ∑ j ∈ range m, f j := by
+      (∑ j ∈ range m, (d j - f j)) = z m - a * m - z 0 - ∑ j ∈ range m, f j := by
     rw [sum_sub_distrib]
     have hw : ∑ j ∈ range m, (z (j + 1) - z j) = z m - z 0 := sum_range_sub z m
     have hh : ∑ j ∈ range m, d j = (∑ j ∈ range m, (z (j + 1) - z j)) - m * a := by
@@ -260,7 +260,7 @@ private theorem reciprocal_survival_log_correction {u : ℕ → ℝ} {a b : ℝ}
     have h := (Real.tendsto_harmonic_sub_log_add_one.isBigO_one ℝ |>.trans h1L).add
       (isBigO_refl L atTop)
     exact h.congr (fun m => by dsimp only [L, M]; ring) (fun _ => rfl)
-  have hzO : (fun m : ℕ => z m - a*M m) =O[atTop] L := by
+  have hzO : (fun m : ℕ => z m - a * M m) =O[atTop] L := by
     have h := hsum.trans (hharm.congr_left (fun m => (hH m).symm))
     have hh := h.add (h1L.const_mul_left (z 0 - a))
     exact hh.congr (fun m => by
@@ -269,40 +269,40 @@ private theorem reciprocal_survival_log_correction {u : ℕ → ℝ} {a b : ℝ}
       rw [hw]
       dsimp only [M]
       ring) (fun _ => rfl)
-  have huDiff : (fun m => u m - (1/a)*q m) =O[atTop] (fun m => L m * q m^2) := by
-    have h := ((hzO.neg_left.mul huO).mul (isBigO_refl q atTop)).const_mul_left (1/a)
+  have huDiff : (fun m => u m - (1 / a) * q m) =O[atTop] (fun m => L m * q m ^ 2) := by
+    have h := ((hzO.neg_left.mul huO).mul (isBigO_refl q atTop)).const_mul_left (1 / a)
     refine h.congr (fun m => ?_) (fun m => by ring)
     dsimp only [q, z]
     field_simp [(hM m).ne', ha.ne', (hu m).ne']
     ring
-  have hqO : (fun m => q m^2) =O[atTop] (fun m => L m * q m^2) := by
-    have h := h1L.mul (isBigO_refl (fun m => q m^2) atTop)
+  have hqO : (fun m => q m ^ 2) =O[atTop] (fun m => L m * q m ^ 2) := by
+    have h := h1L.mul (isBigO_refl (fun m => q m ^ 2) atTop)
     exact h.congr (fun _ => one_mul _) (fun _ => rfl)
-  let e (m : ℕ) := d m - (c/a)*q m
-  have heO : e =O[atTop] (fun m => L m * q m^2) := by
+  let e (m : ℕ) := d m - (c / a) * q m
+  have heO : e =O[atTop] (fun m => L m * q m ^ 2) := by
     have h := (hstep.trans ((huO.pow 2).trans hqO)).add (huDiff.const_mul_left c)
     exact h.congr (fun m => by dsimp only [e, d, z, c]; ring) (fun _ => rfl)
-  have hL : L =O[atTop] (fun m => M m ^ (1/2 : ℝ)) :=
-    ((isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1/2)).comp_tendsto hMtop).isBigO
-  have hpow : (fun m => L m * q m^2) =O[atTop] (fun m => M m ^ (-(3/2) : ℝ)) := by
-    refine (hL.mul (isBigO_refl (fun m => q m^2) atTop)).congr_right fun m => ?_
+  have hL : L =O[atTop] (fun m => M m ^ (1 / 2 : ℝ)) :=
+    ((isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)).comp_tendsto hMtop).isBigO
+  have hpow : (fun m => L m * q m ^ 2) =O[atTop] (fun m => M m ^ (-(3 / 2) : ℝ)) := by
+    refine (hL.mul (isBigO_refl (fun m => q m ^ 2) atTop)).congr_right fun m => ?_
     dsimp only [q]
     rw [inv_pow, ← Real.rpow_natCast, ← Real.rpow_neg (hM m).le,
       ← Real.rpow_add (hM m)]
     norm_num
-  have hP : Summable (fun m => M m ^ (-(3/2) : ℝ)) := by
-    have h := Real.summable_nat_rpow.mpr (show (-(3/2) : ℝ) < -1 by norm_num)
+  have hP : Summable (fun m => M m ^ (-(3 / 2) : ℝ)) := by
+    have h := Real.summable_nat_rpow.mpr (show (-(3 / 2) : ℝ) < -1 by norm_num)
     exact ((summable_nat_add_iff 1).mpr h).congr (fun m => by simp [M, Nat.cast_succ])
   have hsumE := summable_of_isBigO_nat hP (heO.trans hpow)
   have hb := hsumE.hasSum.tendsto_sum_nat.isBigO_one ℝ |>.add
-    (Real.tendsto_harmonic_sub_log.isBigO_one ℝ |>.const_mul_left (c/a))
+    (Real.tendsto_harmonic_sub_log.isBigO_one ℝ |>.const_mul_left (c / a))
   have hb' := hb.add (isBigO_refl (fun _ : ℕ => (1 : ℝ)) atTop |>.const_mul_left (z 0))
   refine hb'.congr (fun m => ?_) (fun _ => rfl)
   rw [mul_one]
-  change (∑ j ∈ range m, (d j - (c/a)*q j)) +
-      (c/a)*((harmonic m : ℝ) - Real.log (m : ℝ)) + z 0 =
-    z m - a*m - ((a^2-b)/a)*Real.log (m : ℝ)
-  rw [htel, ← mul_sum, hH, show a^2-b = c from rfl]
+  change (∑ j ∈ range m, (d j - (c / a) * q j)) +
+      (c / a) * ((harmonic m : ℝ) - Real.log (m : ℝ)) + z 0 =
+    z m - a * m - ((a ^ 2 - b) / a) * Real.log (m : ℝ)
+  rw [htel, ← mul_sum, hH, show a ^ 2 - b = c from rfl]
   ring
 
 private theorem survival_of_leading_isBigO_inv {u : ℕ → ℝ} {c : ℝ}
@@ -316,16 +316,16 @@ private theorem survival_of_leading_isBigO_inv {u : ℕ → ℝ} {c : ℝ}
 
 private theorem reciprocal_log_to_relative {u : ℕ → ℝ} {a c : ℝ}
     (ha : 0 < a) (hu : ∀ m, 0 < u m)
-    (hlead : Tendsto (fun m : ℕ => (m : ℝ)*u m) atTop (𝓝 (1/a)))
-    (hZ : (fun m : ℕ => (u m)⁻¹ - a*(m : ℝ) - c*Real.log (m : ℝ))
+    (hlead : Tendsto (fun m : ℕ => (m : ℝ) * u m) atTop (𝓝 (1 / a)))
+    (hZ : (fun m : ℕ => (u m)⁻¹ - a * (m : ℝ) - c * Real.log (m : ℝ))
       =O[atTop] (fun _ => (1 : ℝ))) :
-    (fun m : ℕ => a*(m : ℝ)*u m - 1 + (c/a)*Real.log (m : ℝ)/(m : ℝ))
+    (fun m : ℕ => a * (m : ℝ) * u m - 1 + (c / a) * Real.log (m : ℝ) / (m : ℝ))
       =O[atTop] (fun m : ℕ => (m : ℝ)⁻¹) := by
-  let w (m : ℕ) := (u m)⁻¹ - a*(m : ℝ)
+  let w (m : ℕ) := (u m)⁻¹ - a * (m : ℝ)
   let L (m : ℕ) := Real.log (m : ℝ)
   let I (m : ℕ) := (m : ℝ)⁻¹
-  let r (m : ℕ) := w m - c*L m
-  let G (m : ℕ) := a*(m : ℝ)*u m - 1 + (c/a)* L m / (m : ℝ)
+  let r (m : ℕ) := w m - c * L m
+  let G (m : ℕ) := a * (m : ℝ) * u m - 1 + (c / a) * L m / (m : ℝ)
   have h1L : (fun _ : ℕ => (1 : ℝ)) =O[atTop] L := by
     refine isBigO_iff.mpr ⟨1, ?_⟩
     filter_upwards [(Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 1]
@@ -336,8 +336,8 @@ private theorem reciprocal_log_to_relative {u : ℕ → ℝ} {a c : ℝ}
   have hWO : w =O[atTop] L := by
     have hw := (hZ.trans h1L).add ((isBigO_refl L atTop).const_mul_left c)
     exact hw.congr (fun m => by dsimp only [L, w]; ring) (fun _ => rfl)
-  have hL : L =O[atTop] (fun m : ℕ => (m : ℝ) ^ (1/2 : ℝ)) :=
-    ((isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1/2)).comp_tendsto
+  have hL : L =O[atTop] (fun m : ℕ => (m : ℝ) ^ (1 / 2 : ℝ)) :=
+    ((isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)).comp_tendsto
       tendsto_natCast_atTop_atTop).isBigO
   have hWO₂ : (fun m => w m ^ 2) =O[atTop] (fun m : ℕ => (m : ℝ)) := by
     refine ((hWO.trans hL).pow 2).congr_right fun m => ?_
@@ -350,7 +350,7 @@ private theorem reciprocal_log_to_relative {u : ℕ → ℝ} {a c : ℝ}
     exact mul_inv_cancel₀ (by exact_mod_cast hm.ne' : (m : ℝ) ≠ 0)
   have hR : r =O[atTop] (fun _ => (1 : ℝ)) := hZ
   have hG : (fun m : ℕ => (m : ℝ) * G m) =O[atTop] (fun _ => (1 : ℝ)) := by
-    have hb := (hh.const_mul_left (1/a)).sub (hR.const_mul_left (1/a))
+    have hb := (hh.const_mul_left (1 / a)).sub (hR.const_mul_left (1 / a))
     refine hb.congr' ?_ EventuallyEq.rfl
     filter_upwards [eventually_gt_atTop (0 : ℕ)] with m hm
     have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
@@ -366,11 +366,11 @@ private theorem reciprocal_log_to_relative {u : ℕ → ℝ} {a c : ℝ}
   field_simp
 
 private theorem not_isBigO_relative_of_log {u : ℕ → ℝ} {a d : ℝ} (hd : d ≠ 0)
-    (h : (fun m : ℕ => a*(m : ℝ)*u m - 1 + d*Real.log (m : ℝ)/(m : ℝ))
+    (h : (fun m : ℕ => a * (m : ℝ) * u m - 1 + d * Real.log (m : ℝ) / (m : ℝ))
       =O[atTop] (fun m : ℕ => (m : ℝ)⁻¹)) :
-    ¬ (fun m : ℕ => a*(m : ℝ)*u m - 1) =O[atTop] (fun m : ℕ => (m : ℝ)⁻¹) := by
+    ¬ (fun m : ℕ => a * (m : ℝ) * u m - 1) =O[atTop] (fun m : ℕ => (m : ℝ)⁻¹) := by
   intro h'
-  have he : (fun m : ℕ => d*Real.log (m : ℝ)/(m : ℝ)) =O[atTop] (fun m : ℕ => (m : ℝ)⁻¹) :=
+  have he : (fun m : ℕ => d * Real.log (m : ℝ) / (m : ℝ)) =O[atTop] (fun m : ℕ => (m : ℝ)⁻¹) :=
     (h.sub h').congr (fun m => by ring) fun _ => rfl
   have hlog : (fun m : ℕ => Real.log (m : ℝ)) =O[atTop] (fun _ => (1 : ℝ)) := by
     have ht := (he.mul (isBigO_refl (fun m : ℕ => (m : ℝ)) atTop)).const_mul_left d⁻¹
@@ -389,19 +389,19 @@ private theorem not_isBigO_relative_of_log {u : ℕ → ℝ} {a d : ℝ} (hd : d
 
 private theorem tendsto_root_survival_mul {n : ℕ} (hn : 0 < n) {u v : ℕ → ℝ} {a : ℝ}
     (hu : Tendsto u atTop (𝓝 0))
-    (hlead : Tendsto (fun m : ℕ => (m : ℝ) * u m) atTop (𝓝 (1/a)))
-    (hv : ∀ m, v (m + 1) = 1 - (1 - u m / n) ^ (n+1)) :
-    Tendsto (fun m : ℕ => (m : ℝ) * v m) atTop (𝓝 (((n : ℝ)+1) / (n*a))) := by
-  obtain ⟨T, hT, h⟩ := exists_binomial_survival_cubic (n+1) (by omega)
+    (hlead : Tendsto (fun m : ℕ => (m : ℝ) * u m) atTop (𝓝 (1 / a)))
+    (hv : ∀ m, v (m + 1) = 1 - (1 - u m / n) ^ (n + 1)) :
+    Tendsto (fun m : ℕ => (m : ℝ) * v m) atTop (𝓝 (((n : ℝ) + 1) / (n * a))) := by
+  obtain ⟨T, hT, h⟩ := exists_binomial_survival_cubic (n + 1) (by omega)
   let D (x : ℝ) :=
-    let r : ℝ := (n : ℝ)+1
-    let t := x*r/n
-    r/n * (1 - ((r-1)/(2*r))*t + ((r-1)*(r-2)/(6*r^2))*t^2 + t^3*T t)
+    let r : ℝ := (n : ℝ) + 1
+    let t := x * r / n
+    r / n * (1 - ((r - 1) / (2 * r)) * t + ((r - 1) * (r - 2) / (6 * r ^ 2)) * t ^ 2 + t ^ 3 * T t)
   have hD : Continuous D := by dsimp only [D]; fun_prop
-  have hD₀ : D 0 = ((n : ℝ)+1)/n := by simp [D]
-  have he (x : ℝ) : 1 - (1 - x / n) ^ (n+1) = x * D x := by
-    have hr : ((n : ℝ)+1) ≠ 0 := by positivity
-    have hx : x / (n : ℝ) = (x*((n : ℝ)+1)/n)/((n : ℝ)+1) := by
+  have hD₀ : D 0 = ((n : ℝ) + 1) / n := by simp [D]
+  have he (x : ℝ) : 1 - (1 - x / n) ^ (n + 1) = x * D x := by
+    have hr : ((n : ℝ) + 1) ≠ 0 := by positivity
+    have hx : x / (n : ℝ) = (x * ((n : ℝ) + 1) / n) / ((n : ℝ) + 1) := by
       have hn' : (n : ℝ) ≠ 0 := by positivity
       field_simp [hr, hn']
     rw [hx, ← Nat.cast_succ (R := ℝ), h]
@@ -412,10 +412,10 @@ private theorem tendsto_root_survival_mul {n : ℕ} (hn : 0 < n) {u v : ℕ → 
   rw [hD₀] at hDlim
   have hm := hlead.add hu
   rw [add_zero] at hm
-  have hm' : Tendsto (fun m : ℕ => ((m : ℝ)+1) * u m) atTop (𝓝 (1/a)) :=
+  have hm' : Tendsto (fun m : ℕ => ((m : ℝ) + 1) * u m) atTop (𝓝 (1 / a)) :=
     hm.congr fun m => by ring
   have hmul := hm'.mul hDlim
-  rw [show 1/a * (((n : ℝ)+1)/n) = ((n : ℝ)+1)/(n*a) by ring] at hmul
+  rw [show 1 / a * (((n : ℝ) + 1) / n) = ((n : ℝ) + 1) / (n * a) by ring] at hmul
   apply (tendsto_add_atTop_iff_nat 1).mp
   refine hmul.congr fun m => ?_
   dsimp only [Function.comp_apply]
@@ -428,31 +428,31 @@ one larger than the forward vertex. -/
 theorem critical_binomial_survival_log_correction {n : ℕ} (hn : 2 ≤ n)
     (u v : ℕ → ℝ) (hu₀ : u 0 = 1)
     (hu : ∀ m, u (m + 1) = 1 - (1 - u m / n) ^ n) (_hv₀ : v 0 = 1)
-    (hv : ∀ m, v (m + 1) = 1 - (1 - u m / n) ^ (n+1)) :
-    let a : ℝ := ((n : ℝ)-1)/(2*n)
-    let d : ℝ := ((n : ℝ)+1)/(3*((n : ℝ)-1))
-    ((fun m : ℕ => a*(m : ℝ)*u m - 1 + d*Real.log (m : ℝ)/(m : ℝ))
+    (hv : ∀ m, v (m + 1) = 1 - (1 - u m / n) ^ (n + 1)) :
+    let a : ℝ := ((n : ℝ) - 1) / (2 * n)
+    let d : ℝ := ((n : ℝ) + 1) / (3 * ((n : ℝ) - 1))
+    ((fun m : ℕ => a * (m : ℝ) * u m - 1 + d * Real.log (m : ℝ) / (m : ℝ))
       =O[atTop] (fun m : ℕ => (m : ℝ)⁻¹)) ∧
-    (¬ (fun m : ℕ => a*(m : ℝ)*u m - 1) =O[atTop] (fun m : ℕ => (m : ℝ)⁻¹)) ∧
-    v ~[atTop] (fun m : ℕ => 2*((n : ℝ)+1)/(((n : ℝ)-1)*(m : ℝ))) := by
+    (¬ (fun m : ℕ => a * (m : ℝ) * u m - 1) =O[atTop] (fun m : ℕ => (m : ℝ)⁻¹)) ∧
+    v ~[atTop] (fun m : ℕ => 2 * ((n : ℝ) + 1) / (((n : ℝ) - 1) * (m : ℝ))) := by
   intro a d
   have hn' : 0 < n := by omega
   have hnr : (2 : ℝ) ≤ n := by exact_mod_cast hn
   have hn₀ : (n : ℝ) ≠ 0 := by positivity
-  have hn₁ : (n : ℝ)-1 ≠ 0 := by linarith
+  have hn₁ : (n : ℝ) - 1 ≠ 0 := by linarith
   have ha : 0 < a := by dsimp only [a]; exact div_pos (by linarith) (by positivity)
-  let b := ((n : ℝ)-1)*((n : ℝ)-2)/(6*(n : ℝ)^2)
+  let b := ((n : ℝ) - 1) * ((n : ℝ) - 2) / (6 * (n : ℝ) ^ 2)
   obtain ⟨T, hT, hpoly⟩ := exists_binomial_survival_cubic n hn'
   obtain ⟨hpos, hzero⟩ := critical_binomial_recurrence_pos_tendsto hn hu₀ hu
   have hlead := PercLib.Analysis.tendsto_mul_of_quadratic_recursion ha
     (quadratic_limit_of_cubic hT hpoly) hpos hu hzero
   have hstep := (reciprocal_increment_isBigO hT hpoly).comp_tendsto
     (PercLib.Analysis.tendsto_nhdsWithin_Ioi_of_pos hpos hzero)
-  have hstep' : (fun m => (u (m+1))⁻¹ - (u m)⁻¹ - a - (a^2-b)*u m)
-      =O[atTop] (fun m => (u m)^2) :=
+  have hstep' : (fun m => (u (m + 1))⁻¹ - (u m)⁻¹ - a - (a ^ 2 - b) * u m)
+      =O[atTop] (fun m => (u m) ^ 2) :=
     hstep.congr (fun m => by rw [hu]; rfl) (fun _ => rfl)
   have hz := reciprocal_survival_log_correction ha hpos hzero hlead hstep'
-  have hc : ((a^2-b)/a)/a = d := by
+  have hc : ((a ^ 2 - b) / a) / a = d := by
     dsimp only [a, b, d]
     field_simp
     ring
@@ -462,20 +462,20 @@ theorem critical_binomial_survival_log_correction {n : ℕ} (hn : 2 ≤ n)
   · dsimp only [d]
     exact div_ne_zero (by positivity) (by linarith)
   · have hroot := tendsto_root_survival_mul hn' hzero hlead hv
-    have hconstant : ((n : ℝ)+1)/(n*a) = 2*((n : ℝ)+1)/((n : ℝ)-1) := by
+    have hconstant : ((n : ℝ) + 1) / (n * a) = 2 * ((n : ℝ) + 1) / ((n : ℝ) - 1) := by
       dsimp only [a]
       field_simp
     rw [hconstant] at hroot
     apply isEquivalent_of_tendsto_one
-    have h := hroot.mul_const (((n : ℝ)-1)/(2*((n : ℝ)+1)))
-    have he : 2*((n : ℝ)+1)/((n : ℝ)-1) * (((n : ℝ)-1)/(2*((n : ℝ)+1))) = 1 := by
+    have h := hroot.mul_const (((n : ℝ) - 1) / (2 * ((n : ℝ) + 1)))
+    have he : 2 * ((n : ℝ) + 1) / ((n : ℝ) - 1) * (((n : ℝ) - 1) / (2 * ((n : ℝ) + 1))) = 1 := by
       field_simp
     rw [he] at h
     refine h.congr' ?_
     filter_upwards [eventually_gt_atTop (0 : ℕ)] with m hm
     have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
-    change (m : ℝ) * v m * (((n : ℝ)-1)/(2*((n : ℝ)+1))) =
-      v m / (2*((n : ℝ)+1)/(((n : ℝ)-1)*(m : ℝ)))
+    change (m : ℝ) * v m * (((n : ℝ) - 1) / (2 * ((n : ℝ) + 1))) =
+      v m / (2 * ((n : ℝ) + 1) / (((n : ℝ) - 1) * (m : ℝ)))
     field_simp
 
 /-- Logarithmic correction for the actual forward Galton–Watson survival probabilities
@@ -487,15 +487,15 @@ theorem critical_binomial_generationSize_log_correction {n : ℕ} (hn : 2 ≤ n)
       (galtonWatsonMeasure (binomial n p).toPMF {ω | 0 < generationSize m ω}).toReal
     let v : ℕ → ℝ
       | 0 => 1
-      | m+1 => 1 - (1 - u m / n) ^ (n+1)
-    let a : ℝ := ((n : ℝ)-1)/(2*n)
-    let d : ℝ := ((n : ℝ)+1)/(3*((n : ℝ)-1))
+      | m + 1 => 1 - (1 - u m / n) ^ (n + 1)
+    let a : ℝ := ((n : ℝ) - 1) / (2 * n)
+    let d : ℝ := ((n : ℝ) + 1) / (3 * ((n : ℝ) - 1))
     (∃ e : ℕ → ℝ, e =O[atTop] (fun m : ℕ => (m : ℝ)⁻¹) ∧
       ∀ᶠ m : ℕ in atTop,
         u m = (2 * (n : ℝ) / (((n : ℝ) - 1) * (m : ℝ))) *
           (1 - d * Real.log (m : ℝ) / (m : ℝ) + e m)) ∧
-    (¬ (fun m : ℕ => a*(m : ℝ)*u m - 1) =O[atTop] (fun m : ℕ => (m : ℝ)⁻¹)) ∧
-    v ~[atTop] (fun m : ℕ => 2*((n : ℝ)+1)/(((n : ℝ)-1)*(m : ℝ))) := by
+    (¬ (fun m : ℕ => a * (m : ℝ) * u m - 1) =O[atTop] (fun m : ℕ => (m : ℝ)⁻¹)) ∧
+    v ~[atTop] (fun m : ℕ => 2 * ((n : ℝ) + 1) / (((n : ℝ) - 1) * (m : ℝ))) := by
   intro p u v a d
   obtain ⟨h₀, h⟩ := binomial_measureReal_generationSize_pos_recurrence n p
   have hrec (m : ℕ) : u (m + 1) = 1 - (1 - u m / n) ^ n := by
