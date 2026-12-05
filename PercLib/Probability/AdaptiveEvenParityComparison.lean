@@ -25,7 +25,7 @@ open scoped ENNReal
 namespace PercLib.Probability
 
 /-- The normalized even-parity, independent triple, and fair bit laws exist. -/
-theorem exists_ηs :
+theorem exists_evenParityTriple_and_uniform_laws :
     ∃ (η π : PMF (Bool × Bool × Bool)) (fair : PMF Bool),
       (∀ w, η w = if w.2.2 = xor w.1 w.2.1 then ENNReal.ofReal (1 / 4) else 0) ∧
       (∀ w, π w = ENNReal.ofReal (1 / 8)) ∧ (∀ w, fair w = ENNReal.ofReal (1 / 2)) := by
