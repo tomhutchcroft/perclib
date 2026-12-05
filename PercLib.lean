@@ -471,6 +471,7 @@ public import PercLib.Percolation.Bond.Multipoint.Tags.SmallSets
 public import PercLib.Percolation.Bond.Multipoint.Tags.ThreePartMultigraph
 public import PercLib.Percolation.Bond.Multipoint.Tags.TrivalentCount
 public import PercLib.Percolation.Bond.Multipoint.ThreePartMultigraph
+public import PercLib.Percolation.Bond.Multipoint.TreeGraphInequality
 public import PercLib.Percolation.Bond.Multipoint.TrivalentCount
 public import PercLib.Percolation.Bond.Multipoint.Ultrametric
 public import PercLib.Percolation.Bond.OptimizedClusterTail
