@@ -25,6 +25,12 @@
 <p>No sign condition on $f$ or $A$, and no prior bound $|f|=O(h)$, is needed.</p>
 <p><em>Proof.</em> Define $H(r)=\exp\{\int_{r_0}^r(a+\varepsilon(t))\,dt/t\}$. For each fixed $\lambda&gt;0$, the integral of $\varepsilon(t)/t$ between $r$ and $\lambda r$ tends to zero, so $H$ is regularly varying with index $a$. Variation of constants gives</p>
 <div class="math-display">$$f(r)=H(r)\left[f(r_0)+\int_{r_0}^r\frac{(A+\delta(t))h(t)}{tH(t)}\,dt\right].$$</div>
+:::details The signed integrating-factor comparison
+<p>On a compact interval $[a,b]$, suppose $u$ is absolutely continuous and $p,q$ are integrable. Set $H(s)=\exp(\int_a^s p(t)\,dt)$. The indefinite integral is absolutely continuous, and its range on $[a,b]$ is bounded, so $H$ and $1/H$ are both absolutely continuous. The product and chain rules give $(u/H)'=(u'-pu)/H$ almost everywhere.</p>
+<p>If $u'\leq pu+q$ almost everywhere, integrate the bound $(u/H)'\leq q/H$ and multiply by the positive $H(s)$ to obtain</p>
+<div class="math-display">$$u(s)\leq e^{\int_a^s p(t)\,dt}u(a)+\int_a^s e^{\int_t^s p(r)\,dr}q(t)\,dt,\qquad a\leq s\leq b.$$</div>
+<p>The comparison allows signed $u,p,q$. With equality in the derivative identity, it gives the variation-of-constants formula above. At $s=a$ both integrals vanish and the comparison is equality.</p>
+:::
 <p>Put $q=h/H$. Its index is $b-a&gt;0$, and hence</p>
 <div class="math-display">$$\int_{r_0}^r\frac{q(t)}t\,dt\sim\frac{q(r)}{b-a}.$$</div>
 <p>One may see this directly by setting $t=ru$: on compact subintervals of $(0,1]$ the normalized integrand tends to $u^{b-a-1}$. A regular-variation bound by $Cu^{b-a-1-\eta}$, with $0&lt;\eta&lt;b-a$, controls the part where $ru$ is large; the remaining fixed initial interval contributes $o(q(r))$. Integration gives the displayed equivalent.</p>
