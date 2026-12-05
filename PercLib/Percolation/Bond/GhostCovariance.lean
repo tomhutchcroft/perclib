@@ -78,7 +78,8 @@ private theorem integral_bond_event_mul_ghost {V : Type*} [Finite V]
       A.indicator (fun _ => (1 : ℝ)) η.1 * B.indicator (fun _ => 1) η) (μ.prod ν) := by
     rw [hfun]
     exact (integrable_const (1 : ℝ)).indicator (hAp.inter hB)
-  change (∫ η, A.indicator (fun _ => (1 : ℝ)) η.1 * B.indicator (fun _ => 1) η ∂μ.prod ν) = _
+  change (∫ η, A.indicator (fun _ => (1 : ℝ)) η.1 *
+    B.indicator (fun _ => 1) η ∂μ.prod ν) = _
   rw [integral_prod _ hint]
   apply integral_congr_ae
   filter_upwards with ω
@@ -186,10 +187,11 @@ theorem covariance_cluster_size_ghost_ge {V : Type*} [Finite V]
       simpa [μ, B, m] using
         integral_bond_event_mul_ghost q p h hp o (A := Set.univ) MeasurableSet.univ
     exact hI.symm.trans (integral_indicator_one hB)
+  have haint : (∫ ω, a ω ∂μ) = μ.real A := integral_indicator_one hA
   have hlower : μ.real A * c ≤ ∫ ω, a ω * m ω ∂μ := by
     calc
       _ = ∫ ω, a ω * c ∂μ := by
-        rw [integral_mul_const, show (∫ ω, a ω ∂μ) = μ.real A from integral_indicator_one hA]
+        rw [integral_mul_const, haint]
       _ ≤ _ := by
         refine integral_mono ((ha.integrable (by simp)).mul_const c) (ha.integrable_mul hm) ?_
         intro ω
@@ -202,7 +204,7 @@ theorem covariance_cluster_size_ghost_ge {V : Type*} [Finite V]
         · simp [a, hw]
   change μ.real A * (c - (μ.prod (prodBernoulli fun _ : V => p)).real B) ≤ _
   rw [covariance_bond_event_ghost_eq q p hh hp o hA, covariance_eq_sub ha hm]
-  simp only [Pi.mul_apply, show (∫ ω, a ω ∂μ) = μ.real A from integral_indicator_one hA, hmean]
+  simp only [Pi.mul_apply, haint, hmean]
   rw [mul_sub]
   exact sub_le_sub_right hlower _
 
