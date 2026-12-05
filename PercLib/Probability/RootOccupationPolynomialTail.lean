@@ -8,6 +8,7 @@ module
 public import PercLib.Probability.RootVisitTails
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.MeasureTheory.Integral.Layercake
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 
 /-!
 # Polynomial tails for return probabilities and occupation
@@ -15,6 +16,7 @@ public import Mathlib.MeasureTheory.Integral.Layercake
 ## Main results
 
 * `measureReal_lt_finset_sum_le_of_polynomial_tail` bounds finite sums with arbitrary dependence.
+* `measureReal_lt_visitCount_le_exp` bounds the fixed-chain occupation tail.
 * `lintegral_polynomial_tail_majorant` computes the integrated polynomial envelope
   above a positive threshold.
 -/
@@ -194,5 +196,49 @@ theorem measureReal_lt_finset_sum_le_of_polynomial_tail {Ω ι : Type*} [Measura
   have hpow := Real.rpow_le_rpow (Real.rpow_nonneg hδ _) hroot (by linarith : 0 ≤ α)
   rw [← Real.rpow_mul hδ, one_div_mul_cancel (by linarith : α ≠ 0), Real.rpow_one] at hpow
   exact hpow
+
+/-- The fixed-chain occupation tail on the scale of its mean return count. -/
+theorem measureReal_lt_visitCount_le_exp {Ω S : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace S] [DiscreteMeasurableSpace S] [Countable S] [DecidableEq S]
+    (μ : Measure Ω) [IsProbabilityMeasure μ] (P : ProbabilityTheory.Kernel S S)
+    (Z : ℕ → Ω → S) (o : S) (hm : ∀ k, Measurable (Z k))
+    (hZ : ∀ (n : ℕ) (x : Fin (n + 1) → S), μ {ω | ∀ i : Fin (n + 1), Z i ω = x i} =
+      (if x 0 = o then 1 else 0) * ∏ i : Fin n, P (x i.castSucc) {x i.succ})
+    (n : ℕ) (t : ℝ) :
+    μ.real {ω | t < ((∑ k ∈ Finset.range (n + 1), if Z k ω = o then 1 else 0 : ℕ) : ℝ)}
+      ≤ 2 * Real.exp (-t / (2 * ∑ k ∈ Finset.range (n + 1), μ.real {ω | Z k ω = o})) := by
+  let U := ∑ k ∈ Finset.range (n + 1), μ.real {ω | Z k ω = o}
+  let L (ω : Ω) : ℝ := ((∑ k ∈ Finset.range (n + 1), if Z k ω = o then 1 else 0 : ℕ) : ℝ)
+  have hU : 0 < U := zero_lt_one.trans_le (one_le_sum_measureReal hZ n)
+  have hL : Measurable L :=
+    (measurable_of_countable (fun c : ℕ => (c : ℝ))).comp
+      (measurable_count (o := o) hm (fun i => i) (n + 1))
+  let H (ω : Ω) := Real.exp ((1 / 2 : ℝ) * (L ω / U))
+  let c := Real.exp ((1 / 2 : ℝ) * (t / U))
+  have hc : 0 < c := Real.exp_pos _
+  have hH : Measurable H := Real.measurable_exp.comp ((hL.div_const U).const_mul _)
+  have hsub : {ω | t < L ω} ⊆ {ω | ENNReal.ofReal c ≤ ENNReal.ofReal (H ω)} := by
+    intro ω hω
+    apply ENNReal.ofReal_le_ofReal
+    exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left
+      (div_le_div_of_nonneg_right hω.le hU.le) (by norm_num))
+  have hmoment : (∫⁻ ω, ENNReal.ofReal (H ω) ∂μ) ≤ ENNReal.ofReal 2 := by
+    convert lintegral_exp_visitCount_le hm hZ n (θ := (1 / 2 : ℝ)) (by norm_num) (by norm_num)
+      using 1
+    norm_num
+  have hbound := (mul_le_mul' (le_refl (ENNReal.ofReal c)) (measure_mono hsub)).trans
+    ((mul_meas_ge_le_lintegral hH.ennreal_ofReal (ENNReal.ofReal c)).trans hmoment)
+  rw [← ofReal_measureReal (μ := μ) (s := {ω | t < L ω}), ← ENNReal.ofReal_mul hc.le] at hbound
+  have hreal : c * μ.real {ω | t < L ω} ≤ 2 :=
+    (ENNReal.ofReal_le_ofReal_iff (by norm_num : (0 : ℝ) ≤ 2)).mp hbound
+  change μ.real {ω | t < L ω} ≤ 2 * Real.exp (-t / (2 * U))
+  calc
+    _ ≤ 2 / c := (le_div_iff₀ hc).mpr (by simpa only [mul_comm] using hreal)
+    _ = _ := by
+      rw [div_eq_mul_inv]
+      dsimp [c]
+      rw [← Real.exp_neg]
+      congr 2
+      ring
 
 end PercLib.Probability
