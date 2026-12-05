@@ -22,8 +22,8 @@ logarithm of the two-point function. The bound uses the coordinate sum of absolu
 
 noncomputable section
 
-open PercLib.Probability
-open scoped BigOperators ENNReal
+open Filter PercLib.Probability
+open scoped BigOperators ENNReal Topology
 
 namespace PercLib.Percolation.Bond
 
@@ -135,6 +135,98 @@ theorem abs_neg_log_tau_zero_sub_le
   rw [← neg_sub x y, neg_log_tau_zero_neg q hinv] at hyx
   have hb := neg_log_tau_zero_le_sum_natAbs q hinv hstep hA (x - y)
   exact abs_le.mpr ⟨by linarith, by linarith⟩
+
+omit hinv in
+/-- The asymptotic connection distance in an integer direction. -/
+def latticeConnectionRate (x : Fin d → ℤ) : ℝ :=
+  ⨅ n : ℕ+, D ((n : ℕ) • x) / (n : ℕ)
+
+/-- The connection distance along a lattice ray converges after division by the step count. -/
+theorem tendsto_latticeConnectionRate
+    (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1)) (x : Fin d → ℤ) :
+    Tendsto (fun n : ℕ => D (n • x) / n) atTop (𝓝 (latticeConnectionRate q x)) :=
+  tendsto_neg_log_tau_div q x hinv (fun n => tau_zero_pos_of_coordinate_pos q hinv hstep (n • x))
+
+omit hinv in
+/-- The limiting distance is bounded above by the one-step distance. -/
+theorem latticeConnectionRate_le (x : Fin d → ℤ) : latticeConnectionRate q x ≤ D x := by
+  have hb : BddBelow (Set.range fun n : ℕ+ => D ((n : ℕ) • x) / (n : ℕ)) :=
+    ⟨0, by
+      rintro _ ⟨n, rfl⟩
+      exact div_nonneg (neg_log_tau_nonneg q _ _) (Nat.cast_nonneg _)⟩
+  simpa [latticeConnectionRate] using ciInf_le hb (1 : ℕ+)
+
+/-- The lattice rate inherits the Lipschitz constant of the connection distance. -/
+theorem abs_latticeConnectionRate_sub_le
+    (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1))
+    {A : ℝ} (hA : ∀ i : Fin d, D (Pi.single i 1) ≤ A) (x y : Fin d → ℤ) :
+    |latticeConnectionRate q x - latticeConnectionRate q y| ≤
+      A * ∑ i, (((x - y) i).natAbs : ℝ) := by
+  have hlim := ((tendsto_latticeConnectionRate q hinv hstep x).sub
+    (tendsto_latticeConnectionRate q hinv hstep y)).abs
+  refine le_of_tendsto hlim (Filter.eventually_atTop.2 ⟨1, fun n hn => ?_⟩)
+  have hp : 0 < (n : ℝ) := Nat.cast_pos.mpr (by omega)
+  rw [← sub_div, abs_div, abs_of_pos hp, div_le_iff₀ hp]
+  have hb := abs_neg_log_tau_zero_sub_le q hinv hstep hA (n • x) (n • y)
+  rw [← smul_sub] at hb
+  simp only [Pi.smul_apply, nsmul_eq_mul, Int.natAbs_mul, Int.natAbs_natCast,
+    Nat.cast_mul, ← Finset.mul_sum] at hb
+  convert hb using 1
+  ring
+
+/-- The lattice rate is subadditive. -/
+theorem latticeConnectionRate_add_le
+    (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1)) (x y : Fin d → ℤ) :
+    latticeConnectionRate q (x + y) ≤ latticeConnectionRate q x + latticeConnectionRate q y := by
+  refine le_of_tendsto_of_tendsto (tendsto_latticeConnectionRate q hinv hstep (x + y))
+    ((tendsto_latticeConnectionRate q hinv hstep x).add
+      (tendsto_latticeConnectionRate q hinv hstep y)) (Eventually.of_forall fun n => ?_)
+  dsimp only
+  rw [← add_div, smul_add]
+  exact div_le_div_of_nonneg_right (neg_log_tau_zero_add_le q hinv hstep _ _) (Nat.cast_nonneg n)
+
+/-- The lattice rate is symmetric. -/
+theorem latticeConnectionRate_neg (x : Fin d → ℤ) :
+    latticeConnectionRate q (-x) = latticeConnectionRate q x := by
+  unfold latticeConnectionRate
+  simp only [smul_neg, neg_log_tau_zero_neg q hinv]
+
+/-- The lattice rate scales linearly on nonnegative integer multiples. -/
+theorem latticeConnectionRate_nsmul
+    (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1)) (x : Fin d → ℤ) (k : ℕ) :
+    latticeConnectionRate q (k • x) = k * latticeConnectionRate q x := by
+  by_cases hk : k = 0
+  · simp [hk, latticeConnectionRate, tau_self]
+  have htop : Tendsto (fun n : ℕ => n * k) atTop atTop := by
+    refine tendsto_atTop_mono (fun n => ?_) tendsto_id
+    exact Nat.le_mul_of_pos_right _ (Nat.pos_of_ne_zero hk)
+  have hc : Tendsto (fun _ : ℕ => (k : ℝ)) atTop (𝓝 (k : ℝ)) := tendsto_const_nhds
+  have hseq := hc.mul ((tendsto_latticeConnectionRate q hinv hstep x).comp htop)
+  refine tendsto_nhds_unique (tendsto_latticeConnectionRate q hinv hstep (k • x)) ?_
+  convert hseq using 1
+  ext n
+  dsimp
+  rw [smul_smul, Nat.cast_mul]
+  by_cases hn : n = 0
+  · simp [hn]
+  · have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hk
+    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+    field_simp
+
+/-- The lattice rate is homogeneous with the absolute value of an integer scalar. -/
+theorem latticeConnectionRate_zsmul
+    (hstep : ∀ i : Fin d, 0 < tau q 0 (Pi.single i 1)) (x : Fin d → ℤ) (k : ℤ) :
+    latticeConnectionRate q (k • x) = k.natAbs * latticeConnectionRate q x := by
+  cases k with
+  | ofNat n => exact latticeConnectionRate_nsmul q hinv hstep x n
+  | negSucc n =>
+    rw [negSucc_zsmul, latticeConnectionRate_neg q hinv]
+    exact latticeConnectionRate_nsmul q hinv hstep x (n + 1)
+
+omit hinv in
+/-- The lattice rate is nonnegative, including in degenerate models. -/
+theorem latticeConnectionRate_nonneg (x : Fin d → ℤ) : 0 ≤ latticeConnectionRate q x := by
+  exact le_ciInf fun n => div_nonneg (neg_log_tau_nonneg q _ _) (Nat.cast_nonneg _)
 
 end PercLib.Percolation.Bond
 
