@@ -954,7 +954,7 @@ theorem norm_boxStep_convolutionPow_le_gaussian (d : ℕ) (hd : 1 ≤ d) :
 
 section GreenSummation
 
-open Set MeasureTheory Filter Classical
+open Set MeasureTheory Filter
 open scoped Topology
 
 private theorem shiftedPowerSum {p b : ℝ} (hp : 1 < p) (hb : 0 < b) :
@@ -973,7 +973,8 @@ private theorem shiftedPowerSum {p b : ℝ} (hp : 1 < p) (hb : 0 < b) :
       HasDerivAt (fun t : ℝ ↦ (t + b) ^ (1 - p) / (1 - p)) (f x) x := by
     intro x hx
     have hpos : 0 < x + b := by linarith [mem_Ici.mp hx]
-    convert (((hasDerivAt_id x).add_const b).rpow_const (p := 1 - p) (Or.inl hpos.ne')).div_const (1 - p) using 1
+    convert (((hasDerivAt_id x).add_const b).rpow_const (p := 1 - p)
+      (Or.inl hpos.ne')).div_const (1 - p) using 1
     · rfl
     · change (x + b) ^ (-p) = (1 * (1 - p)) * (x + b) ^ (1 - p - 1) / (1 - p)
       rw [one_mul, show 1 - p - 1 = -p by ring, mul_comm,
@@ -1139,6 +1140,7 @@ private theorem boxWalkDecay (d : ℕ) (hd : 3 ≤ d) :
       rw [show 2 - (d : ℝ) = 2 * q by dsimp [q]; ring]
       exact hpow
 
+open Classical in
 /-- The Green series with killing parameter `μ ∈ [0,1]` is summable in dimension at least three.
 The coefficients are nonnegative real numbers by positivity of the step weights, so their
 complex norms are their real values. The zero-step contribution is written separately. -/
@@ -1157,13 +1159,16 @@ theorem boxStep_weighted_green_le (d : ℕ) (hd : 3 ≤ d) :
   have h0 : p 0 = (if x = 0 then 1 else 0) := by
     by_cases hx : x = 0 <;> simp [p, latticeConvolutionPow, hx]
   have hcompare (n : ℕ) : μ ^ n * p n ≤ p n := by
-    simpa only [one_mul] using mul_le_mul_of_nonneg_right (show μ ^ n ≤ 1 from pow_le_one₀ hμ hμ₁) (show 0 ≤ p n from norm_nonneg _)
+    simpa only [one_mul] using
+      mul_le_mul_of_nonneg_right (show μ ^ n ≤ 1 from pow_le_one₀ hμ hμ₁)
+        (show 0 ≤ p n from norm_nonneg _)
   have hf := Summable.of_nonneg_of_le (fun n ↦ mul_nonneg (pow_nonneg hμ _) (norm_nonneg _))
     hcompare hp
   refine ⟨hf, (hf.tsum_le_tsum hcompare hp).trans ?_⟩
   rw [← hp.sum_add_tsum_nat_add 1, Finset.sum_range_one, h0]
   exact add_le_add_right htail _
 
+open Classical in
 /-- The unrestricted Green series is finite and has the spatial decay of the killed bound
 at parameter one. -/
 theorem boxStep_green_le (d : ℕ) (hd : 3 ≤ d) :
