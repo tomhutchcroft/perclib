@@ -1712,4 +1712,496 @@ theorem log_killing_scale_equivalent :
     simp only [Pi.div_apply, ht, add_div, div_self hne]
   exact ⟨he, hEquiv.symm.tendsto_atTop he, hEquiv⟩
 
+
+private theorem radian_log_model_profile_eq {d s : ℕ} (hd : 0 < d) {α β v u₀ : ℝ}
+    (hv : 0 < v) (hu₀ : 0 < u₀) (hdim : (d : ℝ) = α * s) (t : ℝ) :
+    let m := fun r : ℝ => v * r ^ α * (Real.log r⁻¹) ^ β
+    let γ := β * s
+    let f := fun z : ℝ => if 1 < γ then 1 - (1 + z)⁻¹ ^ s else (1 + z)⁻¹ ^ s
+    (∫ k : Fin d → ℝ in {k | ‖WithLp.toLp 2 k‖ < Real.exp (-u₀)},
+      let q := m ‖WithLp.toLp 2 k‖
+      if 1 < γ then q⁻¹ ^ s - (t + q)⁻¹ ^ s else (t + q)⁻¹ ^ s) =
+      (2 * Real.pi ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2) * v⁻¹ ^ s) *
+        ∫ u in Set.Ioi u₀, u ^ (-γ) * f (t * (v⁻¹ * Real.exp (α * u) * u ^ (-β))) := by
+  intro m γ f
+  rw [← radian_log_model_integral hd (v := v) hu₀ hdim t f]
+  have : Nonempty (Fin d) := Fin.pos_iff_nonempty.mp hd
+  apply integral_congr_ae
+  let K : Set (Fin d → ℝ) := {k | ‖WithLp.toLp 2 k‖ < Real.exp (-u₀)}
+  have hK : MeasurableSet K :=
+    (isOpen_lt ((PiLp.continuous_toLp 2 _).norm) continuous_const).measurableSet
+  filter_upwards [ae_restrict_mem hK, ae_restrict_of_ae (volume.ae_ne (0 : Fin d → ℝ))]
+    with k hk hk₀
+  let r := ‖WithLp.toLp 2 k‖
+  have hr : 0 < r := norm_pos_iff.mpr ((WithLp.toLp_eq_zero 2).not.mpr hk₀)
+  have hr₁ : r < 1 := hk.trans (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hu₀))
+  have hlog : 0 < Real.log r⁻¹ := Real.log_pos (one_lt_inv_iff₀.mpr ⟨hr, hr₁⟩)
+  have hm : 0 < m r := mul_pos (mul_pos hv (Real.rpow_pos_of_pos hr _))
+    (Real.rpow_pos_of_pos hlog _)
+  change (if 1 < γ then (m r)⁻¹ ^ s - (t + m r)⁻¹ ^ s else (t + m r)⁻¹ ^ s) =
+    (m r)⁻¹ ^ s * f (t / m r)
+  by_cases hγ : 1 < γ
+  · simpa only [f, hγ, ite_true] using resolvent_power_deficit_factor (τ := t) hm s
+  · have h := resolvent_power_deficit_factor (τ := t) hm s
+    rw [mul_sub, mul_one] at h
+    simp only [f, hγ, ite_false]
+    linarith only [h]
+
+private theorem log_killing_normalization {α γ : ℝ} (hα : 0 < α) :
+    let H := fun E : ℝ => if γ = 1 then Real.log E
+      else (α ^ (γ - 1) / |1 - γ|) * E ^ (1 - γ)
+    (∀ᶠ E in atTop, 0 < H E) ∧
+      Tendsto (fun E => (if 1 < γ then Real.exp (-E) else 1) / H E) atTop (𝓝 0) := by
+  intro H
+  have hpos : ∀ᶠ E in atTop, 0 < H E := by
+    filter_upwards [eventually_gt_atTop (1 : ℝ)] with E hE
+    by_cases hγ : γ = 1
+    · simpa only [H, hγ, ite_true] using Real.log_pos hE
+    · simp only [H, hγ, ite_false]
+      exact mul_pos (div_pos (Real.rpow_pos_of_pos hα _)
+        (abs_pos.mpr (sub_ne_zero.mpr (Ne.symm hγ)))) (Real.rpow_pos_of_pos (by linarith) _)
+  refine ⟨hpos, ?_⟩
+  rcases lt_trichotomy γ 1 with hγ | rfl | hγ
+  · have hC : 0 < (α ^ (γ - 1) / |1 - γ|) :=
+      div_pos (Real.rpow_pos_of_pos hα _) (abs_pos.mpr (sub_ne_zero.mpr hγ.ne'))
+    simp only [H, hγ.ne, ite_false, not_lt_of_ge hγ.le]
+    exact tendsto_const_nhds.div_atTop ((tendsto_rpow_atTop (sub_pos.mpr hγ)).const_mul_atTop hC)
+  · simp only [H, ite_true, lt_irrefl, ite_false]
+    exact tendsto_const_nhds.div_atTop Real.tendsto_log_atTop
+  · have hC : (α ^ (γ - 1) / |1 - γ|) ≠ 0 :=
+      (div_pos (Real.rpow_pos_of_pos hα _) (abs_pos.mpr (sub_ne_zero.mpr hγ.ne))).ne'
+    simp only [H, hγ, hγ.ne', ite_true, ite_false]
+    have h := (isLittleO_exp_neg_mul_rpow_atTop one_pos (1 - γ)).tendsto_div_nhds_zero
+    simp only [neg_one_mul] at h
+    have h' := h.div_const (α ^ (γ - 1) / |1 - γ|)
+    rw [zero_div] at h'
+    apply h'.congr
+    intro E
+    simp only [div_eq_mul_inv, mul_inv]
+    ring
+
+private theorem log_killing_model_normalized_limit {d s : ℕ} (hd : 0 < d) {α β v : ℝ}
+    (hα : 0 < α) (hv : 0 < v) (hdim : (d : ℝ) = α * s) (hs : 0 < s) :
+    let γ := β * s
+    let H := fun E : ℝ => if γ = 1 then Real.log E
+      else (α ^ (γ - 1) / |1 - γ|) * E ^ (1 - γ)
+    let m := fun r : ℝ => v * (r ^ α * (Real.log r⁻¹) ^ β)
+    ∃ U > 0, ∀ u₀ ≥ U,
+      Tendsto (fun E : ℝ => (∫ k : Fin d → ℝ in
+          {k | ‖WithLp.toLp 2 k‖ < Real.exp (-u₀)},
+        let q := m ‖WithLp.toLp 2 k‖
+        if 1 < γ then q⁻¹ ^ s - (Real.exp (-E) + q)⁻¹ ^ s
+        else (Real.exp (-E) + q)⁻¹ ^ s) / H E) atTop
+        (𝓝 (2 * Real.pi ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2) * v⁻¹ ^ s)) := by
+  intro γ H m
+  let f := fun z : ℝ => if 1 < γ then 1 - (1 + z)⁻¹ ^ s else (1 + z)⁻¹ ^ s
+  have hscl : ∃ U > (0 : ℝ), ∀ u₀ ≥ U,
+      (fun E : ℝ => ∫ u in Set.Ioi u₀, u ^ (-γ) *
+        f (Real.exp (-E) * (v⁻¹ * Real.exp (α * u) * u ^ (-β)))) ~[atTop] H := by
+    rcases lt_trichotomy γ 1 with hγ | hγ | hγ
+    · refine ⟨1, zero_lt_one, fun u₀ hu₀ => ?_⟩
+      simpa only [f, H, hγ.ne, not_lt_of_ge hγ.le, ite_false, abs_of_pos (sub_pos.mpr hγ)]
+        using log_killed_power_integral_equivalent hα hv (zero_lt_one.trans_le hu₀) hγ hs
+    · refine ⟨1, zero_lt_one, fun u₀ hu₀ => ?_⟩
+      simpa only [f, H, hγ, lt_irrefl, ite_false, ite_true, Real.rpow_neg_one] using
+        log_killed_inverse_integral_equivalent (β := β) hα hv hu₀ hs
+    · simpa only [f, H, hγ, hγ.ne', ite_true, ite_false,
+        abs_of_neg (sub_neg.mpr hγ), neg_sub] using
+        log_killed_deficit_integral_equivalent (β := β) hα hv hγ hs
+  obtain ⟨U, hU, hconv⟩ := hscl
+  refine ⟨U, hU, fun u₀ hu₀ => ?_⟩
+  have hh := (isEquivalent_iff_tendsto_one
+    ((log_killing_normalization (γ := γ) hα).1.mono fun _ h => h.ne')).mp (hconv u₀ hu₀)
+  let C := 2 * Real.pi ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2) * v⁻¹ ^ s
+  have ht := hh.const_mul C
+  rw [mul_one] at ht
+  apply ht.congr
+  intro E
+  simp only [m, ← mul_assoc]
+  rw [radian_log_model_profile_eq hd hv (hU.trans_le hu₀) hdim, mul_div_assoc]
+  simp only [Pi.div_apply, C, mul_assoc]
+  rfl
+
+
+private theorem tendsto_of_resolvent_model_bounds {F : ℝ → ℝ} {C v : ℝ} (hv : 0 < v) (s : ℕ)
+    (h : ∀ ε ∈ Set.Ioo (0 : ℝ) 1, ∃ L U : ℝ → ℝ,
+      (∀ᶠ E in atTop, L E ≤ F E ∧ F E ≤ U E) ∧
+      Tendsto L atTop (𝓝 (C * (((1 + ε) * v)⁻¹) ^ s)) ∧
+      Tendsto U atTop (𝓝 (C * (((1 - ε) * v)⁻¹) ^ s))) :
+    Tendsto F atTop (𝓝 (C * v⁻¹ ^ s)) := by
+  let f (ε : ℝ) := C * (((1 + ε) * v)⁻¹) ^ s
+  let g (ε : ℝ) := C * (((1 - ε) * v)⁻¹) ^ s
+  have ht : Tendsto (fun ε : ℝ => ε) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
+    tendsto_id.mono_left nhdsWithin_le_nhds
+  have h₁ : Tendsto (fun ε : ℝ => (1 + ε) * v) (𝓝[>] (0 : ℝ)) (𝓝 v) := by
+    simpa only [add_zero, one_mul] using
+      ((tendsto_const_nhds (x := (1 : ℝ))).add ht).mul_const v
+  have h₂ : Tendsto (fun ε : ℝ => (1 - ε) * v) (𝓝[>] (0 : ℝ)) (𝓝 v) := by
+    simpa only [sub_zero, one_mul] using
+      ((tendsto_const_nhds (x := (1 : ℝ))).sub ht).mul_const v
+  have hf : Tendsto f (𝓝[>] 0) (𝓝 (C * v⁻¹ ^ s)) :=
+    ((h₁.inv₀ hv.ne').pow s).const_mul C
+  have hg : Tendsto g (𝓝[>] 0) (𝓝 (C * v⁻¹ ^ s)) :=
+    ((h₂.inv₀ hv.ne').pow s).const_mul C
+  have hI : ∀ᶠ ε : ℝ in 𝓝[>] 0, ε ∈ Set.Ioo (0 : ℝ) 1 :=
+    (show ∀ᶠ ε : ℝ in 𝓝[>] 0, 0 < ε from self_mem_nhdsWithin).and
+      (ht.eventually_lt_const zero_lt_one)
+  apply tendsto_order.2
+  constructor
+  · intro a ha
+    obtain ⟨ε, he, hl⟩ := (hI.and (hf.eventually_const_lt ha)).exists
+    obtain ⟨L, U, hLU, hL, _⟩ := h ε he
+    filter_upwards [hLU, hL.eventually_const_lt hl] with E hh hE using hE.trans_le hh.1
+  · intro b hb
+    obtain ⟨ε, he, hu⟩ := (hI.and (hg.eventually_lt_const hb)).exists
+    obtain ⟨L, U, hLU, _, hU⟩ := h ε he
+    filter_upwards [hLU, hU.eventually_lt_const hu] with E hh hE using hh.2.trans_lt hE
+
+private theorem radian_log_boundary_normalized_limit {d s : ℕ} (hd : 0 < d)
+    {p : (Fin d → ℤ) → ℝ} (hp : Summable p) (hp₀ : 0 ≤ p) (hp₁ : ∑' x, p x = 1)
+    (heven : Function.Even p) (hgen : AddSubgroup.closure {x | 0 < p x} = ⊤)
+    {α β v : ℝ} (hα : 0 < α) (hv : 0 < v) (hdim : (d : ℝ) = α * s) (hs : 0 < s)
+    (h : (fun k => 1 - (latticeFourierRadians (fun x => (p x : ℂ)) k).re) ~[𝓝[≠] 0]
+      (fun k => v * ‖WithLp.toLp 2 k‖ ^ α * (Real.log ‖WithLp.toLp 2 k‖⁻¹) ^ β)) :
+    let γ := β * s
+    let H := fun E : ℝ => if γ = 1 then Real.log E
+      else (α ^ (γ - 1) / |1 - γ|) * E ^ (1 - γ)
+    let q := fun k => 1 - (latticeFourierRadians (fun x => (p x : ℂ)) k).re
+    Tendsto (fun E : ℝ =>
+      (∫ k in Set.pi Set.univ (fun _ => Set.Icc (-Real.pi) Real.pi),
+        if 1 < γ then (q k)⁻¹ ^ s - (Real.exp (-E) + q k)⁻¹ ^ s
+        else (Real.exp (-E) + q k)⁻¹ ^ s) / H E) atTop
+      (𝓝 (2 * Real.pi ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2) * v⁻¹ ^ s)) := by
+  intro γ H q
+  have : Nonempty (Fin d) := Fin.pos_iff_nonempty.mp hd
+  let B : Set (Fin d → ℝ) := Set.pi Set.univ (fun _ => Set.Icc (-Real.pi) Real.pi)
+  let r (k : Fin d → ℝ) := ‖WithLp.toLp 2 k‖
+  let m (k : Fin d → ℝ) := r k ^ α * (Real.log (r k)⁻¹) ^ β
+  let F (E a : ℝ) := if 1 < γ then a⁻¹ ^ s - (Real.exp (-E) + a)⁻¹ ^ s
+    else (Real.exp (-E) + a)⁻¹ ^ s
+  let C := 2 * Real.pi ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2)
+  let err (E : ℝ) := if 1 < γ then Real.exp (-E) else 1
+  have hH := log_killing_normalization (γ := γ) hα
+  have hnorm : Summable fun x => ‖(p x : ℂ)‖ := by simpa only [Complex.norm_real] using hp.norm
+  have hq : Continuous q := continuous_const.sub (Complex.continuous_re.comp
+    (continuous_latticeFourierRadians hnorm))
+  have hq₀ : 0 ≤ q := lattice_fourier_radian_defect_nonneg hp hp₀ hp₁
+  have hr : Continuous r := (PiLp.continuous_toLp 2 _).norm
+  have hm : Measurable m := by dsimp only [m]; fun_prop
+  have hBC : IsCompact B := isCompact_univ_pi fun _ => isCompact_Icc
+  have hBM := hBC.measurableSet
+  let μ : Measure (Fin d → ℝ) := volume.restrict B
+  have hμ : IsFiniteMeasure μ := ⟨by
+    change volume.restrict B Set.univ < ⊤
+    rw [Measure.restrict_apply_univ]
+    exact hBC.measure_lt_top⟩
+  change Tendsto (fun E => (∫ k in B, F E (q k)) / H E) atTop (𝓝 (C * v⁻¹ ^ s))
+  apply tendsto_of_resolvent_model_bounds hv
+  intro ε hε
+  let vLower := (1 - ε) * v
+  let vUpper := (1 + ε) * v
+  have hvLower : 0 < vLower := mul_pos (sub_pos.mpr hε.2) hv
+  have hvUpper : 0 < vUpper := mul_pos (by linarith [hε.1]) hv
+  obtain ⟨U₀, hU₀, hnear⟩ := radian_symbol_near_log_power hv hε.1 h
+  obtain ⟨U₁, _, hlow⟩ := log_killing_model_normalized_limit (β := β) hd hα hvUpper hdim hs
+  obtain ⟨U₂, _, hupp⟩ := log_killing_model_normalized_limit (β := β) hd hα hvLower hdim hs
+  let u₀ := max U₀ (max U₁ U₂)
+  have hu₀ : 0 < u₀ := hU₀.trans_le (le_max_left _ _)
+  let K : Set (Fin d → ℝ) := {k | r k < Real.exp (-u₀)}
+  have hK : IsOpen K := isOpen_lt hr continuous_const
+  have hK₀ : 0 ∈ K := by simpa [K, r] using Real.exp_pos (-u₀)
+  have hKB : K ⊆ B := by
+    intro k hk i _
+    have hnorm : |k i| ≤ r k := PiLp.norm_apply_le (WithLp.toLp 2 k) i
+    have hR : r k < 1 := hk.trans (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hu₀))
+    exact abs_le.mp (hnorm.trans (hR.le.trans (show 1 ≤ Real.pi by linarith [Real.two_le_pi])))
+  let l := fun k => vLower * m k
+  let u := fun k => vUpper * m k
+  have hloc : ∀ᵐ k ∂volume.restrict K, 0 < l k ∧ l k ≤ q k ∧ q k ≤ u k := by
+    filter_upwards [ae_restrict_mem hK.measurableSet, ae_restrict_of_ae (volume.ae_ne 0)]
+      with k hk hk₀
+    have he := hnear u₀ (le_max_left _ _) k hk₀ hk
+    exact ⟨mul_pos hvLower he.1, he.2.1, he.2.2⟩
+  have hcompC : IsCompact (B \ K) := hBC.diff hK
+  have hcomp₀ : 0 ∉ B \ K := fun h => h.2 hK₀
+  obtain ⟨b, hb, hbq⟩ := lattice_fourier_radian_defect_uniform_lower hp hp₀ hp₁ heven hgen
+    hcompC hcomp₀ (fun k hk i => hk.1 i (Set.mem_univ i))
+  have hμB : μ.restrict B = volume.restrict B := Measure.restrict_restrict_of_subset (subset_refl B)
+  have hμK : μ.restrict K = volume.restrict K := Measure.restrict_restrict_of_subset hKB
+  have hfar : ∀ᵐ k ∂μ.restrict (B \ K), b ≤ q k :=
+    (ae_restrict_mem hcompC.measurableSet).mono hbq
+  have hl : Measurable l := measurable_const.mul hm
+  have hu : Measurable u := measurable_const.mul hm
+  let M := if 1 < γ then ((s : ℝ) * b⁻¹ ^ (s + 1)) * μ.real (B \ K)
+    else b⁻¹ ^ s * μ.real (B \ K)
+  have hineq (E : ℝ) :
+      (∫ k in K, F E (u k)) ≤ (∫ k in B, F E (q k)) ∧
+      (∫ k in B, F E (q k)) ≤ (∫ k in K, F E (l k)) + M * err E := by
+    have hτ := Real.exp_pos (-E)
+    have hloc' : ∀ᵐ k ∂μ.restrict K, 0 < l k ∧ l k ≤ q k ∧ q k ≤ u k := hμK.symm ▸ hloc
+    by_cases hγ : 1 < γ
+    · have hqI : IntegrableOn (fun k => (q k)⁻¹ ^ s) B μ := by
+        change Integrable (fun k => (q k)⁻¹ ^ s) (μ.restrict B)
+        rw [hμB, ← lintegral_ofReal_ne_top_iff_integrable]
+        · exact (critical_radian_lintegral_ne_top_iff hd hp hp₀ hp₁ heven hgen hv hdim h).mpr hγ
+        · exact (show Measurable (fun k => (q k)⁻¹ ^ s) by fun_prop).aestronglyMeasurable
+        · exact ae_of_all _ fun k => pow_nonneg (inv_nonneg.mpr (hq₀ k)) _
+      have hlI : IntegrableOn (fun k => (l k)⁻¹ ^ s) K μ := by
+        change Integrable (fun k => (l k)⁻¹ ^ s) (μ.restrict K)
+        rw [hμK]
+        have hi := (critical_radial_power_integrable_iff hd (γ := γ) hu₀).mpr hγ
+        refine (hi.const_mul (vLower⁻¹ ^ s)).congr ?_
+        filter_upwards [ae_restrict_mem hK.measurableSet,
+          ae_restrict_of_ae (volume.ae_ne 0)] with k hk hk₀
+        have hr₀ : 0 < r k := norm_pos_iff.mpr ((WithLp.toLp_eq_zero 2).not.mpr hk₀)
+        have hr₁ : r k < 1 := hk.trans (Real.exp_lt_one_iff.mpr (neg_lt_zero.mpr hu₀))
+        change vLower⁻¹ ^ s * (r k ^ (-(d : ℝ)) * (Real.log (r k)⁻¹) ^ (-γ)) = (l k)⁻¹ ^ s
+        rw [← critical_radial_power_eq (β := β) hr₀ hr₁ hdim]
+        change vLower⁻¹ ^ s * (m k)⁻¹ ^ s = (vLower * m k)⁻¹ ^ s
+        exact (congrArg (fun x : ℝ => x ^ s) (mul_inv vLower (m k))).trans
+          (mul_pow _ _ _) |>.symm
+      have hie := resolvent_deficit_integral_local_comparison μ hBM hK.measurableSet hKB
+        hq.measurable hl hu hloc' hb hτ hfar s hqI hlI
+      simp only [F, M, err, hγ, ite_true, hμK, hμB] at hie ⊢
+      have herr : ((s : ℝ) * Real.exp (-E) * b⁻¹ ^ (s + 1)) * μ.real (B \ K) =
+          ((s : ℝ) * b⁻¹ ^ (s + 1) * μ.real (B \ K)) * Real.exp (-E) := by ring
+      rwa [herr] at hie
+    · have hie := resolvent_integral_local_comparison μ hBM hK.measurableSet hKB
+        hq.measurable hl hu (ae_of_all _ hq₀) hloc' hb hτ hfar s
+      simpa only [F, M, err, hγ, ite_false, mul_one, hμK, hμB] using hie
+  let L := fun E => (∫ k in K, F E (u k)) / H E
+  let U := fun E => (∫ k in K, F E (l k)) / H E + M * (err E / H E)
+  refine ⟨L, U, ?_, ?_, ?_⟩
+  · filter_upwards [hH.1] with E hE
+    have hi := hineq E
+    refine ⟨div_le_div_of_nonneg_right hi.1 hE.le, ?_⟩
+    change _ ≤ _ / H E + M * (err E / H E)
+    rw [← mul_div_assoc, ← add_div]
+    exact div_le_div_of_nonneg_right hi.2 hE.le
+  · exact hlow u₀ ((le_max_left _ _).trans (le_max_right _ _))
+  · have hupp' := hupp u₀ ((le_max_right _ _).trans (le_max_right _ _))
+    have herr := hH.2.const_mul M
+    simpa only [mul_zero, add_zero] using hupp'.add herr
+
+private theorem log_killing_normalization_equivalent (α γ : ℝ) :
+    let H := fun E : ℝ => if γ = 1 then Real.log E
+      else (α ^ (γ - 1) / |1 - γ|) * E ^ (1 - γ)
+    (fun t : ℝ => H (Real.log (t / (1 - t)))) ~[𝓝[<] 1]
+      (fun t : ℝ => H (Real.log ((1 - t)⁻¹))) := by
+  intro H
+  let e := fun t : ℝ => Real.log ((1 - t)⁻¹)
+  let E := fun t : ℝ => Real.log (t / (1 - t))
+  obtain ⟨he, _, hscale⟩ := log_killing_scale_equivalent
+  by_cases hγ : γ = 1
+  · simpa only [H, hγ, ite_true] using hscale.log he
+  · have hclip : e =ᶠ[𝓝[<] 1] fun t => max (e t) 0 :=
+      (he.eventually_ge_atTop 0).mono fun t ht => (max_eq_left ht).symm
+    have hclip₀ : 0 ≤ (fun t => max (e t) 0) := fun _ => le_max_right _ _
+    have hpower := (hscale.congr_right hclip).rpow (r := 1 - γ) hclip₀
+    have hpower' := hpower.congr_right (hclip.symm.mono fun t ht =>
+      congrArg (fun x : ℝ => x ^ (1 - γ)) ht)
+    change (fun t => (E t) ^ (1 - γ)) ~[𝓝[<] 1] (fun t => (e t) ^ (1 - γ)) at hpower'
+    have hm := (IsEquivalent.refl (u := fun _ : ℝ => α ^ (γ - 1) / |1 - γ|)).mul hpower'
+    simp only [H, hγ, ite_false]
+    exact hm
+
+private theorem inverse_killing_power_error (s : ℕ) {α γ : ℝ}
+    (hα : 0 < α) (hγ : 1 < γ) :
+    let H := fun E : ℝ => if γ = 1 then Real.log E
+      else (α ^ (γ - 1) / |1 - γ|) * E ^ (1 - γ)
+    Tendsto (fun t : ℝ => (t⁻¹ ^ s - 1) / H (Real.log (t / (1 - t)))) (𝓝[<] 1) (𝓝 0) := by
+  intro H
+  let E := fun t : ℝ => Real.log (t / (1 - t))
+  let l := 𝓝[<] (1 : ℝ)
+  have ht : Tendsto (fun t : ℝ => t) l (𝓝 1) := tendsto_id.mono_left nhdsWithin_le_nhds
+  have ht₀ := ht.eventually_const_lt zero_lt_one
+  have ht₁ : ∀ᶠ t : ℝ in l, t < 1 := self_mem_nhdsWithin
+  have hE := log_killing_scale_equivalent.2.1
+  have hInv : Tendsto (fun t : ℝ => t⁻¹ ^ s) l (𝓝 1) := by
+    simpa only [inv_one, one_pow] using (ht.inv₀ one_ne_zero).pow s
+  have hH := log_killing_normalization (γ := γ) hα
+  have hsmall : Tendsto (fun t => Real.exp (-E t) / H (E t)) l (𝓝 0) := by
+    have hh := hH.2.comp hE
+    change Tendsto (fun t => (if 1 < γ then Real.exp (-E t) else 1) / H (E t)) l (𝓝 0) at hh
+    simpa only [hγ, ite_true] using hh
+  have hbound : Tendsto (fun t : ℝ => t⁻¹ ^ s * (s : ℝ) * (Real.exp (-E t) / H (E t)))
+      l (𝓝 0) := by
+    simpa only [mul_zero] using (hInv.mul_const (s : ℝ)).mul hsmall
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hbound
+  · filter_upwards [ht₀, ht₁, hE.eventually hH.1] with t ht₀ ht₁ hHE
+    exact div_nonneg (sub_nonneg.mpr (one_le_pow₀ (one_le_inv₀ ht₀ |>.mpr ht₁.le))) hHE.le
+  · filter_upwards [ht₀, ht₁, hE.eventually hH.1] with t ht₀ ht₁ hHE
+    have hτ : Real.exp (-E t) = (1 - t) / t := by
+      dsimp only [E]
+      rw [Real.exp_neg, Real.exp_log (div_pos ht₀ (sub_pos.mpr ht₁)), inv_div]
+    have hτt : (1 + Real.exp (-E t))⁻¹ = t := by
+      have htau : 1 + Real.exp (-E t) = t⁻¹ := by
+        rw [hτ]
+        calc
+          1 + (1 - t) / t = t / t + (1 - t) / t := by rw [div_self ht₀.ne']
+          _ = 1 / t := by rw [← add_div, add_sub_cancel]
+          _ = t⁻¹ := one_div _
+      rw [htau, inv_inv]
+    have hcut := (power_resolvent_cutoff_bounds (Real.exp_pos (-E t)).le s).2.2.1
+    rw [hτt] at hcut
+    have hmul := mul_le_mul_of_nonneg_left hcut (pow_nonneg (inv_nonneg.mpr ht₀.le) s)
+    rw [mul_sub, mul_one, ← mul_pow, inv_mul_cancel₀ ht₀.ne', one_pow, ← mul_assoc] at hmul
+    rw [← mul_div_assoc]
+    exact div_le_div_of_nonneg_right hmul hHE.le
+
+private theorem killed_log_diagram_normalized_limit {d s : ℕ} (hd : 0 < d)
+    {p : (Fin d → ℤ) → ℝ} (hp : Summable p) (hp₀ : 0 ≤ p) (hp₁ : ∑' x, p x = 1)
+    (heven : Function.Even p) (hgen : AddSubgroup.closure {x | 0 < p x} = ⊤)
+    {α β v : ℝ} (hα : 0 < α) (hv : 0 < v) (hdim : (d : ℝ) = α * s) (hs : 0 < s)
+    (h : (fun k => 1 - (latticeFourierRadians (fun x => (p x : ℂ)) k).re) ~[𝓝[≠] 0]
+      (fun k => v * ‖WithLp.toLp 2 k‖ ^ α * (Real.log ‖WithLp.toLp 2 k‖⁻¹) ^ β)) :
+    let γ := β * s
+    let H := fun E : ℝ => if γ = 1 then Real.log E
+      else (α ^ (γ - 1) / |1 - γ|) * E ^ (1 - γ)
+    let D (t : ℝ) := (latticeConvolutionPow (fun x => ∑' n, (t : ℂ) ^ n *
+      latticeConvolutionPow (fun y => (p y : ℂ)) n x) s 0).re
+    let P : ℕ → (Fin d → ℤ) → ℝ≥0∞ := Nat.rec (fun x => if x = 0 then 1 else 0)
+      (fun _ g x => ∑' y, g y * ENNReal.ofReal (p (x - y)))
+    let G := fun x => ∑' n, P n x
+    let Dcrit := (Nat.rec (fun x => if x = 0 then 1 else 0)
+      (fun _ g x => ∑' y, g y * G (x - y)) s : (Fin d → ℤ) → ℝ≥0∞) 0
+    Tendsto (fun t : ℝ => (if 1 < γ then Dcrit.toReal - D t else D t) /
+        H (Real.log (t / (1 - t)))) (𝓝[<] 1)
+      (𝓝 ((2 * Real.pi ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2)) /
+        ((2 * Real.pi) ^ d * v ^ s))) := by
+  intro γ H D P G Dcrit
+  have : Nonempty (Fin d) := Fin.pos_iff_nonempty.mp hd
+  let l := 𝓝[<] (1 : ℝ)
+  let q := fun k => 1 - (latticeFourierRadians (fun x => (p x : ℂ)) k).re
+  let B : Set (Fin d → ℝ) := Set.pi Set.univ (fun _ => Set.Icc (-Real.pi) Real.pi)
+  let E := fun t : ℝ => Real.log (t / (1 - t))
+  let a := ((2 * Real.pi) ^ d)⁻¹
+  let C := 2 * Real.pi ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2)
+  have ht : Tendsto (fun t : ℝ => t) l (𝓝 1) := tendsto_id.mono_left nhdsWithin_le_nhds
+  have hT₀ := ht.eventually_const_lt zero_lt_one
+  have hT₁ : ∀ᶠ t : ℝ in l, t < 1 := self_mem_nhdsWithin
+  have hInv : Tendsto (fun t : ℝ => t⁻¹ ^ s * a) l (𝓝 a) := by
+    simpa only [inv_one, one_pow, one_mul] using ((ht.inv₀ one_ne_zero).pow s).mul_const a
+  have hE := log_killing_scale_equivalent.2.1
+  have hnorm := radian_log_boundary_normalized_limit hd hp hp₀ hp₁ heven hgen hα hv hdim hs h
+  have hlim := hInv.mul (hnorm.comp hE)
+  have hac : a * (C * v⁻¹ ^ s) = C / ((2 * Real.pi) ^ d * v ^ s) := by
+    simp only [a, inv_pow, div_eq_mul_inv, mul_inv]
+    ring
+  rw [hac] at hlim
+  change Tendsto _ l (𝓝 (C / ((2 * Real.pi) ^ d * v ^ s)))
+  by_cases hγ : 1 < γ
+  · have hnonneg : ∀ k, 0 ≤ (q k)⁻¹ ^ s := fun k =>
+      pow_nonneg (inv_nonneg.mpr (lattice_fourier_radian_defect_nonneg hp hp₀ hp₁ k)) s
+    have hnorm : Summable fun x => ‖(p x : ℂ)‖ := by simpa only [Complex.norm_real] using hp.norm
+    have hq : Continuous q := continuous_const.sub (Complex.continuous_re.comp
+      (continuous_latticeFourierRadians hnorm))
+    have hmeas : Measurable fun k => (q k)⁻¹ ^ s := by fun_prop
+    have hqI : IntegrableOn (fun k => (q k)⁻¹ ^ s) B := by
+      rw [IntegrableOn, ← lintegral_ofReal_ne_top_iff_integrable hmeas.aestronglyMeasurable
+        (ae_of_all _ hnonneg)]
+      exact (critical_radian_lintegral_ne_top_iff hd hp hp₀ hp₁ heven hgen hv hdim h).mpr hγ
+    have hCrit : Dcrit.toReal = a * ∫ k in B, (q k)⁻¹ ^ s := by
+      have hC := critical_diagram_eq_radian_lintegral hd hp hp₀ hp₁ heven hgen s
+      change Dcrit = ENNReal.ofReal a * ∫⁻ k in B, ENNReal.ofReal ((q k)⁻¹ ^ s) at hC
+      rw [hC, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
+        integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hnonneg) hmeas.aestronglyMeasurable]
+    have hqpos : ∀ᵐ k ∂volume.restrict B, 0 < q k := by
+      have hBM : MeasurableSet B := (isCompact_univ_pi fun _ => isCompact_Icc).measurableSet
+      filter_upwards [ae_restrict_mem hBM, ae_restrict_of_ae (volume.ae_ne 0)] with k hk hk₀
+      exact lattice_fourier_radian_defect_pos hp hp₀ hp₁ heven hgen
+        (fun i => hk i (Set.mem_univ i)) hk₀
+    have hshift (t : ℝ) : IntegrableOn (fun k => (Real.exp (-E t) + q k)⁻¹ ^ s) B := by
+      have hm : Measurable (fun k => (Real.exp (-E t) + q k)⁻¹ ^ s) := by fun_prop
+      apply hqI.mono' hm.aestronglyMeasurable
+      filter_upwards [hqpos] with k hk
+      have hτ := Real.exp_pos (-E t)
+      rw [Real.norm_of_nonneg (by positivity : 0 ≤ (Real.exp (-E t) + q k)⁻¹ ^ s)]
+      exact pow_le_pow_left₀ (by positivity)
+        (inv_anti₀ hk (le_add_of_nonneg_left hτ.le)) _
+    have herr := (inverse_killing_power_error s hα hγ).mul_const (-Dcrit.toReal)
+    have hfull := hlim.add herr
+    rw [zero_mul, add_zero] at hfull
+    apply hfull.congr'
+    filter_upwards [hT₀, hT₁] with t ht₀ ht₁
+    simp only [Function.comp_apply, hγ, ite_true, γ] at *
+    have hkill := killed_diagram_eq_exponential_integral hp hp₀ hp₁ heven ht₀ ht₁ s
+    change D t = (t⁻¹ ^ s * a) * ∫ k in B, (Real.exp (-E t) + q k)⁻¹ ^ s at hkill
+    change (t⁻¹ ^ s * a) * ((∫ k in B, (q k)⁻¹ ^ s -
+        (Real.exp (-E t) + q k)⁻¹ ^ s) / H (E t)) +
+        (t⁻¹ ^ s - 1) / H (E t) * (-Dcrit.toReal) = (Dcrit.toReal - D t) / H (E t)
+    rw [integral_sub hqI (hshift t), hkill, hCrit]
+    ring
+  · apply hlim.congr'
+    filter_upwards [hT₀, hT₁] with t ht₀ ht₁
+    have hkill := killed_diagram_eq_exponential_integral hp hp₀ hp₁ heven ht₀ ht₁ s
+    change D t = (t⁻¹ ^ s * a) * ∫ k in B, (Real.exp (-E t) + q k)⁻¹ ^ s at hkill
+    change (t⁻¹ ^ s * a) * ((∫ k in B, if 1 < γ then (q k)⁻¹ ^ s -
+        (Real.exp (-E t) + q k)⁻¹ ^ s else (Real.exp (-E t) + q k)⁻¹ ^ s) / H (E t)) =
+        (if 1 < γ then Dcrit.toReal - D t else D t) / H (E t)
+    simp only [hγ, ite_false, hkill, mul_div_assoc]
+
+/-- At the critical dimension `d = α * s`, the logarithmic correction to the
+Fourier defect determines whether the killed diagram diverges or approaches
+a finite critical diagram. The latter is defined by nonnegative spatial
+sums, and the asymptotic deficit uses its real value. -/
+theorem killed_diagram_log_boundary_asymptotics {d s : ℕ} (hd : 0 < d)
+    {p : (Fin d → ℤ) → ℝ} (hp : Summable p) (hp₀ : 0 ≤ p) (hp₁ : ∑' x, p x = 1)
+    (heven : Function.Even p) (hgen : AddSubgroup.closure {x | 0 < p x} = ⊤)
+    {α β v : ℝ} (hα : 0 < α) (_hα₂ : α ≤ 2) (hv : 0 < v)
+    (hdim : (d : ℝ) = α * s) (hs : 0 < s)
+    (h : (fun k => 1 - (latticeFourierRadians (fun x => (p x : ℂ)) k).re) ~[𝓝[≠] 0]
+      (fun k => v * ‖WithLp.toLp 2 k‖ ^ α * (Real.log ‖WithLp.toLp 2 k‖⁻¹) ^ β)) :
+    let γ := β * s
+    let A := (2 * Real.pi ^ ((d : ℝ) / 2) / Real.Gamma ((d : ℝ) / 2)) /
+      ((2 * Real.pi) ^ d * v ^ s)
+    let e := fun t : ℝ => Real.log ((1 - t)⁻¹)
+    let D (t : ℝ) := (latticeConvolutionPow (fun x => ∑' n, (t : ℂ) ^ n *
+      latticeConvolutionPow (fun y => (p y : ℂ)) n x) s 0).re
+    let P : ℕ → (Fin d → ℤ) → ℝ≥0∞ := Nat.rec (fun x => if x = 0 then 1 else 0)
+      (fun _ g x => ∑' y, g y * ENNReal.ofReal (p (x - y)))
+    let G := fun x => ∑' n, P n x
+    let Dcrit := (Nat.rec (fun x => if x = 0 then 1 else 0)
+      (fun _ g x => ∑' y, g y * G (x - y)) s : (Fin d → ℤ) → ℝ≥0∞) 0
+    (Dcrit ≠ ⊤ ↔ 1 < γ) ∧
+      (γ < 1 → D ~[𝓝[<] 1] (fun t => A * (α ^ (γ - 1) / (1 - γ)) * (e t) ^ (1 - γ))) ∧
+      (γ = 1 → D ~[𝓝[<] 1] (fun t => A * Real.log (e t))) ∧
+      (1 < γ → (fun t => Dcrit.toReal - D t) ~[𝓝[<] 1]
+        (fun t => A * (α ^ (γ - 1) / (γ - 1)) * (e t) ^ (1 - γ))) := by
+  intro γ A e D P G Dcrit
+  let H := fun E : ℝ => if γ = 1 then Real.log E
+    else (α ^ (γ - 1) / |1 - γ|) * E ^ (1 - γ)
+  let E := fun t : ℝ => Real.log (t / (1 - t))
+  let F := fun t : ℝ => if 1 < γ then Dcrit.toReal - D t else D t
+  let l := 𝓝[<] (1 : ℝ)
+  have hA : 0 < A := by
+    dsimp only [A]
+    exact div_pos (div_pos (by positivity) (Real.Gamma_pos_of_pos (by positivity))) (by positivity)
+  have hlim : Tendsto (fun t => F t / H (E t)) l (𝓝 A) :=
+    killed_log_diagram_normalized_limit hd hp hp₀ hp₁ heven hgen hα hv hdim hs h
+  have hH := log_killing_normalization (γ := γ) hα
+  have hNE : ∀ᶠ t in l, A * H (E t) ≠ 0 :=
+    (log_killing_scale_equivalent.2.1.eventually hH.1).mono
+      fun _ ht => (mul_pos hA ht).ne'
+  have hfirst : F ~[l] (fun t => A * H (E t)) := by
+    rw [isEquivalent_iff_tendsto_one hNE]
+    have ht := hlim.div_const A
+    rw [div_self hA.ne'] at ht
+    apply ht.congr
+    intro t
+    change F t / H (E t) / A = F t / (A * H (E t))
+    rw [div_div, mul_comm (H (E t)) A]
+  have hscale : (fun t => A * H (E t)) ~[l] (fun t => A * H (e t)) :=
+    (IsEquivalent.refl (u := fun _ : ℝ => A)).mul (log_killing_normalization_equivalent α γ)
+  have hfull := hfirst.trans hscale
+  refine ⟨critical_diagram_ne_top_iff_log_power hd hp hp₀ hp₁ heven hgen hv hdim h, ?_, ?_, ?_⟩
+  · intro hγ
+    simpa only [F, H, not_lt_of_ge hγ.le, hγ.ne, ite_false, abs_of_pos (sub_pos.mpr hγ),
+      mul_assoc] using hfull
+  · intro hγ
+    simpa only [F, H, hγ, lt_irrefl, ite_true, ite_false] using hfull
+  · intro hγ
+    simpa only [F, H, hγ, hγ.ne', ite_true, ite_false, abs_of_neg (sub_neg.mpr hγ),
+      neg_sub, mul_assoc] using hfull
+
 end PercLib.Analysis
