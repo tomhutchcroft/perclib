@@ -369,6 +369,7 @@ public import PercLib.Percolation.Bond.CutoffLocalization.Defs
 public import PercLib.Percolation.Bond.Degree
 public import PercLib.Percolation.Bond.Degree.Defs
 public import PercLib.Percolation.Bond.DegreeGenerating
+public import PercLib.Percolation.Bond.DeletionSetThinning
 public import PercLib.Percolation.Bond.Diagonal.Probability
 public import PercLib.Percolation.Bond.DisjointUnion
 public import PercLib.Percolation.Bond.DomainIndependence
