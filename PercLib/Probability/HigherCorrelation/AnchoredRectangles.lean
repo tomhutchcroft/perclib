@@ -204,7 +204,7 @@ private theorem partitionPolynomial_le_of_raise_blocks [DecidableEq ι]
     rw [mem_filter]
     exact ⟨fun h ↦ h.2 ▸ P.part_mem.mpr ha,
       fun h ↦ ⟨Finset.mem_univ P, P.part_eq_of_mem h haB⟩⟩
-  rw [Finset.sum_subtype _ hsub]
+  rw [Finset.sum_subtype (F := inferInstance) _ hsub]
   let u := Function.update w B (v B - w B)
   have hterm (P : {P : Finpartition s // B ∈ P.parts}) :
       (-1 : ℝ) ^ (P.1.parts.card - 1) * (∏ D ∈ P.1.parts, v D) -
@@ -335,8 +335,9 @@ private theorem higherCorrelation_lower_eq_partitionPolynomial [DecidableEq ι]
   simp only [partitionPolynomial, higherCorrelation_def, rectangleWeight,
     integral_prod_lowerAnchoredRectangle_indicator]
 
-private theorem rectangleWeight_succ (r : ι → Fin (d + 1) → unitInterval) :
-    rectangleWeight r = cutoffWeight (fun i ↦ r i 0) (rectangleWeight fun i (j : Fin d) ↦ r i j.succ) := by
+private theorem rectangleWeight_succ {d : ℕ} (r : ι → Fin (d + 1) → unitInterval) :
+    rectangleWeight r =
+      cutoffWeight (fun i ↦ r i 0) (rectangleWeight fun i (j : Fin d) ↦ r i j.succ) := by
   funext B
   simp only [rectangleWeight, cutoffWeight, Fin.prod_univ_succ]
   ring
@@ -360,7 +361,8 @@ private theorem partitionPolynomial_rectangles_nonneg [DecidableEq ι] (d : ℕ)
     | @insert a s ha ih =>
       by_cases hs : s.Nonempty
       · rw [higherCorrelation_insert_of_eq_one volume ha hs _ rfl]
-        exact mul_nonneg (sub_nonneg.mpr (by exact_mod_cast (Finset.card_pos.mpr hs : 1 ≤ s.card))) ih
+        have hc : (1 : ℝ) ≤ s.card := by exact_mod_cast (Finset.card_pos.mpr hs : 1 ≤ s.card)
+        exact mul_nonneg (sub_nonneg.mpr hc) ih
       · rw [Finset.not_nonempty_iff_eq_empty.mp hs, insert_empty_eq, higherCorrelation_singleton]
         simp
   | succ d ih =>
@@ -398,7 +400,7 @@ private theorem partitionPolynomial_rectangles_nonneg [DecidableEq ι] (d : ℕ)
 
 /-- Higher correlations of lower-anchored rectangle indicators in a finite-dimensional
 unit cube are nonnegative. -/
-theorem higherCorrelation_lowerAnchoredRectangle_nonneg [DecidableEq ι]
+theorem higherCorrelation_lowerAnchoredRectangle_nonneg [DecidableEq ι] {d : ℕ}
     (r : ι → Fin d → unitInterval) (s : Finset ι) :
     0 ≤ higherCorrelation volume s
       (fun i ↦ (lowerAnchoredRectangle (r i)).indicator (fun _ ↦ 1)) := by
@@ -407,7 +409,7 @@ theorem higherCorrelation_lowerAnchoredRectangle_nonneg [DecidableEq ι]
 
 /-- Higher correlations of upper-anchored rectangle indicators in a finite-dimensional
 unit cube are nonnegative. -/
-theorem higherCorrelation_upperAnchoredRectangle_nonneg [DecidableEq ι]
+theorem higherCorrelation_upperAnchoredRectangle_nonneg [DecidableEq ι] {d : ℕ}
     (r : ι → Fin d → unitInterval) (s : Finset ι) :
     0 ≤ higherCorrelation volume s
       (fun i ↦ (upperAnchoredRectangle (r i)).indicator (fun _ ↦ 1)) := by
