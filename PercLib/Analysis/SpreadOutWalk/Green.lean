@@ -14,6 +14,8 @@ import Mathlib.Analysis.SumIntegralComparisons
 import PercLib.Models.LongRange.PowerLaw
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.EulerSineProd
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+public import Mathlib.Data.Int.Interval
+public import Mathlib.Data.Pi.Interval
 public import Mathlib.MeasureTheory.Integral.Pi
 public import TauCeti.Data.Nat.Choose.Central
 
@@ -1335,31 +1337,26 @@ theorem boxStep_green_sum_le (d : ℕ) (hd : 3 ≤ d) :
             (by dsimp [M]; positivity)) (by positivity))
         _ = _ := by ring
 
-/-- The integer points in a Euclidean ball, enumerated by filtering the enclosing coordinate
-box. -/
-noncomputable def boxWalkEuclideanBall (d : ℕ) (R : ℝ) : Finset (Fin d → ℤ) := by
-  classical
-  let N := ⌊R⌋₊
-  exact (Finset.Icc (fun _ => -(N : ℤ)) (fun _ => (N : ℤ))).filter
-    (fun x ↦ Real.sqrt (∑ i, (x i : ℝ) ^ 2) ≤ R)
-
-@[simp] theorem mem_boxWalkEuclideanBall {d : ℕ} {R : ℝ} {x : Fin d → ℤ} :
-    x ∈ boxWalkEuclideanBall d R ↔ Real.sqrt (∑ i, (x i : ℝ) ^ 2) ≤ R := by
-  classical
-  rw [boxWalkEuclideanBall, Finset.mem_filter]
-  refine ⟨And.right, fun hx ↦ ⟨?_, hx⟩⟩
-  apply (mem_Icc_iff_norm_le x ⌊R⌋₊).mpr
-  rw [← natCast_floor_norm x, Nat.cast_le]
-  exact Nat.le_floor ((natCast_floor_norm x).le.trans ((norm_intPi_le_sqrt_sq x).trans hx))
-
+open Classical in
 /-- The total Green mass in the Euclidean ball of radius `R ≥ L`, including the origin. -/
 theorem boxStep_green_ball_sum_le (d : ℕ) (hd : 3 ≤ d) :
     ∃ K > 0, ∀ (L : ℕ), 1 ≤ L → ∀ R : ℝ, (L : ℝ) ≤ R →
-      (∑ x ∈ boxWalkEuclideanBall d R,
-        ∑' n, ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) n x‖) ≤
-          K * (L : ℝ) ^ (-2 : ℝ) * R ^ 2 := by
+      let N := ⌊R⌋₊
+      let ball := (Finset.Icc (fun _ : Fin d => -(N : ℤ)) (fun _ => (N : ℤ))).filter
+        (fun x ↦ Real.sqrt (∑ i, (x i : ℝ) ^ 2) ≤ R)
+      (∑ x ∈ ball, ∑' n, ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) n x‖) ≤
+        K * (L : ℝ) ^ (-2 : ℝ) * R ^ 2 := by
   obtain ⟨K, hK, hsum⟩ := boxStep_green_sum_le d hd
-  exact ⟨K, hK, fun L hL R hR ↦ hsum L hL R hR _ fun _ hx ↦ mem_boxWalkEuclideanBall.mp hx⟩
+  refine ⟨K, hK, ?_⟩
+  intro L hL R hR N ball
+  have hmem (x : Fin d → ℤ) : x ∈ ball ↔ Real.sqrt (∑ i, (x i : ℝ) ^ 2) ≤ R := by
+    dsimp only [ball]
+    rw [Finset.mem_filter]
+    refine ⟨And.right, fun hx ↦ ⟨?_, hx⟩⟩
+    apply (mem_Icc_iff_norm_le x N).mpr
+    rw [← natCast_floor_norm x, Nat.cast_le]
+    exact Nat.le_floor ((natCast_floor_norm x).le.trans ((norm_intPi_le_sqrt_sq x).trans hx))
+  exact hsum L hL R hR ball fun x hx ↦ (hmem x).mp hx
 
 end GreenSummation
 
