@@ -606,6 +606,7 @@ public import PercLib.Probability.CountableDivergence
 public import PercLib.Probability.MixedHarris
 public import PercLib.Probability.Tags.CountableDivergence
 public import PercLib.Probability.BranchingRandomWalkMoment
+public import PercLib.Probability.BranchingWalkSecondOccupation
 public import PercLib.Probability.CapMoment
 public import PercLib.Probability.Characterization
 public import PercLib.Probability.ChiSquareDeterminacy
