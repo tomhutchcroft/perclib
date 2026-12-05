@@ -19,6 +19,8 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 
 * `alternating_fourier_kernel_absolute` gives evenness, absolute summability,
   and divergence of the absolute second moment.
+* `alternating_fourier_kernel_defect` computes the quadratic defect with a fourth-order error.
+* `alternating_fourier_kernel_add_mass` adjusts the mass while preserving those properties.
 -/
 
 @[expose] public section
@@ -239,5 +241,144 @@ private theorem damped_defect_remainder {r k : ℝ} (hr : 0 ≤ r) (hr₁ : r < 
     ring
   rw [hrewrite, abs_neg]
   exact h
+
+private theorem undamped_defect_remainder {k : ℝ} (hk : |k| ≤ 1) :
+    let U := fun x : ℝ => ∑' n : ℕ, (-1 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 3 *
+      Real.cos (x * ((n : ℝ) + 1))
+    |U 0 - U k + Real.log 2 * k ^ 2 / 2| ≤ |k| ^ 4 := by
+  intro U
+  let r (m : ℕ) := 1 - 1 / ((m : ℝ) + 1)
+  have hr (m : ℕ) : 0 ≤ r m :=
+    sub_nonneg.mpr (div_le_self (by norm_num) (by linarith [Nat.cast_nonneg (α := ℝ) m]))
+  have hr₁ (m : ℕ) : r m < 1 := sub_lt_self _ (by positivity)
+  have hrlim : Tendsto r atTop (𝓝 1) := by
+    have h := tendsto_atTop_add_const_right _ (1 : ℝ) tendsto_natCast_atTop_atTop
+    simpa [r] using (h.const_div_atTop (1 : ℝ)).const_sub (1 : ℝ)
+  let A (m : ℕ) (x : ℝ) (n : ℕ) :=
+    (-1 : ℝ) ^ (n + 1) * r m ^ (n + 1) / ((n : ℝ) + 1) ^ 3 *
+      Real.cos (x * ((n : ℝ) + 1))
+  have hU (x : ℝ) : Tendsto (fun m => ∑' n, A m x n) atTop (𝓝 (U x)) := by
+    refine tendsto_tsum_of_dominated_convergence
+      (bound := fun n : ℕ => 1 / ((n : ℝ) + 1) ^ 3) ?_ ?_ ?_
+    · simpa only [Nat.cast_add, Nat.cast_one] using
+        (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 (by decide : 1 < (3 : ℕ)))
+    · intro n
+      have hc : Continuous (fun t : ℝ =>
+          (-1 : ℝ) ^ (n + 1) * t ^ (n + 1) / ((n : ℝ) + 1) ^ 3 *
+            Real.cos (x * ((n : ℝ) + 1))) := by fun_prop
+      simpa only [A, Function.comp_def, one_pow, mul_one, U] using
+        hc.continuousAt.tendsto.comp hrlim
+    · refine Eventually.of_forall fun m n => ?_
+      dsimp only [A]
+      rw [Real.norm_eq_abs, abs_mul, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow,
+        one_mul, abs_pow, abs_of_nonneg (hr m),
+        abs_of_nonneg (by positivity : 0 ≤ ((n : ℝ) + 1) ^ 3)]
+      have hrpow : 0 ≤ r m ^ (n + 1) / ((n : ℝ) + 1) ^ 3 :=
+        div_nonneg (pow_nonneg (hr m) _) (by positivity)
+      refine (mul_le_of_le_one_right hrpow (Real.abs_cos_le_one _)).trans ?_
+      exact div_le_div_of_nonneg_right (pow_le_one₀ (hr m) (hr₁ m).le) (by positivity)
+  have hlog : Tendsto (fun m => Real.log (1 + r m)) atTop (𝓝 (Real.log 2)) := by
+    have hsum : Tendsto (fun m => 1 + r m) atTop (𝓝 2) := by
+      simpa only [one_add_one_eq_two] using hrlim.const_add (1 : ℝ)
+    exact ((Real.continuousAt_log (by norm_num : (2 : ℝ) ≠ 0)).tendsto.comp hsum)
+  apply le_of_tendsto (((hU 0).sub (hU k)).add
+    ((hlog.mul tendsto_const_nhds).div_const 2)).abs
+  exact Eventually.of_forall fun m => damped_defect_remainder (hr m) (hr₁ m) hk
+
+open scoped Asymptotics in
+/-- The cosine-transform defect of the alternating inverse-cube kernel has a quadratic term
+with coefficient `-Real.log 2`, with a two-sided error of order four. -/
+theorem alternating_fourier_kernel_defect :
+    let f := fun n : ℤ => (-1 : ℝ) ^ n.natAbs / (n.natAbs : ℝ) ^ 3
+    let F := fun k : ℝ => ∑' n : ℤ, f n * Real.cos (k * (n : ℝ))
+    (fun k => F 0 - F k + Real.log 2 * k ^ 2) =O[𝓝 0] (fun k => k ^ 4) := by
+  intro f F
+  obtain ⟨hf0, hfe, hfs, _⟩ := alternating_fourier_kernel_absolute
+  change f 0 = 0 at hf0
+  change f.Even at hfe
+  let U (x : ℝ) := ∑' n : ℕ, (-1 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 3 *
+    Real.cos (x * ((n : ℝ) + 1))
+  have hF (k : ℝ) : F k = 2 * U k := by
+    let g (n : ℤ) := f n * Real.cos (k * (n : ℝ))
+    have hge : g.Even := by
+      intro n
+      simp only [g, hfe n, Int.cast_neg, mul_neg, Real.cos_neg]
+    have hgs : Summable g := hfs.of_norm_bounded fun n => by
+      rw [show g n = f n * Real.cos (k * (n : ℝ)) by rfl, Real.norm_eq_abs, abs_mul]
+      exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)
+    change (∑' n, g n) = _
+    rw [tsum_int_eq_zero_add_two_mul_tsum_pnat hge hgs]
+    have hg0 : g 0 = 0 := by simp [g, hf0]
+    rw [hg0, zero_add, two_nsmul, ← two_mul]
+    rw [tsum_pnat_eq_tsum_succ (f := fun n : ℕ => g (n : ℤ))]
+    congr 1
+    apply tsum_congr
+    intro n
+    change (-1 : ℝ) ^ ((n + 1 : ℕ) : ℤ).natAbs / (((n + 1 : ℕ) : ℤ).natAbs : ℝ) ^ 3 *
+      Real.cos (k * (((n + 1 : ℕ) : ℤ) : ℝ)) = _
+    rw [Int.natAbs_natCast, Int.cast_natCast, Nat.cast_add, Nat.cast_one]
+  refine Asymptotics.IsBigO.of_bound 2 ?_
+  filter_upwards [Metric.ball_mem_nhds (0 : ℝ) zero_lt_one] with k hk
+  have hk' : |k| ≤ 1 := (show |k| < 1 by simpa [Metric.mem_ball, Real.dist_eq] using hk).le
+  have h := undamped_defect_remainder hk'
+  change |U 0 - U k + Real.log 2 * k ^ 2 / 2| ≤ |k| ^ 4 at h
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, hF 0, hF k, abs_pow]
+  rw [show 2 * U 0 - 2 * U k + Real.log 2 * k ^ 2 =
+    2 * (U 0 - U k + Real.log 2 * k ^ 2 / 2) by ring, abs_mul, abs_of_nonneg (by norm_num)]
+  exact mul_le_mul_of_nonneg_left h (by norm_num)
+
+/-- Adding a point mass at zero sets the total mass of the kernel to any prescribed value and
+leaves both its cosine-transform defect and its absolute second moment unchanged. -/
+theorem alternating_fourier_kernel_add_mass (mass : ℝ) :
+    let f := fun n : ℤ => (-1 : ℝ) ^ n.natAbs / (n.natAbs : ℝ) ^ 3
+    let g := fun n : ℤ => f n + if n = 0 then mass - ∑' i, f i else 0
+    let F := fun k : ℝ => ∑' n : ℤ, f n * Real.cos (k * (n : ℝ))
+    let G := fun k : ℝ => ∑' n : ℤ, g n * Real.cos (k * (n : ℝ))
+    g.Even ∧ (Summable fun n => |g n|) ∧ (∑' n, g n) = mass ∧
+      (∑' n, ENNReal.ofReal ((n.natAbs : ℝ) ^ 2 * |g n|)) = ⊤ ∧
+      ∀ k, G 0 - G k = F 0 - F k := by
+  intro f g F G
+  obtain ⟨_, hfe, hfs, hfm⟩ := alternating_fourier_kernel_absolute
+  change f.Even at hfe
+  change Summable (fun n => |f n|) at hfs
+  change (∑' n, ENNReal.ofReal ((n.natAbs : ℝ) ^ 2 * |f n|)) = ⊤ at hfm
+  let c := mass - ∑' i, f i
+  let d (n : ℤ) := if n = 0 then c else 0
+  have hd (n : ℤ) (hn : n ≠ 0) : d n = 0 := by simp [d, hn]
+  have hds : Summable d := summable_of_ne_finset_zero (s := {0}) fun n hn =>
+    hd n (by simpa using hn)
+  have hdf : (∑' n, d n) = c := by
+    rw [tsum_eq_single 0 hd]
+    simp [d]
+  have hG (k : ℝ) : G k = F k + c := by
+    have hFsum : Summable (fun n : ℤ => f n * Real.cos (k * (n : ℝ))) :=
+      hfs.of_norm_bounded fun n => by
+        rw [Real.norm_eq_abs, abs_mul]
+        exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)
+    have hDsum : Summable (fun n : ℤ => d n * Real.cos (k * (n : ℝ))) :=
+      summable_of_ne_finset_zero (s := {0}) (fun n hn => by rw [hd n (by simpa using hn), zero_mul])
+    have hD : (∑' n : ℤ, d n * Real.cos (k * (n : ℝ))) = c := by
+      rw [tsum_eq_single 0 (fun n hn => by rw [hd n hn, zero_mul])]
+      simp [d]
+    change (∑' n : ℤ, (f n + d n) * Real.cos (k * (n : ℝ))) = _
+    simp only [add_mul]
+    rw [hFsum.tsum_add hDsum, hD]
+  refine ⟨fun n => ?_, ?_, ?_, ?_, fun k => ?_⟩
+  · change f (-n) + d (-n) = f n + d n
+    simp [hfe n, d]
+  · exact hfs.of_abs.add hds |>.abs
+  · change (∑' n, (f n + d n)) = mass
+    rw [hfs.of_abs.tsum_add hds, hdf]
+    dsimp [c]
+    ring
+  · rw [← hfm]
+    apply tsum_congr
+    intro n
+    rcases eq_or_ne n 0 with rfl | hn
+    · simp
+    · change ENNReal.ofReal ((n.natAbs : ℝ) ^ 2 * |f n + d n|) = _
+      rw [hd n hn, add_zero]
+  · rw [hG 0, hG k]
+    ring
 
 end PercLib.Analysis
