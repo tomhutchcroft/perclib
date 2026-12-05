@@ -9,8 +9,10 @@ public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.SpreadOutWalk.Defs
 public import PercLib.Analysis.SpreadOutWalk.Symbol
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.EulerSineProd
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 public import Mathlib.MeasureTheory.Integral.Pi
+public import TauCeti.Data.Nat.Choose.Central
 
 /-!
 # Estimates for the uniform box walk
@@ -23,6 +25,7 @@ maxima of the Fourier symbol.
 public section
 
 open MeasureTheory
+open scoped Interval
 
 namespace PercLib.Analysis
 
@@ -349,5 +352,174 @@ theorem norm_boxStep_convolutionPow_le_of_nonexception (d : ℕ) (hd : 1 ≤ d) 
     _ ≤ A * D⁻¹ * (Real.sqrt n ^ d)⁻¹ + (H * (Real.sqrt n ^ d)⁻¹) * D⁻¹ :=
       add_le_add hnear hf
     _ = _ := by ring
+
+private theorem boxStep_period_two_symbol (k : Fin 1 → ℝ) :
+    latticeFourierRadians (fun z => (boxStep 1 1 z : ℂ)) k = (Real.cos (k 0) : ℂ) := by
+  have hs : Summable (fun z => ‖boxStep 1 1 z‖) := by
+    simp only [Real.norm_eq_abs, abs_of_nonneg (boxStep_nonneg 1 1 _)]
+    by_contra hn
+    have h := tsum_boxStep (d := 1) (L := 1) (by omega) (by omega)
+    rw [tsum_eq_zero_of_not_summable hn] at h
+    exact zero_ne_one h
+  rw [latticeFourierRadians_eq_cosine_tsum hs (boxStep_neg 1 1)]
+  norm_cast
+  rw [boxStep_symbol_eq_prod]
+  norm_num [Fin.sum_univ_succ]
+  have hI : Finset.Icc (-1 : ℤ) 1 = {-1, 0, 1} := by decide
+  rw [hI]
+  simp [Real.cos_neg]
+  ring
+
+private theorem integral_abs_cos_pow_eq (n : ℕ) :
+    (∫ x in (-Real.pi)..Real.pi, |Real.cos x| ^ n) =
+      2 * ∫ x in (0 : ℝ)..Real.pi, Real.sin x ^ n := by
+  let f : ℝ → ℝ := fun x => |Real.cos x| ^ n
+  have hf : ∀ a b : ℝ, IntervalIntegrable f volume a b := fun a b =>
+    (Real.continuous_cos.abs.pow n).intervalIntegrable a b
+  have hneg : (∫ x in (-Real.pi)..0, f x) = ∫ x in 0..Real.pi, f x := by
+    calc
+      _ = ∫ x in (0 : ℝ)..Real.pi, f (-x) := by
+        simpa only [neg_zero] using
+          (intervalIntegral.integral_comp_neg (f := f) (a := 0) (b := Real.pi)).symm
+      _ = _ := by
+        apply intervalIntegral.integral_congr
+        intro x _
+        simp [f, Real.cos_neg]
+  have hhalf : (∫ x in (0 : ℝ)..Real.pi, f x) =
+      2 * ∫ x in (0 : ℝ)..Real.pi / 2, Real.cos x ^ n := by
+    rw [← intervalIntegral.integral_add_adjacent_intervals (hf 0 (Real.pi / 2))
+      (hf (Real.pi / 2) Real.pi)]
+    have hright : (∫ x in Real.pi / 2..Real.pi, f x) =
+        ∫ x in (0 : ℝ)..Real.pi / 2, Real.cos x ^ n := by
+      calc
+        _ = ∫ x in (0 : ℝ)..Real.pi / 2, f (Real.pi - x) := by
+          simpa only [sub_zero, show Real.pi - Real.pi / 2 = Real.pi / 2 by ring] using
+            (intervalIntegral.integral_comp_sub_left (f := f) (a := 0)
+              (b := Real.pi / 2) Real.pi).symm
+        _ = _ := by
+          apply intervalIntegral.integral_congr
+          intro x hx
+          have hx' : x ∈ Set.uIcc (0 : ℝ) (Real.pi / 2) := hx
+          rw [Set.uIcc_of_le (by positivity)] at hx'
+          have hcos : Real.cos (Real.pi - x) = -Real.cos x := by
+            rw [Real.cos_pi_sub]
+          simp only [f, hcos, abs_neg]
+          rw [abs_of_nonneg (Real.cos_nonneg_of_mem_Icc
+            ⟨(neg_nonpos.mpr (by positivity : 0 ≤ Real.pi / 2)).trans hx'.1, hx'.2⟩)]
+    rw [hright, two_mul]
+    congr 1
+    apply intervalIntegral.integral_congr
+    intro x hx
+    have hx' : x ∈ Set.uIcc (0 : ℝ) (Real.pi / 2) := hx
+    rw [Set.uIcc_of_le (by positivity)] at hx'
+    simp only [f]
+    rw [abs_of_nonneg (Real.cos_nonneg_of_mem_Icc
+      ⟨(neg_nonpos.mpr (by positivity : 0 ≤ Real.pi / 2)).trans hx'.1, hx'.2⟩)]
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hf (-Real.pi) 0) (hf 0 Real.pi),
+    hneg, hhalf, EulerSine.integral_cos_pow_eq]
+  ring
+
+private theorem integral_sin_pow_even_eq_centralBinom (q : ℕ) :
+    (∫ x in (0 : ℝ)..Real.pi, Real.sin x ^ (2 * q)) =
+      Real.pi * (q.centralBinom : ℝ) / 4 ^ q := by
+  rw [integral_sin_pow_even]
+  have hprod : ∏ i ∈ Finset.range q, (2 * (i : ℝ) + 1) / (2 * i + 2) =
+      (q.centralBinom : ℝ) / 4 ^ q := by
+    induction q with
+    | zero => simp
+    | succ q ih =>
+        rw [Finset.prod_range_succ, ih, pow_succ]
+        have hrec := congrArg (fun n : ℕ => (n : ℝ)) (Nat.succ_mul_centralBinom_succ q)
+        push_cast at hrec
+        field_simp
+        nlinarith
+  rw [hprod]
+  ring
+
+private theorem integral_sin_pow_le_inv_sqrt (n : ℕ) (hn : 1 ≤ n) :
+    (∫ x in (0 : ℝ)..Real.pi, Real.sin x ^ n) ≤
+      Real.pi * (Real.sqrt n)⁻¹ := by
+  let q := n / 2
+  have hfloor : 2 * q ≤ n := by dsimp [q]; omega
+  have hceil : n ≤ 2 * q + 1 := by
+    dsimp [q]
+    omega
+  have hmono := integral_sin_pow_antitone hfloor
+  change (∫ x in (0 : ℝ)..Real.pi, Real.sin x ^ n) ≤
+    ∫ x in (0 : ℝ)..Real.pi, Real.sin x ^ (2 * q) at hmono
+  rw [integral_sin_pow_even_eq_centralBinom] at hmono
+  have hcb := Nat.centralBinom_mul_sqrt_le_four_pow q
+  have hfour : (0 : ℝ) < 4 ^ q := by positivity
+  have hqroot : 0 < Real.sqrt (2 * (q : ℝ) + 1) := Real.sqrt_pos.2 (by positivity)
+  have hratio : (q.centralBinom : ℝ) / 4 ^ q ≤
+      (Real.sqrt (2 * (q : ℝ) + 1))⁻¹ := by
+    rw [div_le_iff₀ hfour, le_inv_mul_iff₀ hqroot]
+    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, mul_comm] using hcb
+  have hnroot : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hn)
+  have hsqrt : Real.sqrt (n : ℝ) ≤ Real.sqrt (2 * (q : ℝ) + 1) := by
+    apply Real.sqrt_le_sqrt
+    exact_mod_cast hceil
+  have hinv : (Real.sqrt (2 * (q : ℝ) + 1))⁻¹ ≤ (Real.sqrt n)⁻¹ :=
+    inv_anti₀ hnroot hsqrt
+  calc
+    _ ≤ Real.pi * ((q.centralBinom : ℝ) / 4 ^ q) := by
+      simpa only [div_eq_mul_inv, mul_assoc] using hmono
+    _ ≤ _ := mul_le_mul_of_nonneg_left (hratio.trans hinv) Real.pi_pos.le
+
+private theorem integral_fin_one_abs_cos_pow (n : ℕ) :
+    (∫ k : Fin 1 → ℝ in Set.pi Set.univ (fun _ => Set.Icc (-Real.pi) Real.pi),
+      |Real.cos (k 0)| ^ n) =
+      ∫ x in Set.Icc (-Real.pi) Real.pi, |Real.cos x| ^ n := by
+  have hB : MeasurableSet (Set.pi Set.univ (fun _ : Fin 1 => Set.Icc (-Real.pi) Real.pi)) :=
+    MeasurableSet.pi Set.countable_univ (fun _ _ => measurableSet_Icc)
+  rw [← integral_indicator hB]
+  have hpoint : (Set.pi Set.univ (fun _ : Fin 1 => Set.Icc (-Real.pi) Real.pi)).indicator
+      (fun k : Fin 1 → ℝ => |Real.cos (k 0)| ^ n) =
+      fun k => ∏ i, (Set.Icc (-Real.pi) Real.pi).indicator
+        (fun x => |Real.cos x| ^ n) (k i) := by
+    funext k
+    by_cases hk : k ∈ Set.pi Set.univ (fun _ : Fin 1 => Set.Icc (-Real.pi) Real.pi)
+    · simp only [Set.indicator_of_mem hk]
+      simp [hk 0 (Set.mem_univ 0)]
+    · rw [Set.indicator_of_notMem hk]
+      have h0 : k 0 ∉ Set.Icc (-Real.pi) Real.pi := by
+        intro h0
+        apply hk
+        intro i _
+        simpa [Subsingleton.elim i 0] using h0
+      simp [h0]
+  rw [hpoint, integral_fintype_prod_volume_eq_prod]
+  simp [← integral_indicator measurableSet_Icc]
+
+/-- In the period-two case, splitting the two Fourier maxima gives the local
+coefficient bound with the same diffusive exponent as in the aperiodic cases. -/
+theorem norm_boxStep_convolutionPow_le_period_two (m : ℕ) (x : Fin 1 → ℤ) :
+    ‖latticeConvolutionPow (fun z => (boxStep 1 1 z : ℂ)) (m + 2) x‖ ≤
+      (Real.sqrt ((m : ℝ) + 2))⁻¹ := by
+  let n := m + 2
+  have hn : 1 ≤ n := by dsimp [n]; omega
+  have hfourier := norm_boxStep_convolutionPow_le_symbol_integral
+    (d := 1) (L := 1) (by omega) (by omega) n x
+  simp_rw [boxStep_period_two_symbol, Complex.norm_real, Real.norm_eq_abs] at hfourier
+  rw [integral_fin_one_abs_cos_pow] at hfourier
+  have hset_interval :
+      (∫ t in Set.Icc (-Real.pi) Real.pi, |Real.cos t| ^ n) =
+        ∫ t in (-Real.pi)..Real.pi, |Real.cos t| ^ n := by
+    have hpi : -Real.pi ≤ Real.pi := by linarith [Real.pi_pos]
+    rw [MeasureTheory.integral_Icc_eq_integral_Ioc,
+      ← intervalIntegral.integral_of_le (a := -Real.pi) (b := Real.pi)
+        (f := fun t => |Real.cos t| ^ n) hpi]
+  rw [hset_interval, integral_abs_cos_pow_eq] at hfourier
+  have hsine := integral_sin_pow_le_inv_sqrt n hn
+  have hnonneg : 0 ≤ ((2 * Real.pi) ^ (1 : ℕ))⁻¹ := by positivity
+  calc
+    _ ≤ ((2 * Real.pi) ^ (1 : ℕ))⁻¹ *
+        (2 * ∫ t in (0 : ℝ)..Real.pi, Real.sin t ^ n) := hfourier
+    _ ≤ ((2 * Real.pi) ^ (1 : ℕ))⁻¹ *
+        (2 * (Real.pi * (Real.sqrt n)⁻¹)) := by
+      exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsine (by positivity)) hnonneg
+    _ = (Real.sqrt n)⁻¹ := by
+      field_simp [Real.pi_ne_zero]
+    _ = _ := by congr 2; dsimp [n]; norm_num
 
 end PercLib.Analysis
