@@ -65,4 +65,38 @@ theorem integral_prod_lowerAnchoredRectangle_indicator
     simp [unitInterval.volume_Iic, ENNReal.toReal_prod, unitInterval.nonneg]
   · exact MeasurableSet.pi Set.countable_univ fun _ _ ↦ measurableSet_Iic
 
+/-- The upper-anchored rectangle with coordinate cutoffs `r`. -/
+def upperAnchoredRectangle (r : κ → unitInterval) : Set (κ → unitInterval) :=
+  Set.pi Set.univ fun j ↦ Ici (r j)
+
+/-- Simultaneous reflection preserves the correlation and exchanges upper rectangles
+with lower rectangles with reflected cutoffs. -/
+theorem higherCorrelation_upperAnchoredRectangle_eq_lower [DecidableEq ι]
+    (r : ι → κ → unitInterval) (s : Finset ι) :
+    higherCorrelation volume s (fun i ↦ (upperAnchoredRectangle (r i)).indicator (fun _ ↦ 1)) =
+      higherCorrelation volume s (fun i ↦
+        (lowerAnchoredRectangle (fun j ↦ unitInterval.symm (r i j))).indicator (fun _ ↦ 1)) := by
+  let e : (κ → unitInterval) ≃ᵐ (κ → unitInterval) :=
+    MeasurableEquiv.piCongrRight fun _ ↦ unitInterval.symmMeasurableEquiv
+  have he : MeasurePreserving e volume volume :=
+    measurePreserving_pi (fun _ ↦ volume) (fun _ ↦ volume) fun _ ↦
+      unitInterval.measurePreserving_symm
+  have hmem (i : ι) (x : κ → unitInterval) :
+      x ∈ upperAnchoredRectangle (r i) ↔
+        e x ∈ lowerAnchoredRectangle (fun j ↦ unitInterval.symm (r i j)) := by
+    simp only [upperAnchoredRectangle, lowerAnchoredRectangle, mem_pi, mem_univ,
+      true_implies, Set.mem_Ici, Set.mem_Iic]
+    change (∀ j, r i j ≤ x j) ↔ ∀ j, unitInterval.symm (x j) ≤ unitInterval.symm (r i j)
+    simp only [unitInterval.symm_le_symm]
+  simp only [higherCorrelation_def]
+  refine Finset.sum_congr rfl fun P _ ↦ congrArg _ ?_
+  refine Finset.prod_congr rfl fun B _ ↦ congrArg _ ?_
+  rw [← he.integral_comp' (fun x ↦ ∏ i ∈ B,
+    (lowerAnchoredRectangle (fun j ↦ unitInterval.symm (r i j))).indicator (fun _ ↦ (1 : ℝ)) x)]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)
+  refine Finset.prod_congr rfl fun i _ ↦ ?_
+  by_cases hx : x ∈ upperAnchoredRectangle (r i)
+  · rw [indicator_of_mem hx, indicator_of_mem ((hmem i x).mp hx)]
+  · rw [indicator_of_notMem hx, indicator_of_notMem ((hmem i x).not.mp hx)]
+
 end PercLib
