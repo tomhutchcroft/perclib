@@ -12,6 +12,7 @@ public import PercLib.Analysis.DrivenODE
 public import PercLib.Analysis.Elementary
 public import PercLib.Analysis.FirstMomentAsymptotic
 public import PercLib.Analysis.FirstMomentBootstrap
+public import PercLib.Analysis.FractionalSymmetricFourierMultiplier
 public import PercLib.Analysis.GoodScales
 public import PercLib.Analysis.GyrationODE
 public import PercLib.Analysis.GyrationReduction
