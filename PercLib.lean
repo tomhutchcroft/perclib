@@ -589,6 +589,7 @@ public import PercLib.Percolation.Bond.UniformRootVolume
 public import PercLib.Percolation.Bond.UniformVolumeTail
 public import PercLib.Percolation.Bond.VolumeTails
 public import PercLib.Percolation.Bond.WalkSum
+public import PercLib.Percolation.Bond.WeightedDisjointWitnesses
 public import PercLib.Percolation.Bond.WindowFibreMajorant
 public import PercLib.Percolation.Bond.WindowMassMoments
 public import PercLib.Percolation.Bond.WindowPartition
