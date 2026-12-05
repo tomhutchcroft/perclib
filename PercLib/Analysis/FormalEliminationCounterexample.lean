@@ -96,7 +96,8 @@ private theorem coeff_five_elimination_eq_truncation {u v : ℚ⟦X⟧}
 
 private theorem order_two_le_X_sq_add_X_cube :
     2 ≤ (((X : ℚ⟦X⟧) ^ 2) + X ^ 3).order := by
-  exact (le_min (by simp [order_X_pow]) (by norm_num [order_X_pow])).trans (min_order_le_order_add _ _)
+  exact (le_min (by simp [order_X_pow]) (by norm_num [order_X_pow])).trans
+    (min_order_le_order_add _ _)
 
 /-- The input on the Boolean square has nonnegative, increasing coefficients. With both
 bits fair, eliminating bit two pairs `∅` with `{2}` and `{1}` with `{1,2}`.
