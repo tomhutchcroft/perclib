@@ -36,9 +36,6 @@ namespace PercLib.Percolation.Bond
 
 variable {m : ℕ}
 
-private theorem bool_ne_iff_eq_not {a b : Bool} : a ≠ b ↔ b = !a := by
-  cases a <;> cases b <;> decide
-
 private theorem hammingDist_one_iff_update (x y : Fin m → Bool) :
     hammingDist x y = 1 ↔ ∃ i, y = Function.update x i (!x i) := by
   classical
@@ -53,7 +50,7 @@ private theorem hammingDist_one_iff_update (x y : Fin m → Bool) :
     by_cases hj : j = i
     · subst j
       simpa only [Function.update_self] using
-        (bool_ne_iff_eq_not.mp ((hdiff i).2 rfl))
+        (Bool.eq_not_iff.mpr ((hdiff i).2 rfl).symm)
     · rw [Function.update_of_ne hj, eq_comm]
       exact not_ne_iff.mp (fun h => hj ((hdiff j).1 h))
   · rintro ⟨i, rfl⟩
@@ -62,7 +59,9 @@ private theorem hammingDist_one_iff_update (x y : Fin m → Bool) :
       ext j
       by_cases hj : j = i
       · subst j
-        cases hxi : x i <;> simp [hxi]
+        simp only [Function.update_self, Finset.mem_univ, true_and, Finset.mem_filter,
+          Finset.mem_singleton, iff_true]
+        exact Bool.self_ne_not _
       · simp [hj, Function.update_of_ne]]
     exact Finset.card_singleton _
 
@@ -73,7 +72,7 @@ private theorem update_not_injective (x : Fin m → Bool) :
   have hh := congrFun h i
   change Function.update x i (!x i) i = Function.update x j (!x j) i at hh
   rw [Function.update_self, Function.update_of_ne hij] at hh
-  cases hx : x i <;> simp [hx] at hh
+  exact Bool.not_ne_self _ hh
 
 /-- Each vertex of the `m`-cube has exactly `m` neighbours. -/
 theorem hammingDist_one_card (x : Fin m → Bool) :
@@ -111,12 +110,12 @@ private theorem common_neighbour_coordinates {x y z : Fin m → Bool} (hxy : x �
   · rw [Function.update_self, Function.update_of_ne hij] at he
     simp only [true_or, iff_true]
     rw [← he]
-    cases x k <;> decide
+    exact Bool.self_ne_not _
   rcases eq_or_ne k j with rfl | hkj
   · rw [Function.update_of_ne hij.symm, Function.update_self] at he
     simp only [or_true, iff_true]
     rw [he]
-    cases y k <;> decide
+    exact Bool.not_ne_self _
   · rw [Function.update_of_ne hki, Function.update_of_ne hkj] at he
     simp [hki, hkj, he]
 
