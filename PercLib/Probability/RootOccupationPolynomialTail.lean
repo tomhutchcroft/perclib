@@ -6,6 +6,7 @@ Authors: PercLib contributors
 module
 
 public import PercLib.Probability.RootVisitTails
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.MeasureTheory.Integral.Layercake
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
@@ -17,6 +18,8 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 
 * `measureReal_lt_finset_sum_le_of_polynomial_tail` bounds finite sums with arbitrary dependence.
 * `measureReal_lt_visitCount_le_exp` bounds the fixed-chain occupation tail.
+* `integral_measureReal_lt_visitCount_le_of_polynomial_tail` transfers the tail to
+  the averaged root occupation.
 * `lintegral_polynomial_tail_majorant` computes the integrated polynomial envelope
   above a positive threshold.
 -/
@@ -240,5 +243,155 @@ theorem measureReal_lt_visitCount_le_exp {Ω S : Type*} [MeasurableSpace Ω]
       rw [← Real.exp_neg]
       congr 2
       ring
+
+/-- A polynomial upper tail gives a Gamma bound for the reciprocal exponential moment. -/
+theorem lintegral_exp_neg_div_le_gamma {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) [IsProbabilityMeasure μ] {U : Ω → ℝ} (hU : Measurable U)
+    (hUpos : ∀ᵐ ω ∂μ, 0 < U ω) {a α C : ℝ} (ha : 0 < a) (hα : 0 < α) (hC : 0 ≤ C)
+    (htail : ∀ t > 0, μ.real {ω | t < U ω} ≤ (C / t) ^ α) :
+    (∫⁻ ω, ENNReal.ofReal (Real.exp (-(a / U ω))) ∂μ) ≤
+      ENNReal.ofReal (Real.Gamma (α + 1) * (C / a) ^ α) := by
+  let ν := volume.restrict (Ioi (0 : ℝ))
+  let F (ω : Ω) (s : ℝ) :=
+    {z | a / U ω < z}.indicator (fun z => ENNReal.ofReal (Real.exp (-z))) s
+  have hF : Measurable (Function.uncurry F) := by
+    change Measurable ({p : Ω × ℝ | a / U p.1 < p.2}.indicator
+      (fun p => ENNReal.ofReal (Real.exp (-p.2))))
+    exact ((Real.measurable_exp.comp measurable_snd.neg).ennreal_ofReal).indicator
+      (measurableSet_lt (measurable_const.div (hU.comp measurable_fst)) measurable_snd)
+  have hswap :
+      (∫⁻ ω, ENNReal.ofReal (Real.exp (-(a / U ω))) ∂μ) =
+        ∫⁻ s, ENNReal.ofReal (Real.exp (-s)) * μ {ω | a / U ω < s} ∂ν := by
+    calc
+      _ = ∫⁻ ω, ∫⁻ s, F ω s ∂ν ∂μ := by
+        apply lintegral_congr_ae
+        filter_upwards [hUpos] with ω hω
+        change _ = ∫⁻ s, (Ioi (a / U ω)).indicator
+          (fun z => ENNReal.ofReal (Real.exp (-z))) s ∂ν
+        rw [lintegral_indicator measurableSet_Ioi, Measure.restrict_restrict measurableSet_Ioi,
+          inter_eq_left.mpr (Ioi_subset_Ioi (div_nonneg ha.le hω.le))]
+        rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_exp_neg_Ioi _)
+          (Eventually.of_forall fun s => (Real.exp_pos (-s)).le), integral_exp_neg_Ioi]
+      _ = ∫⁻ s, ∫⁻ ω, F ω s ∂μ ∂ν := lintegral_lintegral_swap hF.aemeasurable
+      _ = _ := by
+        apply lintegral_congr
+        intro s
+        have hE : MeasurableSet {ω | a / U ω < s} :=
+          measurableSet_lt (measurable_const.div hU) measurable_const
+        have heq : (fun ω => F ω s) =
+            {ω | a / U ω < s}.indicator (fun _ => ENNReal.ofReal (Real.exp (-s))) := by
+          ext ω
+          by_cases h : a / U ω < s <;> simp [F, h]
+        rw [heq, lintegral_indicator hE, lintegral_const, Measure.restrict_apply_univ]
+  have hmeasure {s : ℝ} (hs : 0 < s) :
+      μ {ω | a / U ω < s} ≤ ENNReal.ofReal ((C / a) ^ α * s ^ α) := by
+    have heq : {ω | a / U ω < s} =ᵐ[μ] {ω | a / s < U ω} := by
+      filter_upwards [hUpos] with ω hω
+      simp only [div_lt_iff₀ hω, div_lt_iff₀ hs, mul_comm s (U ω)]
+    rw [measure_congr heq, ← ofReal_measureReal (μ := μ) (s := {ω | a / s < U ω})]
+    apply ENNReal.ofReal_le_ofReal
+    refine (htail _ (div_pos ha hs)).trans_eq ?_
+    rw [show C / (a / s) = C / a * s by field_simp, Real.mul_rpow (div_nonneg hC ha.le) hs.le]
+  have hgam : IntegrableOn (fun s : ℝ => Real.exp (-s) * s ^ α) (Ioi 0) := by
+    simpa only [add_sub_cancel_right] using Real.GammaIntegral_convergent
+      (s := α + 1) (by linarith : 0 < α + 1)
+  rw [hswap]
+  calc
+    _ ≤ ∫⁻ s, ENNReal.ofReal (Real.exp (-s) * ((C / a) ^ α * s ^ α)) ∂ν := by
+      apply lintegral_mono_ae
+      filter_upwards [ae_restrict_mem measurableSet_Ioi (μ := volume) (s := Ioi (0 : ℝ))]
+        with s hs
+      rw [ENNReal.ofReal_mul (Real.exp_pos _).le]
+      exact mul_le_mul' le_rfl (hmeasure hs)
+    _ = _ := by
+      have hEq (s : ℝ) : Real.exp (-s) * ((C / a) ^ α * s ^ α) =
+          (C / a) ^ α * (Real.exp (-s) * s ^ α) := by ring
+      simp_rw [hEq]
+      rw [← ofReal_integral_eq_lintegral_ofReal (hgam.const_mul _) ?_,
+        integral_const_mul, Real.Gamma_eq_integral (by linarith : 0 < α + 1)]
+      · simp only [add_sub_cancel_right, mul_comm]
+      · filter_upwards [ae_restrict_mem measurableSet_Ioi (μ := volume) (s := Ioi (0 : ℝ))]
+          with s hs
+        exact mul_nonneg (Real.rpow_nonneg (div_nonneg hC ha.le) _)
+          (mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg hs.le _))
+
+/-- A polynomial tail for the conditional return probabilities gives a polynomial tail
+for the environment-averaged number of visits to the root. -/
+theorem integral_measureReal_lt_visitCount_le_of_polynomial_tail
+    {Ω S : Type*} [MeasurableSpace Ω] [MeasurableSpace S] [DiscreteMeasurableSpace S]
+    [Countable S] [DecidableEq S] (μ : Measure Ω) [IsProbabilityMeasure μ]
+    (κ : ProbabilityTheory.Kernel Ω (ℕ → S)) [ProbabilityTheory.IsMarkovKernel κ]
+    (P : Ω → ProbabilityTheory.Kernel S S) (o : S)
+    (hκ : ∀ᵐ ω ∂μ, ∀ (m : ℕ) (x : Fin (m + 1) → S),
+      κ ω {z | ∀ i : Fin (m + 1), z i = x i} =
+        (if x 0 = o then 1 else 0) * ∏ i : Fin m, P ω (x i.castSucc) {x i.succ})
+    (n : ℕ) (b : ℕ → ℝ) {α t : ℝ} (hα : 1 < α) (ht : 0 < t)
+    (hb : ∀ k ∈ Finset.range (n + 1), 0 ≤ b k)
+    (htail : ∀ k ∈ Finset.range (n + 1), ∀ s > 0,
+      μ.real {ω | s < (κ ω).real {z | z k = o}} ≤ min 1 ((b k / s) ^ α)) :
+    (∫ ω, (κ ω).real {z | t < ((∑ k ∈ Finset.range (n + 1),
+        if z k = o then 1 else 0 : ℕ) : ℝ)} ∂μ) ≤
+      min 1 (2 * Real.Gamma (α + 1) *
+        (2 * (α / (α - 1)) * (∑ k ∈ Finset.range (n + 1), b k) / t) ^ α) := by
+  let I := Finset.range (n + 1)
+  let u (k : ℕ) (ω : Ω) := (κ ω).real {z | z k = o}
+  let U (ω : Ω) := ∑ k ∈ I, u k ω
+  let C := α / (α - 1) * ∑ k ∈ I, b k
+  let a := t / 2
+  let E : Set (ℕ → S) := {z | t < ((∑ k ∈ I, if z k = o then 1 else 0 : ℕ) : ℝ)}
+  have hE : MeasurableSet E := measurableSet_lt measurable_const
+    ((measurable_of_countable (fun c : ℕ => (c : ℝ))).comp
+      (measurable_count (o := o) (fun k => measurable_pi_apply k) (fun i => i) (n + 1)))
+  have huu (k : ℕ) : Measurable (u k) :=
+    (κ.measurable_coe
+      (measurableSet_eq_fun (measurable_pi_apply k) measurable_const)).ennreal_toReal
+  have hU : Measurable U := Finset.measurable_sum _ (fun k _ => huu k)
+  have hUpos : ∀ᵐ ω ∂μ, 0 < U ω := by
+    filter_upwards [hκ] with ω hw
+    exact zero_lt_one.trans_le (one_le_sum_measureReal hw n)
+  have hC : 0 ≤ C := by
+    have hB := Finset.sum_nonneg hb
+    dsimp [C, I]
+    positivity
+  have ha : 0 < a := by dsimp [a]; positivity
+  have hαpos : 0 < α := by linarith
+  have hUtail (s : ℝ) (hs : 0 < s) : μ.real {ω | s < U ω} ≤ (C / s) ^ α :=
+    (measureReal_lt_finset_sum_le_of_polynomial_tail μ I u b hα (fun k _ => huu k)
+      (fun _ _ _ => measureReal_nonneg) hb htail hs).trans (min_le_right _ _)
+  have hcond : ∀ᵐ ω ∂μ, (κ ω).real E ≤ 2 * Real.exp (-(a / U ω)) := by
+    filter_upwards [hκ] with ω hw
+    have heq : -(a / U ω) = -t / (2 * U ω) := by dsimp [a]; ring_nf
+    rw [heq]
+    exact measureReal_lt_visitCount_le_exp (κ ω) (P ω) (fun k z => z k) o
+      (fun k => measurable_pi_apply k) hw n t
+  let G := Real.Gamma (α + 1) * (C / a) ^ α
+  have hG : 0 ≤ G := mul_nonneg (Real.Gamma_pos_of_pos (by linarith : 0 < α + 1)).le
+    (Real.rpow_nonneg (div_nonneg hC ha.le) _)
+  have hav : (∫ ω, (κ ω).real E ∂μ) ≤ 2 * G := by
+    rw [integral_eq_lintegral_of_nonneg_ae (Eventually.of_forall fun _ => measureReal_nonneg)
+      (κ.measurable_coe hE).ennreal_toReal.aestronglyMeasurable]
+    apply ENNReal.toReal_le_of_le_ofReal (mul_nonneg (by norm_num) hG)
+    calc
+      _ ≤ ∫⁻ ω, ENNReal.ofReal (2 * Real.exp (-(a / U ω))) ∂μ :=
+        lintegral_mono_ae (hcond.mono fun _ h => ENNReal.ofReal_le_ofReal h)
+      _ = ENNReal.ofReal 2 * ∫⁻ ω, ENNReal.ofReal (Real.exp (-(a / U ω))) ∂μ := by
+        simp_rw [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2)]
+        have hm : Measurable (fun ω => ENNReal.ofReal (Real.exp (-(a / U ω)))) :=
+          (Real.measurable_exp.comp (measurable_const.div hU).neg).ennreal_ofReal
+        exact lintegral_const_mul _ hm
+      _ ≤ _ := by
+        rw [ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 2)]
+        exact mul_le_mul' le_rfl (lintegral_exp_neg_div_le_gamma μ hU hUpos ha hαpos hC hUtail)
+  apply le_min
+  · calc
+      _ ≤ ∫ _ : Ω, (1 : ℝ) ∂μ := integral_mono_of_nonneg
+        (Eventually.of_forall fun _ => measureReal_nonneg) (integrable_const _)
+        (Eventually.of_forall fun _ => measureReal_le_one)
+      _ = 1 := by simp
+  · convert hav using 1
+    dsimp [G, C, a, I]
+    rw [show α / (α - 1) * (∑ k ∈ Finset.range (n + 1), b k) / (t / 2) =
+      2 * (α / (α - 1)) * (∑ k ∈ Finset.range (n + 1), b k) / t by ring]
+    ring
 
 end PercLib.Probability
