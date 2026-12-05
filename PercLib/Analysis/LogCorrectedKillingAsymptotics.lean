@@ -7,6 +7,7 @@ module
 
 public import PercLib.Analysis.LatticeFourier.Basic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -1488,8 +1489,7 @@ theorem radian_log_model_integral {d s : ℕ} (hd : 0 < d) {α β v u₀ : ℝ}
     rw [← Real.exp_neg, neg_neg, Real.log_exp, mul_inv, mul_inv,
       ← Real.rpow_neg hu_pos.le, Real.rpow_def_of_pos (Real.exp_pos _) α, Real.log_exp,
       ← Real.exp_neg]
-    congr 2
-    ring
+    ring_nf
   simp only [div_eq_mul_inv, hh]
 
 /-- A uniform equivalent of the symbol gives relative bounds with
@@ -1559,5 +1559,157 @@ theorem killed_diagram_eq_exponential_integral {d : ℕ} {p : (Fin d → ℤ) �
         t⁻¹ ^ s * (Real.exp (-E) + q k)⁻¹ ^ s := by simp only [hr]
   rw [heq, integral_const_mul]
   ring
+
+/-- Local upper and lower symbol bounds sandwich the shifted resolvent
+integral. A positive lower bound on the complement gives a bounded error. -/
+theorem resolvent_integral_local_comparison {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) [IsFiniteMeasure μ] {B K : Set X} (hB : MeasurableSet B)
+    (hK : MeasurableSet K) (hKB : K ⊆ B)
+    {q l u : X → ℝ} (hq : Measurable q) (hl : Measurable l) (hu : Measurable u)
+    (hq₀ : ∀ᵐ k ∂μ.restrict B, 0 ≤ q k)
+    (hlocal : ∀ᵐ k ∂μ.restrict K, 0 < l k ∧ l k ≤ q k ∧ q k ≤ u k)
+    {b τ : ℝ} (hb : 0 < b) (hτ : 0 < τ)
+    (hfar : ∀ᵐ k ∂μ.restrict (B \ K), b ≤ q k) (s : ℕ) :
+    (∫ k in K, (τ + u k)⁻¹ ^ s ∂μ) ≤ (∫ k in B, (τ + q k)⁻¹ ^ s ∂μ) ∧
+      (∫ k in B, (τ + q k)⁻¹ ^ s ∂μ) ≤
+        (∫ k in K, (τ + l k)⁻¹ ^ s ∂μ) + b⁻¹ ^ s * μ.real (B \ K) := by
+  have hpos (v : ℝ) (hv : 0 ≤ v) : 0 < τ + v := add_pos_of_pos_of_nonneg hτ hv
+  have hIntegrable {S : Set X} {f : X → ℝ} (hf : Measurable f)
+      (hf₀ : ∀ᵐ k ∂μ.restrict S, 0 ≤ f k) :
+      IntegrableOn (fun k => (τ + f k)⁻¹ ^ s) S μ := by
+    apply (integrable_const (τ⁻¹ ^ s)).mono'
+    · have hm : Measurable fun k => (τ + f k)⁻¹ ^ s := by fun_prop
+      exact hm.aestronglyMeasurable
+    · filter_upwards [hf₀] with k hk
+      have h : 0 ≤ (τ + f k)⁻¹ ^ s := pow_nonneg (inv_nonneg.mpr (hpos _ hk).le) _
+      rw [Real.norm_of_nonneg h]
+      exact pow_le_pow_left₀ (inv_nonneg.mpr (hpos _ hk).le)
+        (inv_anti₀ hτ (le_add_of_nonneg_right hk)) _
+  have hQi := hIntegrable hq hq₀
+  have hLi := hIntegrable hl (hlocal.mono fun _ hk => hk.1.le)
+  have hUi := hIntegrable hu (hlocal.mono fun _ hk => ((hk.1.trans_le hk.2.1).trans_le hk.2.2).le)
+  have hQiK := hQi.mono_set hKB
+  have hFar : (∫ k in B \ K, (τ + q k)⁻¹ ^ s ∂μ) ≤ b⁻¹ ^ s * μ.real (B \ K) := by
+    calc
+      _ ≤ ∫ k in B \ K, b⁻¹ ^ s ∂μ := by
+        apply setIntegral_mono_ae_restrict (hQi.mono_set Set.sdiff_subset) (integrable_const _)
+        filter_upwards [hfar] with k hk
+        have hbe : b ≤ τ + q k := hk.trans (le_add_of_nonneg_left hτ.le)
+        exact pow_le_pow_left₀ (inv_nonneg.mpr (hb.trans_le hbe).le) (inv_anti₀ hb hbe) _
+      _ = _ := by simp [smul_eq_mul, mul_comm]
+  have hsplit : (∫ k in B, (τ + q k)⁻¹ ^ s ∂μ) =
+      (∫ k in K, (τ + q k)⁻¹ ^ s ∂μ) + ∫ k in B \ K, (τ + q k)⁻¹ ^ s ∂μ := by
+    rw [← setIntegral_union Set.disjoint_sdiff_right (hB.diff hK) hQiK
+      (hQi.mono_set Set.sdiff_subset), Set.union_sdiff_cancel hKB]
+  rw [hsplit]
+  constructor
+  · have hqu := setIntegral_mono_ae_restrict hUi hQiK
+      (hlocal.mono fun k hk => (resolvent_power_comparison
+        (hk.1.trans_le hk.2.1) hk.2.2 hτ.le s).1)
+    exact hqu.trans (le_add_of_nonneg_right (integral_nonneg_of_ae
+      (hfar.mono fun k hk => pow_nonneg (inv_nonneg.mpr (hpos _ (hb.le.trans hk)).le) _)))
+  · have hql := setIntegral_mono_ae_restrict hQiK hLi
+      (hlocal.mono fun _ hk => (resolvent_power_comparison hk.1 hk.2.1 hτ.le s).1)
+    exact add_le_add hql hFar
+
+/-- In the finite case, the same symbol bounds sandwich the deficit.
+The complementary region contributes at most a constant times the shift. -/
+theorem resolvent_deficit_integral_local_comparison {X : Type*} [MeasurableSpace X]
+    (μ : Measure X) [IsFiniteMeasure μ] {B K : Set X} (hB : MeasurableSet B)
+    (hK : MeasurableSet K) (hKB : K ⊆ B)
+    {q l u : X → ℝ} (hq : Measurable q) (hl : Measurable l) (hu : Measurable u)
+    (hlocal : ∀ᵐ k ∂μ.restrict K, 0 < l k ∧ l k ≤ q k ∧ q k ≤ u k)
+    {b τ : ℝ} (hb : 0 < b) (hτ : 0 < τ)
+    (hfar : ∀ᵐ k ∂μ.restrict (B \ K), b ≤ q k) (s : ℕ)
+    (hqI : IntegrableOn (fun k => (q k)⁻¹ ^ s) B μ)
+    (hlI : IntegrableOn (fun k => (l k)⁻¹ ^ s) K μ) :
+    let D := fun v k => (v k : ℝ)⁻¹ ^ s - (τ + v k)⁻¹ ^ s
+    (∫ k in K, D u k ∂μ) ≤ (∫ k in B, D q k ∂μ) ∧
+      (∫ k in B, D q k ∂μ) ≤
+        (∫ k in K, D l k ∂μ) + ((s : ℝ) * τ * b⁻¹ ^ (s + 1)) * μ.real (B \ K) := by
+  intro D
+  have hD (v : X → ℝ) (hv : Measurable v) : Measurable (D v) := by dsimp only [D]; fun_prop
+  have hDi {S : Set X} {v : X → ℝ} (hv : Measurable v)
+      (hposit : ∀ᵐ k ∂μ.restrict S, 0 < v k)
+      (hi : IntegrableOn (fun k => (v k)⁻¹ ^ s) S μ) :
+      IntegrableOn (D v) S μ := by
+    apply hi.mono' (hD v hv).aestronglyMeasurable
+    filter_upwards [hposit] with k hk
+    have h := resolvent_power_comparison hk (le_refl _) hτ.le s
+    rw [Real.norm_of_nonneg h.2.1]
+    exact sub_le_self _ (pow_nonneg (inv_nonneg.mpr (add_nonneg hτ.le hk.le)) _)
+  have hLpos := hlocal.mono fun _ hk => hk.1
+  have hQpos := hlocal.mono fun _ hk => hk.1.trans_le hk.2.1
+  have hUpos := hlocal.mono fun _ hk => (hk.1.trans_le hk.2.1).trans_le hk.2.2
+  have hUi : IntegrableOn (fun k => (u k)⁻¹ ^ s) K μ := by
+    apply hlI.mono'
+    · have hm : Measurable (fun k => (u k)⁻¹ ^ s) := by fun_prop
+      exact hm.aestronglyMeasurable
+    · filter_upwards [hlocal] with k hk
+      have h := hk.2.1.trans hk.2.2
+      have hup := pow_nonneg (inv_nonneg.mpr (hk.1.trans_le h).le) s
+      rw [Real.norm_of_nonneg hup]
+      exact pow_le_pow_left₀ (inv_nonneg.mpr (hk.1.trans_le h).le) (inv_anti₀ hk.1 h) _
+  have hsplit : (∫ k in B, D q k ∂μ) = (∫ k in K, D q k ∂μ) + ∫ k in B \ K, D q k ∂μ := by
+    rw [← setIntegral_union Set.disjoint_sdiff_right (hB.diff hK)
+      (hDi hq hQpos (hqI.mono_set hKB))
+      (hDi hq (hfar.mono fun _ h => hb.trans_le h) (hqI.mono_set Set.sdiff_subset)),
+      Set.union_sdiff_cancel hKB]
+  rw [hsplit]
+  constructor
+  · have hqu := setIntegral_mono_ae_restrict (hDi hu hUpos hUi) (hDi hq hQpos (hqI.mono_set hKB))
+      (hlocal.mono fun k hk => (resolvent_power_comparison
+        (hk.1.trans_le hk.2.1) hk.2.2 hτ.le s).2.2.1)
+    refine hqu.trans (le_add_of_nonneg_right (integral_nonneg_of_ae ?_))
+    exact hfar.mono fun k hk => (resolvent_power_comparison
+      (hb.trans_le hk) (le_refl _) hτ.le s).2.1
+  · have hql := setIntegral_mono_ae_restrict (hDi hq hQpos (hqI.mono_set hKB)) (hDi hl hLpos hlI)
+      (hlocal.mono fun k hk => (resolvent_power_comparison hk.1 hk.2.1 hτ.le s).2.2.1)
+    apply add_le_add hql
+    calc
+      _ ≤ ∫ k in B \ K, (s : ℝ) * τ * b⁻¹ ^ (s + 1) ∂μ := by
+        apply setIntegral_mono_ae_restrict
+          (hDi hq (hfar.mono fun _ h => hb.trans_le h) (hqI.mono_set Set.sdiff_subset))
+          (integrable_const _)
+        filter_upwards [hfar] with k hk
+        exact ((resolvent_power_comparison hb hk hτ.le s).2.2.1).trans
+          (resolvent_power_comparison hb hk hτ.le s).2.2.2
+      _ = _ := by simp [smul_eq_mul, mul_comm]
+
+/-- The shifted-resolvent scale tends to infinity and is equivalent to
+the logarithmic scale for the original killing parameter. -/
+theorem log_killing_scale_equivalent :
+    Tendsto (fun t : ℝ => Real.log ((1 - t)⁻¹)) (𝓝[<] 1) atTop ∧
+      Tendsto (fun t : ℝ => Real.log (t / (1 - t))) (𝓝[<] 1) atTop ∧
+      (fun t : ℝ => Real.log (t / (1 - t))) ~[𝓝[<] 1]
+        (fun t => Real.log ((1 - t)⁻¹)) := by
+  let l := 𝓝[<] (1 : ℝ)
+  let e := fun t : ℝ => Real.log ((1 - t)⁻¹)
+  let E := fun t : ℝ => Real.log (t / (1 - t))
+  have ht : Tendsto (fun t : ℝ => t) l (𝓝 1) := tendsto_id.mono_left nhdsWithin_le_nhds
+  have ht₁ : ∀ᶠ t : ℝ in l, t < 1 := self_mem_nhdsWithin
+  have hkill : Tendsto (fun t : ℝ => 1 - t) l (𝓝[>] 0) := by
+    refine tendsto_nhdsWithin_iff.mpr ⟨?_, ht₁.mono fun t h => sub_pos.mpr h⟩
+    simpa only [sub_self] using (tendsto_const_nhds (x := (1 : ℝ))).sub ht
+  have he : Tendsto e l atTop := by
+    have hl := tendsto_neg_atBot_atTop.comp (Real.tendsto_log_nhdsGT_zero.comp hkill)
+    simpa only [e, Function.comp_def, Real.log_inv] using hl
+  have hlog : Tendsto Real.log l (𝓝 0) := by
+    simpa only [Real.log_one, Function.comp_def] using
+      (Real.continuousAt_log one_ne_zero).tendsto.comp ht
+  have hident : E =ᶠ[l] fun t => e t + Real.log t := by
+    filter_upwards [ht₁, ht.eventually_const_lt zero_lt_one] with t ht₁ ht₀
+    dsimp only [E, e]
+    rw [Real.log_div ht₀.ne' (sub_pos.mpr ht₁).ne', Real.log_inv]
+    ring
+  have hEquiv : E ~[l] e := by
+    rw [isEquivalent_iff_tendsto_one (he.eventually_ne_atTop 0)]
+    have hratio := hlog.div_atTop he
+    have hh := (tendsto_const_nhds (x := (1 : ℝ))).add hratio
+    rw [add_zero] at hh
+    apply hh.congr'
+    filter_upwards [hident, he.eventually_ne_atTop 0] with t ht hne
+    simp only [Pi.div_apply, ht, add_div, div_self hne]
+  exact ⟨he, hEquiv.symm.tendsto_atTop he, hEquiv⟩
 
 end PercLib.Analysis
