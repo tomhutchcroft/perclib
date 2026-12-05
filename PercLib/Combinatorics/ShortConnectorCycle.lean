@@ -12,7 +12,8 @@ public import Mathlib.Data.Nat.Dist
 
 ## Main results
 
-* A short simple connector between distant vertices of a simple path yields a long cycle.
+* `Walk.exists_isCycle_of_short_connector` turns a short simple connector between distant
+  vertices of a simple path into a cycle with a quantitative length bound.
 -/
 
 @[expose] public section
@@ -191,6 +192,7 @@ private theorem exists_large_intersection_gap {V : Type*} [DecidableEq V]
     {Q : G.Walk (P.getVert a) (P.getVert b)} (hQ : Q.IsPath)
     (hQlen : Q.length ≤ ell) (_hell : 1 ≤ ell) (hgap : ell < Nat.dist a b) :
     ∃ i j, i < j ∧ j ≤ Q.length ∧
+      Q.getVert i ∈ P.support ∧ Q.getVert j ∈ P.support ∧
       (∀ k, i < k → k < j → Q.getVert k ∉ P.support) ∧
       Nat.dist a b ≤ ell * Nat.dist (P.support.idxOf (Q.getVert i))
         (P.support.idxOf (Q.getVert j)) := by
@@ -327,13 +329,14 @@ private theorem exists_large_intersection_gap {V : Type*} [DecidableEq V]
       exact not_strictly_between_of_consecutive_pair hIsorted hij hkI hik hkj
     have hbound' := hbound
     rw [hstartIdx, hendIdx] at hbound'
-    exact ⟨i, j, hlt, hjle, hNoInter, hbound'⟩
+    exact ⟨i, j, hlt, hjle, hiMem, hjMem, hNoInter, hbound'⟩
 
 private theorem exists_path_segment {V : Type*} {G : SimpleGraph V} {u v : V}
     {p : G.Walk u v} (hp : p.IsPath) {i j : ℕ} (hij : i ≤ j)
     (hj : j ≤ p.length) :
     ∃ r : G.Walk (p.getVert i) (p.getVert j),
-      r.IsPath ∧ r.length = j - i ∧ r.IsSubwalk p := by
+      r.IsPath ∧ r.length = j - i ∧ r.IsSubwalk p ∧
+        ∀ t, t < j - i → r.getVert t = p.getVert (i + t) := by
   let r₀ := (p.drop i).take (j - i)
   have hlen : r₀.length = j - i := by
     simp [r₀, Walk.take_length, Walk.drop_length]
@@ -348,12 +351,16 @@ private theorem exists_path_segment {V : Type*} {G : SimpleGraph V} {u v : V}
     congr 1
     omega
   let r : G.Walk (p.getVert i) (p.getVert j) := r₀.copy rfl hEnd'
-  refine ⟨r, ?_, ?_, ?_⟩
+  refine ⟨r, ?_, ?_, ?_, ?_⟩
   · simpa [r] using (hp.drop i).take (j - i)
   · simpa [r, Walk.length_copy] using hlen
   · have hr₀ : r₀.IsSubwalk p :=
       (Walk.isSubwalk_take (p.drop i) (j - i)).trans (Walk.isSubwalk_drop p i)
     exact hr₀.copy rfl hEnd' rfl rfl
+  · intro t ht
+    simp only [r, Walk.getVert_copy]
+    rw [Walk.take_getVert, Walk.drop_getVert]
+    simp [Nat.min_eq_right (Nat.le_of_lt ht)]
 
 private theorem idxOf_eq_of_path_vertex {V : Type*} [DecidableEq V]
     {G : SimpleGraph V} {u v : V} {P : G.Walk u v} (hP : P.IsPath)
@@ -427,6 +434,176 @@ private theorem segment_offset_eq_start {V : Type*} {G : SimpleGraph V}
   have hni : n = i := hp.getVert_injOn hleN hleI hstart
   exact hni
 
+/-- The start vertex of a path does not occur again in its support tail. -/
+private theorem start_not_mem_support_tail {V : Type*} {G : SimpleGraph V}
+    {u v : V} {p : G.Walk u v} (hp : p.IsPath) : u ∉ p.support.tail := by
+  have hnd : (u :: p.support.tail).Nodup := by
+    rw [p.cons_tail_support]
+    exact hp.support_nodup
+  exact (List.nodup_cons.mp hnd).1
+
+/-- A simple connector of length at most `ell` between distant vertices of a simple path
+contains, together with a subpath of the original path, a cycle whose length is at least the
+index distance divided by `ell`. The connector may meet the original path internally. -/
+theorem exists_isCycle_of_short_connector {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} {u v : V} (P : G.Walk u v) (hP : P.IsPath)
+    (m a b ell : ℕ) (hm : P.length = m) (ha : a ≤ m) (hb : b ≤ m)
+    {Q : G.Walk (P.getVert a) (P.getVert b)} (hQ : Q.IsPath)
+    (hQlen : Q.length ≤ ell) (hell : 1 ≤ ell) (hgap : ell < Nat.dist a b) :
+    ∃ w, ∃ C : G.Walk w w, C.IsCycle ∧
+      (∀ e ∈ C.edges, e ∈ P.edges ∨ e ∈ Q.edges) ∧
+        Nat.dist a b ≤ ell * C.length := by
+  classical
+  obtain ⟨i, j, hij, hjle, hiMem, hjMem, hNoInter, hbound⟩ :=
+    exists_large_intersection_gap hP hm ha hb hQ hQlen hell hgap
+  let ai := P.support.idxOf (Q.getVert i)
+  let bj := P.support.idxOf (Q.getVert j)
+  have hai_le : ai ≤ P.length := by
+    have h := P.support.idxOf_lt_length_of_mem hiMem
+    rw [P.length_support] at h
+    omega
+  have hbj_le : bj ≤ P.length := by
+    have h := P.support.idxOf_lt_length_of_mem hjMem
+    rw [P.length_support] at h
+    omega
+  have hAi : P.getVert ai = Q.getVert i := P.getVert_support_idxOf hiMem
+  have hBj : P.getVert bj = Q.getVert j := P.getVert_support_idxOf hjMem
+  let lo := min ai bj
+  let hi := max ai bj
+  have hlohi : lo ≤ hi := (min_le_left _ _).trans (le_max_left _ _)
+  have hhiP : hi ≤ P.length := by
+    dsimp [hi]
+    exact max_le hai_le hbj_le
+  obtain ⟨pLow, hpLow, hpLowLen, hpLowSub, _⟩ :=
+    exists_path_segment hP hlohi hhiP
+  let pOut : G.Walk (Q.getVert i) (Q.getVert j) :=
+    if hab : ai ≤ bj then
+      pLow.copy (by simpa [lo, hi, Nat.min_eq_left hab, Nat.max_eq_right hab] using hAi)
+        (by simpa [lo, hi, Nat.min_eq_left hab, Nat.max_eq_right hab] using hBj)
+    else
+      pLow.reverse.copy
+        (by have hba : bj ≤ ai := by omega
+            simpa [lo, hi, Nat.min_eq_right hba, Nat.max_eq_left hba] using hAi)
+        (by have hba : bj ≤ ai := by omega
+            simpa [lo, hi, Nat.min_eq_right hba, Nat.max_eq_left hba] using hBj)
+  have hpOut : pOut.IsPath := by
+    by_cases hab : ai ≤ bj
+    · simpa [pOut, hab, Walk.isPath_copy] using hpLow
+    · have hba : bj ≤ ai := by omega
+      simpa [pOut, hab, Walk.isPath_copy, Walk.isPath_reverse_iff] using hpLow
+  have hpOutLen : pOut.length = Nat.dist ai bj := by
+    by_cases hab : ai ≤ bj
+    · simp [pOut, hab, Walk.length_copy, hpLowLen, lo, hi,
+        Nat.dist_eq_sub_of_le hab]
+    · have hba : bj ≤ ai := by omega
+      have hhi' : hi = ai := by simp [hi, Nat.max_eq_left hba]
+      have hlo' : lo = bj := by simp [lo, Nat.min_eq_right hba]
+      calc
+        pOut.length = hi - lo := by
+          simp [pOut, hab, Walk.length_copy, Walk.length_reverse, hpLowLen]
+        _ = Nat.dist ai bj := by rw [hhi', hlo', Nat.dist_eq_sub_of_le_right hba]
+  have hpOutSupport : pOut.support ⊆ P.support := by
+    intro z hz
+    by_cases hab : ai ≤ bj
+    · have hzLow : z ∈ pLow.support := by
+        simpa [pOut, hab, Walk.support_copy] using hz
+      exact hpLowSub.support_subset hzLow
+    · have hzRev : z ∈ pLow.reverse.support := by
+        simpa [pOut, hab, Walk.support_copy] using hz
+      have hzLow : z ∈ pLow.support := by
+        simpa [Walk.support_reverse] using hzRev
+      exact hpLowSub.support_subset hzLow
+  obtain ⟨qSeg, hqSeg, hqSegLen, hqSegSub, hqSegVert⟩ :=
+    exists_path_segment hQ (Nat.le_of_lt hij) hjle
+  let qBack := qSeg.reverse
+  have hqBack : qBack.IsPath := by
+    simpa [qBack, Walk.isPath_reverse_iff] using hqSeg
+  have hPstartNot : Q.getVert i ∉ pOut.support.tail := by
+    simpa [pOut] using start_not_mem_support_tail hpOut
+  have hQstartNot : Q.getVert j ∉ qBack.support.tail := by
+    simpa [qBack] using start_not_mem_support_tail hqBack
+  have hdisj : pOut.support.tail.Disjoint qBack.support.tail := by
+    rw [List.disjoint_left]
+    intro z hzP hzQ
+    have hzPMem : z ∈ P.support := hpOutSupport (List.mem_of_mem_tail hzP)
+    have hzNotStart : z ≠ Q.getVert i := by
+      intro hz
+      exact hPstartNot (by simpa [hz] using hzP)
+    obtain ⟨t, ht, hzt⟩ := Walk.mem_support_iff_exists_getVert.mp
+      (List.mem_of_mem_tail hzQ)
+    have hztNotEnd : z ≠ Q.getVert j := by
+      intro hz
+      exact hQstartNot (by simpa [hz] using hzQ)
+    have htpos : 0 < t := by
+      by_contra h
+      have ht0 : t = 0 := by omega
+      apply hztNotEnd
+      rw [← ht, ht0]
+      simp [qBack]
+    have htlt : t < qBack.length := by
+      by_contra h
+      have hteq : t = qBack.length := by omega
+      apply hzNotStart
+      rw [← ht, hteq]
+      simp [qBack, Walk.getVert_reverse]
+    have htltSeg : t < qSeg.length := by simpa [qBack] using htlt
+    let s := qSeg.length - t
+    have hspos : 0 < s := by dsimp [s]; omega
+    have hslt : s < qSeg.length := by dsimp [s]; omega
+    have hsltJ : s < j - i := by simpa [hqSegLen] using hslt
+    have hNo : Q.getVert (i + s) ∉ P.support := by
+      apply hNoInter (i + s) <;> omega
+    have hzQmem : Q.getVert (i + s) ∈ P.support := by
+      have hget : z = Q.getVert (i + s) := by
+        calc
+          z = qBack.getVert t := ht.symm
+          _ = qSeg.getVert s := by simp [qBack, s, Walk.getVert_reverse]
+          _ = Q.getVert (i + s) := hqSegVert s hsltJ
+      simpa [hget] using hzPMem
+    exact hNo hzQmem
+  have hlong : 1 < pOut.length := by
+    have hdist : 1 < Nat.dist ai bj := by
+      by_contra h
+      have hle : Nat.dist ai bj ≤ 1 := by omega
+      have hmul : ell * Nat.dist ai bj ≤ ell := by
+        calc
+          ell * Nat.dist ai bj ≤ ell * 1 := Nat.mul_le_mul_left ell hle
+          _ = ell := by simp
+      have : Nat.dist a b ≤ ell := hbound.trans hmul
+      omega
+    rw [hpOutLen]
+    exact hdist
+  let C := pOut.append qBack
+  have hCcyc : C.IsCycle := by
+    apply hpOut.isCycle_append hqBack hdisj
+    exact Or.inl hlong
+  have hPOutEdges : pOut.edges ⊆ P.edges := by
+    intro e he
+    by_cases hab : ai ≤ bj
+    · have heLow : e ∈ pLow.edges := by
+        simpa [pOut, hab, Walk.edges_copy] using he
+      exact hpLowSub.edges_subset heLow
+    · have heRev : e ∈ pLow.reverse.edges := by
+        simpa [pOut, hab, Walk.edges_copy] using he
+      have heLow : e ∈ pLow.edges := by
+        simpa [Walk.edges_reverse] using heRev
+      exact hpLowSub.edges_subset heLow
+  have hQBackEdges : qBack.edges ⊆ Q.edges := by
+    intro e he
+    have heSeg : e ∈ qSeg.edges := by
+      simpa [qBack, Walk.edges_reverse] using he
+    exact hqSegSub.edges_subset heSeg
+  have hCEdges : ∀ e ∈ C.edges, e ∈ P.edges ∨ e ∈ Q.edges := by
+    intro e he
+    rw [Walk.edges_append] at he
+    rcases List.mem_append.mp he with hp | hq
+    · exact Or.inl (hPOutEdges hp)
+    · exact Or.inr (hQBackEdges hq)
+  have hCLen : C.length = pOut.length + qBack.length := by simp [C]
+  have hboundC : Nat.dist a b ≤ ell * C.length := by
+    rw [hCLen, hpOutLen]
+    exact hbound.trans (Nat.mul_le_mul_left ell (Nat.le_add_right _ _))
+  exact ⟨Q.getVert i, C, hCcyc, hCEdges, hboundC⟩
 
 
 end Walk
