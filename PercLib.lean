@@ -493,6 +493,7 @@ public import PercLib.Percolation.Bond.SmallTailMass
 public import PercLib.Percolation.Bond.SpatialMoments.Defs
 public import PercLib.Percolation.Bond.SpatialMoments.Derivative
 public import PercLib.Percolation.Bond.SpatialMoments.Localization
+public import PercLib.Percolation.Bond.SpatialMoments.MomentRatioLocalization
 public import PercLib.Percolation.Bond.SpatialMoments.LocalizationMetric
 public import PercLib.Percolation.Bond.SubconfigurationBK
 public import PercLib.Percolation.Bond.SubcriticalAnalyticity
