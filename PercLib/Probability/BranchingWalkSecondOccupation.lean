@@ -205,7 +205,8 @@ private theorem pairMoment_succ [Countable S]
     (hm : ∫⁻ k, (k : ℝ≥0∞) ∂ξ = 1) (x : S) (n : ℕ) (f g : S → ℝ≥0∞) :
     pairMoment (ξ := ξ) (P := P) x (n + 1) f g =
       pairMoment (ξ := ξ) (P := P) x n (walkIntegral P f) (walkIntegral P g) +
-        factorialMoment ξ * walkIntegral (P ^ n) (fun u => walkIntegral P f u * walkIntegral P g u) x := by
+        factorialMoment ξ * walkIntegral (P ^ n)
+          (fun u => walkIntegral P f u * walkIntegral P g u) x := by
   unfold pairMoment
   rw [lintegral_brwMeasure_succ' x n (fun c => pairSum f g c.toList)]
   simp_rw [lintegral_pairSum_stepLaw hm, particleSum_const_mul]
@@ -390,7 +391,8 @@ private theorem measurable_particleSum (f : S → ℝ≥0∞) (n : ℕ) :
 private theorem equalTimeMoment_eq [Countable S]
     (hm : ∫⁻ k, (k : ℝ≥0∞) ∂ξ = 1) (x : S) (f g : S → ℝ≥0∞) :
     equalTimeMoment (ξ := ξ) (P := P) x f g =
-      sumWalk P (fun u => f u * g u) x + factorialMoment ξ * sumWalk P (equalTimeSource P f g) x := by
+      sumWalk P (fun u => f u * g u) x +
+        factorialMoment ξ * sumWalk P (equalTimeSource P f g) x := by
   unfold equalTimeMoment
   simp_rw [particleSum_mul, lintegral_add_left (measurable_particleSum (fun u => f u * g u) _),
     lintegral_particleSum_brw hm]
