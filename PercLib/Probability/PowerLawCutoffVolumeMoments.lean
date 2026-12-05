@@ -215,17 +215,18 @@ theorem integral_rpow_bounds_of_power_law_cutoff_tail [IsProbabilityMeasure μ]
 
 /-- Under the same cutoff tails, the mean is of order `z^(1-a)` and the ratio
 of the second to the first moment is of order `z`. All four constants can be
-chosen before the cutoff scale and the random variable. -/
-theorem exists_mean_and_second_moment_ratio_bounds [IsProbabilityMeasure μ]
-    {a c C b : ℝ} (ha : 0 < a) (ha1 : a < 1) (hc : 0 < c) (hC : 0 < C) (hb : 0 < b) :
+chosen before the probability space, cutoff scale and random variable. -/
+theorem exists_mean_and_second_moment_ratio_bounds.{u} {a c C b : ℝ}
+    (ha : 0 < a) (ha1 : a < 1) (hc : 0 < c) (hC : 0 < C) (hb : 0 < b) :
     ∃ L U L' U' : ℝ, 0 < L ∧ 0 < U ∧ 0 < L' ∧ 0 < U' ∧
-      ∀ {T : Ω → ℕ}, Measurable T → ∀ {z : ℝ}, 2 ≤ z →
-      (∀ n : ℕ, 1 ≤ n → μ {ω | n ≤ T ω} ≤
+      ∀ {Ω' : Type u} [MeasurableSpace Ω'] (ν : Measure Ω') [IsProbabilityMeasure ν]
+        {T : Ω' → ℕ}, Measurable T → ∀ {z : ℝ}, 2 ≤ z →
+      (∀ n : ℕ, 1 ≤ n → ν {ω | n ≤ T ω} ≤
         ENNReal.ofReal (C * (n : ℝ) ^ (-a) * Real.exp (-b * n / z))) →
       (∀ n : ℕ, 1 ≤ n → (n : ℝ) ≤ z →
-        ENNReal.ofReal (c * (n : ℝ) ^ (-a)) ≤ μ {ω | n ≤ T ω}) →
-      let m₁ := ∫ ω, (T ω : ℝ) ∂μ
-      let m₂ := ∫ ω, (T ω : ℝ) ^ 2 ∂μ
+        ENNReal.ofReal (c * (n : ℝ) ^ (-a)) ≤ ν {ω | n ≤ T ω}) →
+      let m₁ := ∫ ω, (T ω : ℝ) ∂ν
+      let m₂ := ∫ ω, (T ω : ℝ) ^ 2 ∂ν
       L * z ^ (1 - a) ≤ m₁ ∧ m₁ ≤ U * z ^ (1 - a) ∧ L' * z ≤ m₂ / m₁ ∧ m₂ / m₁ ≤ U' * z := by
   let L (k : ℝ) := c / (2 : ℝ) ^ (k - a)
   let U (k : ℝ) := k * max C (Real.exp b) * b ^ (-(k - a)) * Real.Gamma (k - a)
@@ -239,7 +240,7 @@ theorem exists_mean_and_second_moment_ratio_bounds [IsProbabilityMeasure μ]
   have ha2 : a < 2 := by linarith
   refine ⟨L 1, U 1, L 2 / U 1, U 2 / L 1, hL 1, hU 1 ha1,
     div_pos (hL _) (hU _ ha1), div_pos (hU _ ha2) (hL _), ?_⟩
-  intro T hT z hz hhi hlo m₁ m₂
+  intro Ω' instSpace ν instProbability T hT z hz hhi hlo m₁ m₂
   have h₁ := (integral_rpow_bounds_of_power_law_cutoff_tail hT ha ha1 hc hC hb hz hhi hlo).2
   have h₂ := (integral_rpow_bounds_of_power_law_cutoff_tail hT ha ha2 hc hC hb hz hhi hlo).2
   have hm₁ : L 1 * z ^ (1 - a) ≤ m₁ ∧ m₁ ≤ U 1 * z ^ (1 - a) := by
