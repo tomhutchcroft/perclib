@@ -261,4 +261,93 @@ theorem norm_boxStep_convolutionPow_le_symbol_integral {d L : ℕ} (hd : 1 ≤ d
   rw [hre, neg_mul, ← mul_neg, ← Complex.ofReal_neg, mul_comm Complex.I,
     Complex.norm_exp_ofReal_mul_I, mul_one]
 
+/-- Fourier bound for every coefficient of order at least two, outside the period-two case. -/
+theorem norm_boxStep_convolutionPow_le_gaussian_add_geometric (d : ℕ) (hd : 1 ≤ d) :
+    ∃ c > 0, ∀ L : ℕ, 1 ≤ L → (d ≠ 1 ∨ L ≠ 1) → ∀ (m : ℕ) (x : Fin d → ℤ),
+      ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) (m + 2) x‖ ≤
+        ((2 * Real.pi) ^ d)⁻¹ *
+            Real.sqrt (Real.pi / (((m : ℝ) + 2) * c * (L : ℝ) ^ 2)) ^ d +
+          Real.exp (-c) ^ m * (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)⁻¹ := by
+  obtain ⟨c, hc, h⟩ := boxStep_symbol_pow_integral_le d hd
+  exact ⟨c, hc, fun L hL hex m x =>
+    (norm_boxStep_convolutionPow_le_symbol_integral hd hL (m + 2) x).trans (h L hL hex m)⟩
+
+/-- A local bound uniform in box size outside the period-two case. -/
+theorem norm_boxStep_convolutionPow_le_of_nonexception (d : ℕ) (hd : 1 ≤ d) :
+    ∃ C > 0, ∀ L : ℕ, 1 ≤ L → (d ≠ 1 ∨ L ≠ 1) → ∀ (m : ℕ) (x : Fin d → ℤ),
+      ‖latticeConvolutionPow (fun z => (boxStep d L z : ℂ)) (m + 2) x‖ ≤
+        C * (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)⁻¹ * (Real.sqrt ((m : ℝ) + 2) ^ d)⁻¹ := by
+  obtain ⟨c, hc, h⟩ := norm_boxStep_convolutionPow_le_gaussian_add_geometric d hd
+  let A := (3 * Real.sqrt (Real.pi / c) / (2 * Real.pi)) ^ d
+  let H := (d.factorial : ℝ) * Real.exp (2 * c) / c ^ d
+  refine ⟨A + H, by dsimp [A, H]; positivity, ?_⟩
+  intro L hL hex m x
+  let D : ℝ := (((2 * L + 1) ^ d - 1 : ℕ) : ℝ)
+  let n : ℝ := (m : ℝ) + 2
+  have hL' : (1 : ℝ) ≤ L := by exact_mod_cast hL
+  have hLp : (0 : ℝ) < L := by linarith
+  have hn : 1 ≤ n := by dsimp [n]; have hm : (0 : ℝ) ≤ m := Nat.cast_nonneg m; linarith
+  have hnp : 0 < n := by linarith
+  have hdpos : 0 < (2 * L + 1) ^ d - 1 := by
+    have hp := one_lt_pow₀ (show 1 < 2 * L + 1 by omega) (show d ≠ 0 by omega)
+    omega
+  have hDpos : 0 < D := by dsimp [D]; exact_mod_cast hdpos
+  have hD : D ≤ (3 * (L : ℝ)) ^ d := by
+    calc
+      D ≤ (((2 * L + 1) ^ d : ℕ) : ℝ) := by
+        dsimp [D]
+        exact_mod_cast (Nat.sub_le ((2 * L + 1) ^ d) 1)
+      _ ≤ _ := by
+        push_cast
+        apply pow_le_pow_left₀ (by positivity)
+        linarith
+  have hnear : ((2 * Real.pi) ^ d)⁻¹ *
+      Real.sqrt (Real.pi / (n * c * (L : ℝ) ^ 2)) ^ d ≤
+        A * D⁻¹ * (Real.sqrt n ^ d)⁻¹ := by
+    have hsqrt : Real.sqrt (Real.pi / (n * c * (L : ℝ) ^ 2)) =
+        Real.sqrt (Real.pi / c) / (Real.sqrt n * L) := by
+      rw [show Real.pi / (n * c * (L : ℝ) ^ 2) =
+        (Real.pi / c) / (n * (L : ℝ) ^ 2) by field_simp]
+      rw [Real.sqrt_div (by positivity), Real.sqrt_mul hnp.le, Real.sqrt_sq hLp.le]
+    have hi : ((3 * (L : ℝ)) ^ d)⁻¹ ≤ D⁻¹ :=
+      inv_anti₀ hDpos hD
+    calc
+      _ = A * ((3 * (L : ℝ)) ^ d)⁻¹ * (Real.sqrt n ^ d)⁻¹ := by
+        rw [hsqrt]
+        dsimp [A]
+        simp only [div_pow, mul_pow]
+        have hsn : 0 < Real.sqrt n := Real.sqrt_pos.2 hnp
+        field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left hi (by dsimp [A]; positivity)) (by positivity)
+  have hfar : Real.exp (-c) ^ m ≤ H * (Real.sqrt n ^ d)⁻¹ := by
+    have hs : Real.sqrt n ≤ n := by
+      rw [Real.sqrt_le_left hnp.le]
+      nlinarith only [hn]
+    have hp := Real.pow_div_factorial_le_exp (c * n) (by positivity) d
+    have hpow : (Real.sqrt n) ^ d ≤ n ^ d := pow_le_pow_left₀ (Real.sqrt_nonneg _) hs d
+    have haux : (c ^ d * n ^ d) ≤ (d.factorial : ℝ) * Real.exp (c * n) := by
+      rw [← mul_pow]
+      exact ((div_le_iff₀ (show (0 : ℝ) < (d.factorial : ℝ) by positivity)).1 hp).trans_eq
+        (mul_comm _ _)
+    rw [← Real.exp_nat_mul, ← div_eq_mul_inv]
+    apply (le_div_iff₀ (by positivity : 0 < Real.sqrt n ^ d)).2
+    calc
+      _ ≤ Real.exp ((m : ℝ) * -c) * n ^ d := mul_le_mul_of_nonneg_left hpow (by positivity)
+      _ ≤ Real.exp ((m : ℝ) * -c) * ((d.factorial : ℝ) * Real.exp (c * n) / c ^ d) := by
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        exact (le_div_iff₀ (by positivity)).2 (by simpa [mul_comm] using haux)
+      _ = H := by
+        dsimp [H, n]
+        rw [← mul_div_assoc, mul_left_comm, ← Real.exp_add]
+        congr 3
+        ring
+  refine (h L hL hex m x).trans ?_
+  change _ ≤ (A + H) * D⁻¹ * (Real.sqrt n ^ d)⁻¹
+  have hf := mul_le_mul_of_nonneg_right hfar (show 0 ≤ D⁻¹ by positivity)
+  calc
+    _ ≤ A * D⁻¹ * (Real.sqrt n ^ d)⁻¹ + (H * (Real.sqrt n ^ d)⁻¹) * D⁻¹ :=
+      add_le_add hnear hf
+    _ = _ := by ring
+
 end PercLib.Analysis
