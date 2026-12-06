@@ -447,6 +447,8 @@ T_\eta:=\sum_x\|x\|_\infty^2\tau_r(0,x)^\eta\leq C_\eta r^{2+d-\eta(d-\alpha)}.$
 =C M_2 S_{1/2}\leq C r^\theta M_2.$$</div>
 <p>The higher-order probability inequality remains a hypothesis. The summation argument alone is not a proof of the decision-tree inequality.</p>
 
+<p><em>A cycle with doubled edges.</em> Label a four-cycle $1,2,3,4$ in cyclic order, pin vertex $1$, and give each cycle edge multiplicity two. This gives a $4$-regular multigraph with connected prefixes. The earlier-vertex sums are $(Q_1,Q_2,Q_3,Q_4)=(0,2,2,4)$: the final vertex receives both incident multiplicities, including the closing edge to vertex $1$. The normalized exponents are $0,\tfrac12,\tfrac12,1$ and sum to $2=k/2$.</p>
+
 
 ## Connected mass in two separated windows {#section-separated-window-mass}
 
