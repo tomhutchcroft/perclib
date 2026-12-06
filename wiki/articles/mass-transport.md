@@ -56,6 +56,8 @@
 <p>On $\mathbb Z$, sending one unit from $x$ to $x+1$ gives incoming and outgoing mass one at every vertex. On a measure space of total mass two, both integrals of this deterministic transport equal two.</p>
 <p>Independent continuous marks give an equivariant representative of each finite <a href="/articles/connectivity/">cluster</a> by selecting its least-marked vertex. The <a href="/tag/4SZ9/">finite-cluster formula</a> gives the density of these representatives. Selecting the least vertex in a fixed external enumeration is a rule whose equivariance must be checked separately.</p>
 
+<p>For a <a href="/tag/SCGY/">transport on triples</a>, take nonnegative, finitely supported weights $a,b$ on $\mathbb Z$ and set $F(x_1,x_2,x_3)=a(x_2-x_1)b(x_3-x_2)$. With $x_1=0$, the two successive displacements $u=x_2-x_1$ and $v=x_3-x_2$ give the tuple $(0,u,u+v)$. With $x_2=0$, they give $(-u,0,v)$. In either sum every pair $(u,v)$ appears once and contributes $a(u)b(v)$, so both sums equal $(\sum_u a(u))(\sum_v b(v))$.</p>
+
 ## Idea of the proof {#section-idea}
 
 <p>Translation by the inverse of the sender moves each incoming term to an outgoing term. For a random transport, taking expectations first gives a deterministic transport to which the reindexing applies. Inside a finite cluster, each vertex divides its mass evenly among the cluster members. For a proposed infinite-cluster representative, sending one unit per vertex gives infinite incoming mass at any selected vertex and at most one unit of outgoing mass.</p>

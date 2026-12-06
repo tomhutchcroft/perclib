@@ -5,6 +5,8 @@ How the maintainers integrate finished work. The rules for contributors are in
 [CONTRIBUTING.md](../CONTRIBUTING.md); decisions in [DECISIONS.md](DECISIONS.md) (D-34,
 D-35 above all); current progress in [STATUS.md](STATUS.md).
 
+Pull requests from `work/codex-pub-*` branches are reviewed and merged by the Codex coordinator, as delegated in [CODEX-COORDINATOR.md](CODEX-COORDINATOR.md).
+
 ## 1. Integrate finished work, as one gated batch
 
 For each finished branch or pull request:

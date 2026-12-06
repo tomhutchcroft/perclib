@@ -35,6 +35,31 @@
 
 <a id="tag-8WO7" data-assertion="proposition" data-title="Critical survival probability with finite nonzero variance"></a><p>Under the same assumptions $m=1$ and $0&lt;\sigma^2&lt;\infty$,</p><div class="math-display">$$\mathbb P(Z_n&gt;0)\sim\frac{2}{\sigma^2 n}.$$</div><p><em>Proof.</em> Write $r_n=\mathbb P(Z_n&gt;0)$. Extinction gives $r_n\downarrow0$, and the offspring decomposition gives $r_{n+1}=1-\phi(1-r_n)$. The second-order expansion therefore yields</p><div class="math-display">$$r_{n+1}=r_n-\frac{\sigma^2}{2}r_n^2+o(r_n^2).$$</div><p>Each $r_n$ is positive: the offspring law gives positive probability to at least one child, and a lineage can continue for any fixed finite number of generations. Since $r_{n+1}/r_n\to1$,</p><div class="math-display">$$\frac1{r_{n+1}}-\frac1{r_n}=\frac{r_n-r_{n+1}}{r_nr_{n+1}}\longrightarrow\frac{\sigma^2}{2}.$$</div><p>Summing these increments and taking their arithmetic mean gives $1/(nr_n)\to\sigma^2/2$.</p>
 
+## The critical binomial logarithmic correction {#section-binomial-survival-log}
+
+<p>Fix an integer $b\ge2$ and let $u_n$ be survival to generation $n$ from one ancestor with offspring law $\operatorname{Binomial}(b,1/b)$. The <a href="/tag/8WO7/">critical survival equivalent</a> has a logarithmic relative correction:</p>
+<div class="math-display">$$
+u_n=\frac{2b}{(b-1)n}
+\left(1-\frac{b+1}{3(b-1)}\frac{\log n}{n}+O_b(n^{-1})\right).
+$$</div>
+<p>For critical bond percolation on a tree of degree $b+1$, the root has $b+1$ potential children and other vertices have $b$. Its generation-$n$ survival probability is asymptotic to $2(b+1)/((b-1)n)$.</p>
+
+<p><em>Idea.</em> In the reciprocal survival recurrence, the quadratic term gives a constant increment. The cubic term and the square of the quadratic term together give an increment proportional to $u_n$. Summing that increment produces the logarithm.</p>
+
+<details><summary>Proof by summing reciprocal increments</summary>
+
+<p>Independence of the potential branches gives $u_{n+1}=1-(1-u_n/b)^b$ and $u_0=1$. Write $a=(b-1)/(2b)$ and $c=(b-1)(b-2)/(6b^2)$. The binomial expansion gives $u_{n+1}=u_n-au_n^2+cu_n^3+O_b(u_n^4)$. Since $u_n\sim 1/(an)$ by the critical survival equivalent, the reciprocal expansion is valid for large $n$ and gives</p>
+<div class="math-display">$$
+\frac1{u_{n+1}}-\frac1{u_n}=a+(a^2-c)u_n+O_b(u_n^2).
+$$</div>
+<p>First summing the $O_b(1/n)$ error gives $1/u_n=an+O_b(\log n)$. Inverting yields $u_n=1/(an)+O_b(\log n/n^2)$. The new error is summable, as is $u_n^2$, so a second summation gives</p>
+<div class="math-display">$$
+\frac1{u_n}=an+\frac{a^2-c}{a}\log n+O_b(1).
+$$</div>
+<p>Inverting again yields the stated relative correction since $(a^2-c)/a^2=(b+1)/(3(b-1))$ and $(\log n/n)^2=O(1/n)$. The positive coefficient and unboundedness of $\log n$ rule out an $O_b(n^{-1})$ relative error for the leading equivalent alone. For the root with $b+1$ potential children, the generation-$n$ survival probability is $1-(1-u_{n-1}/b)^{b+1}\sim (b+1)u_{n-1}/b$, giving the asserted prefactor.</p>
+
+</details>
+
 ## Population size conditional on survival {#section-yaglom}
 
 <a id="tag-AYHV" data-assertion="theorem" data-title="Yaglom's exponential population limit with finite offspring variance"></a>
@@ -238,6 +263,12 @@
 d_f(s,t)=f(s)+f(t)-2m_f(s,t).$$</div>
 <p>Identify $s$ and $t$ when $d_f(s,t)=0$. The resulting compact metric tree is denoted $\mathcal T_f$, with quotient map $\pi_f$, root $\rho_f=\pi_f(0)$, and probability measure $\nu_f=(\pi_f)_*\operatorname{Leb}_{[0,1]}$. If $e$ is a standard Brownian excursion of duration one, we use the Brownian continuum random tree $\mathcal T_{2e}$, with this root and mass measure. The alternative convention $\mathcal T_e$ divides all distances by two and leaves total mass one.</p>
 <p>The triangle inequality follows by splitting the interval between three times at the middle time and taking its smaller minimum. Continuity makes the quotient compact. Its root-to-$\pi_f(t)$ segment can be parametrized by height: for $0\leq h\leq f(t)$ take the last $s\leq t$ with $f(s)=h$. The resulting classes have pairwise distance equal to the difference of their heights. For two times $s\leq t$, these segments coincide up to height $m_f(s,t)$ and separate above it, giving a path of length $d_f(s,t)$. At any height $h$, the components of $\{u:f(u)&gt;h\}$ encode the distinct branches above that height. A path leaving one such branch must pass through its height-$h$ attachment point. This forces the displayed path, so the quotient is a real tree. These observations also allow excursions with interior zeros and the zero function.</p>
+
+:::details The metric quotient on an interval of arbitrary duration
+<p>The same formula defines a pseudometric for a continuous real contour $f$ on $[0,a]$ with $a\geq0$, even when the contour takes negative values. For unordered intervals write $I(s,t)=[s\wedge t,s\vee t]$. If a minimizer of $f$ on $I(s,u)$ lies in $I(s,t)$, then $m_f(s,t)\leq m_f(s,u)$ and $m_f(t,u)\leq f(t)$. If it lies in $I(t,u)$, interchange the two roles. Since $I(s,u)\subseteq I(s,t)\cup I(t,u)$, this gives $m_f(s,t)+m_f(t,u)\leq m_f(s,u)+f(t)$, which is the triangle inequality for $d_f$.</p>
+<p>For $t$ close to $s$, all points between them are close to $s$. Continuity at $s$ therefore makes both $f(t)$ and the interval minimum close to $f(s)$, so $d_f(s,t)\to0$. The quotient map is continuous, and its image is compact. Distinct times can have the same image. For the tent $f(t)=\min(t,1-t)$ on $[0,1]$, the endpoints are identified and the midpoint lies at distance $1/2$ from their image.</p>
+<p>Pushing forward Lebesgue measure restricted to $[0,a]$ gives total mass $a$. For $a&gt;0$, dividing by $a$ gives a probability measure. At $a=0$, the quotient consists of a single point with zero mass under the unnormalized convention.</p>
+:::
 
 ## Contours, distances and vertex mass {#section-contour-metric-transfer}
 
