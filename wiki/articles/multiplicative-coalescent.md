@@ -59,6 +59,7 @@
 <p>Suppose the initial partition has two blocks of sizes $a$ and $b$. Their merger time is the minimum of the $ab$ independent rate-one edge clocks joining the blocks, so the probability that both blocks are still present at time $t$ is $e^{-abt}$. After the merger there is one block of size $a+b$. Consequently</p>
 <div class="math-display">$$\mathbb E S_p(X_t)=e^{-abt}(a^p+b^p)+(1-e^{-abt})(a+b)^p.$$</div>
 <p>For $p=2$ this gives $\frac{d}{dt}\mathbb E S_2(X_t)=2a^2b^2e^{-abt}$. The <a href="/tag/22H8/">second-moment equation</a> gives the same derivative since $S_2^2-S_4$ equals $2a^2b^2$ before the merger and zero afterwards.</p>
+<p>For the same two blocks, $S_2(X_t)=a^2+b^2+2ab\,\mathbf 1_{\{T\leq t\}}$, where $T$ is the merger time. The indicator has success probability $1-e^{-abt}$, so $\operatorname{Var}(S_2(X_t))=(2ab)^2e^{-abt}(1-e^{-abt})$. This gives an explicit instance of the <a href="/tag/C1BP/">variance equation</a>.</p>
 
 ## Moment equations {#section-coalescent-moments}
 
