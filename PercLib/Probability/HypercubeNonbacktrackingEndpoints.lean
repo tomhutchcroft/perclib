@@ -135,6 +135,100 @@ theorem hypercubeNonbacktrackingEndpointCount_two {m : ℕ}
   have hwords := Fintype.card_subtype_eq_or_eq_of_ne hne
   exact hwords
 
+/-- The three-step words ending at a fixed weight-one vertex are `a, i, a`. -/
+theorem hypercubeNonbacktrackingEndpointCount_three {m : ℕ}
+    (i : Fin m) :
+    hypercubeNonbacktrackingEndpointCount m 3 (hypercubeWeightOneEndpoint i) = m - 1 := by
+  classical
+  have hvalid (a : Fin m) (ha : a ≠ i) :
+      hypercubeWordValid (hypercubeWordThree a i a) := by
+    simp [hypercubeWordValid, hypercubeWordThree, List.isChain_cons_cons,
+      ne_comm, ha, ha.symm]
+  have hendpoint (a : Fin m) :
+      hypercubeWordEndpoint (hypercubeWordThree a i a) = hypercubeWeightOneEndpoint i := by
+    rw [hypercubeWordEndpoint_three]
+    ext k
+    by_cases hka : k = a
+    · subst k
+      by_cases hai : a = i
+      · subst i
+        simp [hypercubeCoordinateStep, hypercubeWeightOneEndpoint,
+          ZModModule.add_self]
+      · simp [hypercubeCoordinateStep, hypercubeWeightOneEndpoint,
+          hai, ZModModule.add_self]
+    · simp [hypercubeCoordinateStep, hypercubeWeightOneEndpoint, hka]
+  have hchar (w : Fin 3 → Fin m) :
+      (hypercubeWordValid w ∧ hypercubeWordEndpoint w = hypercubeWeightOneEndpoint i) ↔
+        ∃ a, a ≠ i ∧ w = hypercubeWordThree a i a := by
+    constructor
+    · rintro ⟨hw, he⟩
+      let a := w 0
+      let b := w 1
+      let c := w 2
+      have hchain : b ≠ a ∧ c ≠ b := by
+        simpa [a, b, c, hypercubeWordValid, List.isChain_cons_cons] using hw
+      have hab : a ≠ b := Ne.symm hchain.1
+      have hbc : b ≠ c := Ne.symm hchain.2
+      have hword : w = hypercubeWordThree a b c := by
+        ext k
+        fin_cases k <;> simp [a, b, c, hypercubeWordThree]
+      rw [hword, hypercubeWordEndpoint_three] at he
+      have hexp : hypercubeCoordinateStep a + hypercubeCoordinateStep b +
+          hypercubeCoordinateStep c = hypercubeCoordinateStep i := by
+        simpa only [hypercubeWeightOneEndpoint] using he
+      by_cases hac : a = c
+      · have hbi : b = i := by
+          have h := congrFun hexp b
+          by_cases hbi : b = i
+          · exact hbi
+          · simp [hypercubeCoordinateStep, hbc, hac, hbi] at h
+        have hai : a ≠ i := by
+          intro hai
+          apply hab
+          rw [hai, hbi]
+        refine ⟨a, hai, ?_⟩
+        ext k
+        fin_cases k <;> simp [a, b, c, hypercubeWordThree, hbi, hac]
+      · have hai : a = i := by
+          have h := congrFun hexp a
+          by_cases hai : a = i
+          · exact hai
+          · simp [hypercubeCoordinateStep, hab, hac, hai] at h
+        have hci : c = i := by
+          have h := congrFun hexp c
+          by_cases hci : c = i
+          · exact hci
+          · simp [hypercubeCoordinateStep, Ne.symm hbc, Ne.symm hac, hci] at h
+        exact (hac (hai.trans hci.symm)).elim
+    · rintro ⟨a, hai, rfl⟩
+      exact ⟨hvalid a hai, hendpoint a⟩
+  let e : {w : Fin 3 → Fin m //
+      hypercubeWordValid w ∧
+        hypercubeWordEndpoint w = hypercubeWeightOneEndpoint i} ≃
+      {a : Fin m // a ≠ i} :=
+      { toFun := fun w => ⟨w.val 0, by
+          rcases (hchar w).mp w.property with ⟨a, hai, hwa⟩
+          have h0 : w.val 0 = a := by simpa [hypercubeWordThree] using congrFun hwa 0
+          exact h0 ▸ hai⟩
+        invFun := fun a => ⟨hypercubeWordThree a.val i a.val,
+          (hchar (hypercubeWordThree a.val i a.val)).mpr
+            ⟨a.val, a.property, rfl⟩⟩
+        left_inv := by
+          intro w
+          apply Subtype.ext
+          rcases (hchar w).mp w.property with ⟨a, hai, hwa⟩
+          have h0 : w.val 0 = a := by simpa [hypercubeWordThree] using congrFun hwa 0
+          change hypercubeWordThree (w.val 0) i (w.val 0) = w.val
+          rw [h0]
+          exact hwa.symm
+        right_inv := by
+          intro a
+          apply Subtype.ext
+          rfl }
+  rw [hypercubeNonbacktrackingEndpointCount, Fintype.card_congr e]
+  rw [Fintype.card_subtype_compl (fun a : Fin m => a = i)]
+  simp
+
 end PercLib.Probability
 
 end
