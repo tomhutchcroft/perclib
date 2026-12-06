@@ -2568,6 +2568,40 @@ private theorem three_class_partition_threshold_count_eq {X : Type*} [MetricSpac
         (by intro x _ y _; exact hAll x y)
     simp [S, h12, h23, h31, hqcard]
 
+private theorem exists_pairwise_threshold_count_eq_partition {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hA : 3 ≤ A.card) (hDpos : 0 < Metric.diam (A : Set X))
+    [Fintype (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))]
+    (hquot : 2 ≤ Fintype.card (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))) :
+    ∃ P Q R : Finset A,
+      P ∪ Q ∪ R = Finset.univ ∧ Disjoint P Q ∧ Disjoint Q R ∧ Disjoint R P ∧
+      P.Nonempty ∧ Q.Nonempty ∧ R.Nonempty ∧
+      ∀ t (ht : 0 ≤ t),
+        ∀ [Fintype (Quotient (ultrametricThresholdSetoid A hUltra t ht))],
+        ∀ [DecidableEq (Quotient (ultrametricThresholdSetoid A hUltra t ht))],
+        (if ((P ∪ Q).image (Quotient.mk (ultrametricThresholdSetoid A hUltra t ht))).card = 1
+          then 0 else
+          ((P ∪ Q).image (Quotient.mk (ultrametricThresholdSetoid A hUltra t ht))).card) +
+        (if ((Q ∪ R).image (Quotient.mk (ultrametricThresholdSetoid A hUltra t ht))).card = 1
+          then 0 else
+          ((Q ∪ R).image (Quotient.mk (ultrametricThresholdSetoid A hUltra t ht))).card) +
+        (if ((R ∪ P).image (Quotient.mk (ultrametricThresholdSetoid A hUltra t ht))).card = 1
+          then 0 else
+          ((R ∪ P).image (Quotient.mk (ultrametricThresholdSetoid A hUltra t ht))).card) =
+        2 * (if Fintype.card (Quotient (ultrametricThresholdSetoid A hUltra t ht)) = 1
+          then 0 else Fintype.card (Quotient (ultrametricThresholdSetoid A hUltra t ht))) := by
+  by_cases hlarge : 2 < Fintype.card (Quotient
+      (ultrametricStrictThresholdSetoid A hUltra (Metric.diam (A : Set X)) hDpos))
+  · exact three_class_partition_threshold_count_eq A hUltra hDpos hlarge
+  · have htwo : Fintype.card (Quotient
+        (ultrametricStrictThresholdSetoid A hUltra (Metric.diam (A : Set X)) hDpos)) = 2 := by
+      omega
+    exact nested_partition_threshold_count_eq A hUltra hA hDpos htwo
+
 private theorem sum_three_weighted_coefficients_le {K : ℕ} (c₁ c₂ c₃ c g : ℕ → ℝ)
     (hcoeff : ∀ i ∈ Finset.Ico 0 K, c₁ i + c₂ i + c₃ i ≤ 2 * c i)
     (hzero : c₁ 0 + c₂ 0 + c₃ 0 = 2 * c 0)
