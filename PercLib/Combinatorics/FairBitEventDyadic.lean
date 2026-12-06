@@ -13,6 +13,7 @@ public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Nat.Prime.Basic
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.Probability.UniformOn
+public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.NormNum
 
 /-! # Finite fair-bit event probabilities
@@ -57,9 +58,9 @@ theorem fairBitEvent_uniformOn_univ_ne_one_third {I : Type*} [Fintype I]
       ((1 : ℝ≥0∞) / 3).toReal := congrArg ENNReal.toReal h
   rw [ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_pow,\n    ENNReal.toReal_ofNat] at hreal
   have hnat : 3 * E.card = 2 ^ Fintype.card I := by
-    have := congrArg (fun x : ℝ => x * (3 * (2 ^ Fintype.card I : ℕ))) hreal
-    norm_num at this
-    exact_mod_cast this
+    have h := hreal
+    field_simp at h
+    exact_mod_cast h
   have hdiv : 3 ∣ 2 ^ Fintype.card I := ⟨E.card, by simpa [Nat.mul_comm] using hnat⟩
   have hdiv2 : 3 ∣ 2 := Nat.Prime.dvd_of_dvd_pow Nat.prime_three hdiv
   norm_num at hdiv2
