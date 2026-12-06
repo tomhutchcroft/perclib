@@ -628,6 +628,7 @@ public import PercLib.Percolation.Bond.VolumeTails
 public import PercLib.Percolation.Bond.WalkSum
 public import PercLib.Percolation.Bond.WeightedDisjointWitnesses
 public import PercLib.Percolation.Bond.WindowFibreMajorant
+public import PercLib.Percolation.Bond.WindowMassExponential
 public import PercLib.Percolation.Bond.WindowMassMoments
 public import PercLib.Percolation.Bond.WindowPartition
 public import PercLib.Percolation.Bond.WiredDerivative
