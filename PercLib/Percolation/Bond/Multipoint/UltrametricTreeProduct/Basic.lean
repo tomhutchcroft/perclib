@@ -457,6 +457,35 @@ private theorem strictDiameterBlock_card_lt {X : Type*} [MetricSpace X]
   have hcard := Finset.card_lt_card hproper
   simpa [Fintype.card_coe] using hcard
 
+private theorem exists_rooted_parent_factor_eq_diam_of_card_eq_one {X : Type*}
+    [MetricSpace X] [DecidableEq X] (A : Finset X) (hA : A.card = 1) :
+    ∃ r : A, ∃ p : A → A,
+      p r = r ∧ (∀ x, ∃ n, p^[n] x = r) ∧
+      ∏ x : A, Metric.diam (if x = r then (A : Set X)
+        else insert (p x : X) ((↑) '' {y : A | ∃ n, p^[n] y = x})) =
+        Metric.diam (A : Set X) ∧
+      ∏ x ∈ Finset.univ.erase r,
+        Metric.diam (insert (p x : X) ((↑) '' {y : A | ∃ n, p^[n] y = x})) = 1 := by
+  classical
+  obtain ⟨a, ha⟩ := Finset.card_eq_one.mp hA
+  have haA : a ∈ A := by rw [ha]; simp
+  let r : A := ⟨a, haA⟩
+  have huniq : ∀ x : A, x = r := by
+    intro x
+    apply Subtype.ext
+    have hx : (x : X) = a := by simpa [ha] using x.property
+    exact hx
+  have huniv : (Finset.univ : Finset A) = {r} := by
+    ext x
+    simp [huniq x]
+  refine ⟨r, fun _ => r, rfl, ?_, ?_, ?_⟩
+  · intro x
+    exact ⟨0, by simpa using huniq x⟩
+  · rw [huniv]
+    simp [r]
+  · rw [huniv]
+    simp
+
 /-- The largest distance in `A` strictly below its diameter. This threshold separates exactly
 the maximal strict-diameter classes. -/
 private noncomputable def largest_strict_diameter_threshold {X : Type*} [MetricSpace X]
