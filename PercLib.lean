@@ -38,6 +38,7 @@ public import PercLib.Analysis.ModelNorm.Defs
 public import PercLib.Analysis.MomentHierarchy
 public import PercLib.Analysis.MonotoneDerivLimit
 public import PercLib.Analysis.MultiplicativeDecrement
+public import PercLib.Analysis.NonbacktrackingLatticeCounts
 public import PercLib.Analysis.PowerLawConvolution
 public import PercLib.Analysis.QuadraticRecursion
 public import PercLib.Analysis.ReciprocalCutoff
