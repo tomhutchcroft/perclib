@@ -2224,7 +2224,8 @@ private theorem exists_two_class_partition_with_nonsingleton_class {X : Type*}
     [DecidableEq (Quotient S)] (hquot : Fintype.card (Quotient S) = 2)
     (hA : 3 ≤ A.card) :
     ∃ B C : Finset A,
-      B ∪ C = Finset.univ ∧ Disjoint B C ∧ B.Nonempty ∧ C.Nonempty ∧ 2 ≤ B.card := by
+      B ∪ C = Finset.univ ∧ Disjoint B C ∧ B.Nonempty ∧ C.Nonempty ∧ 2 ≤ B.card ∧
+      (∀ x ∈ B, ∀ y ∈ B, S.r x y) ∧ (∀ x ∈ C, ∀ y ∈ C, S.r x y) := by
   classical
   have hlabelsCard : 1 < (Finset.univ : Finset (Quotient S)).card := by
     rw [Finset.card_univ, hquot]
@@ -2278,14 +2279,22 @@ private theorem exists_two_class_partition_with_nonsingleton_class {X : Type*}
     have := congrArg Finset.card hcover
     rw [Finset.card_union_of_disjoint hBC] at this
     simpa using this
+  have hBrel : ∀ x ∈ B, ∀ y ∈ B, S.r x y := by
+    intro x hx y hy
+    exact Quotient.exact (((Finset.mem_filter.mp hx).2).trans
+      ((Finset.mem_filter.mp hy).2).symm)
+  have hCrel : ∀ x ∈ C, ∀ y ∈ C, S.r x y := by
+    intro x hx y hy
+    exact Quotient.exact (((Finset.mem_filter.mp hx).2).trans
+      ((Finset.mem_filter.mp hy).2).symm)
   by_cases hBcard : 2 ≤ B.card
-  · exact ⟨B, C, hcover, hBC, hB, hC, hBcard⟩
+  · exact ⟨B, C, hcover, hBC, hB, hC, hBcard, hBrel, hCrel⟩
   · have hCcard : 2 ≤ C.card := by
       have hCpos : 0 < C.card := Finset.card_pos.mpr hC
       omega
     have hcover' : C ∪ B = Finset.univ := by
       simpa [Finset.union_comm] using hcover
-    exact ⟨C, B, hcover', hBC.symm, hC, hB, hCcard⟩
+    exact ⟨C, B, hcover', hBC.symm, hC, hB, hCcard, hCrel, hBrel⟩
 
 private theorem sum_three_weighted_coefficients_le {K : ℕ} (c₁ c₂ c₃ c g : ℕ → ℝ)
     (hcoeff : ∀ i ∈ Finset.Ico 0 K, c₁ i + c₂ i + c₃ i ≤ 2 * c i)
