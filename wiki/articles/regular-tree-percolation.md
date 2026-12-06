@@ -94,6 +94,7 @@ $$</div>
 =\frac{r}{k-1}\binom{nk}{k-2}
 p^{k-1}(1-p)^{(n-1)k+2}.$$</div>
 <p>Use $\binom{nk}{k-2}/(k-1)=\binom{nk}{k-1}/((n-1)k+2)$. For $k=1$, all root edges must be closed, giving $(1-p)^r$, also the displayed formula.</p>
+<p>For a direct check, take $n=2$, $r=3$ and $k=2$. The root formula gives $\frac{3}{4}\binom{4}{1}p(1-p)^4=3p(1-p)^4$. Directly, exactly one of the three root edges is open, and the two other root edges and the two further edges at the reached child are closed. There are three choices for the open edge and four closed boundary edges, giving the same probability.</p>
 
 ## Size tails and moments near criticality {#section-moments}
 
