@@ -115,6 +115,7 @@ public import PercLib.Basic
 public import PercLib.Combinatorics.BalancedPathSeparator.Defs
 public import PercLib.Combinatorics.BooleanCoefficients
 public import PercLib.Combinatorics.BooleanCoefficients.Defs
+public import PercLib.Combinatorics.ConnectedPrefixEnumeration
 public import PercLib.Combinatorics.DFSPivot
 public import PercLib.Combinatorics.DoubleFactorialConvolution
 public import PercLib.Combinatorics.FiniteEdgeChange
