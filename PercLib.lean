@@ -378,6 +378,8 @@ public import PercLib.Percolation.Bond.ClusterMassTransport
 public import PercLib.Percolation.Bond.ClusterMoments
 public import PercLib.Percolation.Bond.ClusterPartition
 public import PercLib.Percolation.Bond.ClusterTails
+public import PercLib.Percolation.Bond.CoalescentMomentEquations
+public import PercLib.Percolation.Bond.CoalescentMomentEquations.Defs
 public import PercLib.Percolation.Bond.ConditionalSeparatedDirectEdges
 public import PercLib.Percolation.Bond.ConnectionDistance.Defs
 public import PercLib.Percolation.Bond.ConnectionKernel
