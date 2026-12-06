@@ -1905,7 +1905,7 @@ private theorem minimum_tree_induce_strict_diameter_block_isTree {X : Type*}
       ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A))
     (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
       (Metric.diam (A : Set X)) hDpos)) :
-    (T.induce {x : A | Quotient.mk _ x = q}).IsTree := by
+    (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)).IsTree := by
   classical
   let D := Metric.diam (A : Set X)
   let S := ultrametricStrictThresholdSetoid A hUltra D hDpos
@@ -1928,20 +1928,23 @@ private theorem minimum_tree_induce_strict_diameter_block_isTree {X : Type*}
     exact dist_nonneg
   let R := ultrametricThresholdSetoid A hUltra t ht
   let H := thresholdSubtree A T t
-  let P : A → Prop := fun x => Quotient.mk S x = q
+  let P : Set A := strictDiameterBlock A hUltra hDpos q
+  let Pfun : A → Prop := fun x => x ∈ P
   have hR : ∀ x y : A, R.r x y ↔ dist (x : X) y ≤ t := fun _ _ => Iff.rfl
   let : Fintype (Quotient R) := Fintype.ofFinite _
   let : Fintype H.edgeSet := Fintype.ofFinite _
   let : Fintype H.ConnectedComponent := Fintype.ofFinite _
   have hminRaw := minTree_private_product_le_raw hmin
-  have hconn : (T.induce {x : A | P x}).Connected := by
-    have hnonempty : Nonempty {x : A // P x} := by
-      obtain ⟨x, rfl⟩ := Quotient.exists_rep q
-      exact ⟨⟨x, rfl⟩⟩
-    let : Nonempty {x : A // P x} := hnonempty
+  have hconn : (T.induce P).Connected := by
+    have hnonempty : Nonempty {x : A // x ∈ P} := by
+      obtain ⟨x, hx⟩ := strictDiameterBlock_nonempty A hUltra hDpos q
+      exact ⟨⟨x, hx⟩⟩
+    let : Nonempty {x : A // x ∈ P} := hnonempty
     refine ⟨?_⟩
     intro x y
-    have hxyq : Quotient.mk S x.val = Quotient.mk S y.val := x.property.trans y.property.symm
+    have hxq := (mem_strictDiameterBlock A hUltra hDpos q x.val).1 x.property
+    have hyq := (mem_strictDiameterBlock A hUltra hDpos q y.val).1 y.property
+    have hxyq : Quotient.mk S x.val = Quotient.mk S y.val := hxq.trans hyq.symm
     have hxyS : dist (x.val : X) y.val < D := by
       change S.r x.val y.val at *
       exact Quotient.exact hxyq
@@ -1951,7 +1954,7 @@ private theorem minimum_tree_induce_strict_diameter_block_isTree {X : Type*}
     have hEdge : ∀ ⦃u v : A⦄, H.Adj u v → T.Adj u v := by
       intro u v huv
       exact SimpleGraph.deleteEdges_le _ huv
-    have hBlock : ∀ ⦃u v : A⦄, H.Adj u v → (P u ↔ P v) := by
+    have hBlock : ∀ ⦃u v : A⦄, H.Adj u v → (Pfun u ↔ Pfun v) := by
       intro u v huv
       have he : s(u, v) ∈ H.edgeFinset := SimpleGraph.mem_edgeFinset.mpr huv
       have hle : ultrametricTreeEdgeLength (s(u, v)) ≤ t := by
@@ -1962,10 +1965,12 @@ private theorem minimum_tree_induce_strict_diameter_block_isTree {X : Type*}
       have hq : Quotient.mk S u = Quotient.mk S v := Quotient.sound hrel
       constructor
       · intro hu
-        exact hq.symm.trans hu
+        apply (mem_strictDiameterBlock A hUltra hDpos q v).2
+        exact hq.symm.trans ((mem_strictDiameterBlock A hUltra hDpos q u).1 hu)
       · intro hv
-        exact hq.trans hv
-    exact reachable_in_induce_of_walk H T P hEdge hBlock w x.property y.property
+        apply (mem_strictDiameterBlock A hUltra hDpos q u).2
+        exact hq.trans ((mem_strictDiameterBlock A hUltra hDpos q v).1 hv)
+    exact reachable_in_induce_of_walk H T Pfun hEdge hBlock w x.property y.property
   exact ⟨hconn, hT.isAcyclic.induce _⟩
 
 private theorem induced_strict_diameter_block_path_edges_le {X : Type*}
@@ -1978,14 +1983,15 @@ private theorem induced_strict_diameter_block_path_edges_le {X : Type*}
       ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A))
     (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
       (Metric.diam (A : Set X)) hDpos)) (t : ℝ) (ht : 0 ≤ t)
-    {x y : {x : A // Quotient.mk _ x = q}}
-    (p : (T.induce {x : A | Quotient.mk _ x = q}).Walk x y) (hp : p.IsPath)
-    (hxy : dist (x.val : X) y.val ≤ t) :
+    {x y : strictDiameterBlock A hUltra hDpos q}
+    (p : (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)).Walk x y)
+    (hp : p.IsPath) (hxy : dist (x : X) y ≤ t) :
     ∀ e ∈ p.edges,
-      Sym2.lift ⟨fun x y : {x : A // Quotient.mk _ x = q} => dist (x.val : X) y.val,
+      Sym2.lift ⟨fun x y : strictDiameterBlock A hUltra hDpos q => dist (x : X) y,
         fun _ _ => dist_comm _ _⟩ e ≤ t := by
   classical
-  let P : Set A := {x | Quotient.mk _ x = q}
+  let B := strictDiameterBlock A hUltra hDpos q
+  let P : Set A := B
   let H := T.induce P
   let f : H →g T := {
     toFun := fun x => x.val
@@ -1995,7 +2001,7 @@ private theorem induced_strict_diameter_block_path_edges_le {X : Type*}
     exact Subtype.ext huv
   have hp' : (p.map f).IsPath := hp.map hf
   have hxy' : dist ((f x : A) : X) (f y : A) ≤ t := by
-    change dist (x.val : X) y.val ≤ t
+    change dist (x : X) y ≤ t
     exact hxy
   have hpath := (minimum_product_tree_path_threshold_iff hT hmin hUltra t ht
     (p.map f) hp').mp hxy'
@@ -2006,17 +2012,154 @@ private theorem induced_strict_diameter_block_path_edges_le {X : Type*}
   have hlen := hpath (Sym2.map f e) he'
   have hmap : Sym2.lift ⟨fun x y : A => dist (x : X) y,
         fun _ _ => dist_comm _ _⟩ (Sym2.map f e) =
-      Sym2.lift ⟨fun x y : {x : A // Quotient.mk _ x = q} => dist (x.val : X) y.val,
+      Sym2.lift ⟨fun x y : strictDiameterBlock A hUltra hDpos q => dist (x : X) y,
         fun _ _ => dist_comm _ _⟩ e := by
-    refine Sym2.inductionOn (f := fun e : Sym2 {x : A // Quotient.mk _ x = q} =>
+    refine Sym2.inductionOn (f := fun e : Sym2 (strictDiameterBlock A hUltra hDpos q) =>
       Sym2.lift ⟨fun x y : A => dist (x : X) y,
         fun _ _ => dist_comm _ _⟩ (Sym2.map f e) =
-      Sym2.lift ⟨fun x y : {x : A // Quotient.mk _ x = q} => dist (x.val : X) y.val,
+      Sym2.lift ⟨fun x y : strictDiameterBlock A hUltra hDpos q => dist (x : X) y,
         fun _ _ => dist_comm _ _⟩ e) e ?_
     intro u v
     simp only [Sym2.map_mk]
     rfl
   simpa [hmap] using hlen
+
+private theorem induced_strict_diameter_block_threshold_reachable_iff {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hDpos : 0 < Metric.diam (A : Set X))
+    (hA : 2 ≤ A.card)
+    {T : SimpleGraph A} [Fintype T.edgeSet] (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A))
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) (t : ℝ) (ht : 0 ≤ t)
+    {x y : strictDiameterBlock A hUltra hDpos q} :
+    (thresholdSubtree (strictDiameterBlock A hUltra hDpos q)
+      (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)) t).Reachable x y ↔
+        dist (x : X) y ≤ t := by
+  classical
+  let B := strictDiameterBlock A hUltra hDpos q
+  let H := T.induce (B : Set A)
+  let hUltra' : ∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B,
+      dist x z ≤ max (dist x y) (dist y z) :=
+    fun x hx y hy z hz => hUltra x x.property y y.property z z.property
+  let hT' := minimum_tree_induce_strict_diameter_block_isTree A hUltra hA hDpos hT hmin q
+  change (thresholdSubtree B H t).Reachable x y ↔ dist (x : X) y ≤ t
+  constructor
+  · rintro ⟨w⟩
+    let w' := w.mapLe (SimpleGraph.deleteEdges_le _)
+    apply ultrametric_dist_le_of_walk_edges_le B hUltra' t ht w'
+    intro e he
+    have hEdges : w'.edges = w.edges := by
+      dsimp [w']
+      exact w.edges_mapLe_eq_edges _
+    have hmem : e ∈ (thresholdSubtree B H t).edgeSet :=
+      w.edges_subset_edgeSet (hEdges ▸ he)
+    have hmem' : e ∈ H.edgeSet ∧ ¬ t < Sym2.lift
+        ⟨fun u v : B => dist (u : X) v, fun _ _ => dist_comm _ _⟩ e := by
+      simpa [thresholdSubtree, SimpleGraph.edgeSet_deleteEdges, Set.mem_sdiff,
+        Subtype.dist_eq] using hmem
+    exact le_of_not_gt hmem'.2
+  · intro hxy
+    obtain ⟨p, hp, -⟩ := hT'.existsUnique_path x y
+    have hpEdges := (induced_strict_diameter_block_path_edges_le
+      hUltra hDpos hT hmin q t ht p hp hxy)
+    exact ⟨p.toDeleteEdges _ (by
+      intro e he hdel
+      exact (not_lt_of_ge (hpEdges e he)) hdel)⟩
+
+private theorem threshold_subtree_edge_count_add_quotient_card_of_reachable_iff
+    {X : Type*} [MetricSpace X] {A : Finset X}
+    {T : SimpleGraph A} [Fintype T.edgeSet] (hT : T.IsTree) (t : ℝ)
+    (S : Setoid A)
+    (hreach : ∀ x y : A,
+      (thresholdSubtree A T t).Reachable x y ↔ S.r x y)
+    [Fintype (Quotient S)]
+    [Fintype ((thresholdSubtree A T t).edgeSet)]
+    [Fintype ((thresholdSubtree A T t).ConnectedComponent)] :
+    ((thresholdSubtree A T t).edgeFinset).card + Fintype.card (Quotient S) = Fintype.card A := by
+  classical
+  let H := thresholdSubtree A T t
+  have hacyc : H.IsAcyclic :=
+    SimpleGraph.IsAcyclic.anti (SimpleGraph.deleteEdges_le _) hT.isAcyclic
+  have hforest := hacyc.ncard_edgeSet_add_card_connectedComponent
+  have hedge : H.edgeSet.ncard = H.edgeFinset.card := by
+    rw [← Set.ncard_coe_finset H.edgeFinset, H.coe_edgeFinset]
+  let e : Quotient S ≃ Quotient H.reachableSetoid :=
+    Quotient.congr (Equiv.refl A) (fun x y => by
+      change S.r x y ↔ H.Reachable x y
+      exact (hreach x y).symm)
+  have e' : H.ConnectedComponent ≃ Quotient S := e.symm
+  rw [hedge, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at hforest
+  have hcomp := Fintype.card_congr e'
+  rw [hcomp] at hforest
+  simpa [H] using hforest
+
+private theorem induced_block_threshold_edge_card_eq_minimum {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hDpos : 0 < Metric.diam (A : Set X))
+    (hA : 2 ≤ A.card) {T : SimpleGraph A} [Fintype T.edgeSet]
+    (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A))
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) (t : ℝ) (ht : 0 ≤ t) :
+    ∃ S : SimpleGraph (strictDiameterBlock A hUltra hDpos q), S.IsTree ∧
+      Nat.card (thresholdSubtree (strictDiameterBlock A hUltra hDpos q)
+        (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)) t).edgeSet =
+      Nat.card (thresholdSubtree (strictDiameterBlock A hUltra hDpos q) S t).edgeSet := by
+  classical
+  let B := strictDiameterBlock A hUltra hDpos q
+  let U : ∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B,
+      dist x z ≤ max (dist x y) (dist y z) := by
+    intro x hx y hy z hz
+    exact hUltra x x.property y y.property z z.property
+  let T' := T.induce (B : Set A)
+  have hT' : T'.IsTree := minimum_tree_induce_strict_diameter_block_isTree
+    A hUltra hA hDpos hT hmin q
+  let hminRaw := minTree_private_product_le_raw hmin
+  obtain ⟨S, hST, hSmin⟩ :=
+    PercLib.Percolation.Bond.exists_isTree_forall_prod_le (A := B)
+      (strictDiameterBlock_nonempty A hUltra hDpos q)
+  have hSmin' : ∀ (S' : SimpleGraph B) [Fintype S'.edgeSet], S'.IsTree →
+      ∏ e ∈ S.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) ≤
+      ∏ e ∈ S'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) := by
+    intro S' inst hS'
+    have hraw := hSmin S' hS'
+    convert hraw using 1
+    · rfl
+    · congr 1
+      ext e
+      simp [SimpleGraph.edgeFinset, Set.toFinset]
+  let R := ultrametricThresholdSetoid B U t ht
+  have hR : ∀ x y : B, R.r x y ↔ dist (x : X) y ≤ t := by
+    intro x y
+    rfl
+  let : Fintype (Quotient R) := Fintype.ofFinite _
+  let : Fintype (thresholdSubtree B T' t).edgeSet := Fintype.ofFinite _
+  let : Fintype ((thresholdSubtree B T' t).ConnectedComponent) := Fintype.ofFinite _
+  let : Fintype (thresholdSubtree B S t).edgeSet := Fintype.ofFinite _
+  let : Fintype ((thresholdSubtree B S t).ConnectedComponent) := Fintype.ofFinite _
+  have hreachT : ∀ x y : B, (thresholdSubtree B T' t).Reachable x y ↔ R.r x y := by
+    intro x y
+    exact (induced_strict_diameter_block_threshold_reachable_iff
+      hUltra hDpos hA hT hmin q t ht).trans (hR x y).symm
+  have hreachS : ∀ x y : B, (thresholdSubtree B S t).Reachable x y ↔ R.r x y := by
+    intro x y
+    exact (thresholdSubtree_reachable_iff hST hSmin' U t ht).trans (hR x y).symm
+  have hcountT := threshold_subtree_edge_count_add_quotient_card_of_reachable_iff
+    hT' t R hreachT
+  have hcountS := threshold_subtree_edge_count_add_class_count hST hSmin' U t ht R hR
+  have hcards : (thresholdSubtree B T' t).edgeFinset.card =
+      (thresholdSubtree B S t).edgeFinset.card := by omega
+  refine ⟨S, hST, ?_⟩
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
+    SimpleGraph.card_edgeSet, SimpleGraph.card_edgeSet]
+  exact hcards
 
 private noncomputable def ultrametricLiftFinset {X : Type*} [DecidableEq X] {A B : Finset X}
     (_hBA : B ⊆ A) : Finset A := by
