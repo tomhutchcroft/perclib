@@ -229,6 +229,44 @@ theorem hypercubeNonbacktrackingEndpointCount_three {m : ℕ}
   rw [Fintype.card_subtype_compl (fun a : Fin m => a = i)]
   simp
 
+/-- A fixed weight-two endpoint has probability `2 / (m (m - 1))` after two steps. -/
+theorem hypercubeNonbacktrackingEndpointLaw_two {m : ℕ} (_hm : 2 ≤ m)
+    (i j : Fin m) (hij : i ≠ j) :
+    hypercubeNonbacktrackingEndpointLaw m 2 (hypercubeWeightTwoEndpoint i j) =
+      2 / ((m : ℝ) * ((m : ℝ) - 1)) := by
+  simp [hypercubeNonbacktrackingEndpointLaw, hypercubeNonbacktrackingWordNormalizer,
+    hypercubeNonbacktrackingEndpointCount_two, hij]
+
+/-- A fixed weight-one endpoint has probability `1 / (m (m - 1))` after three steps. -/
+theorem hypercubeNonbacktrackingEndpointLaw_three {m : ℕ} (hm : 2 ≤ m)
+    (i : Fin m) :
+    hypercubeNonbacktrackingEndpointLaw m 3 (hypercubeWeightOneEndpoint i) =
+      1 / ((m : ℝ) * ((m : ℝ) - 1)) := by
+  rw [hypercubeNonbacktrackingEndpointLaw, hypercubeNonbacktrackingEndpointCount_three]
+  have hm1 : 1 ≤ m := by omega
+  have hcastSub : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
+    rw [Nat.cast_sub hm1]
+    simp
+  have hmne : m ≠ 1 := by omega
+  have hne : (m : ℝ) - 1 ≠ 0 := sub_ne_zero.mpr (by exact_mod_cast hmne)
+  have hmcast : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hden₁ : (m : ℝ) * ((m : ℝ) - 1) ^ 2 ≠ 0 :=
+    mul_ne_zero hmcast (pow_ne_zero 2 hne)
+  have hden₂ : (m : ℝ) * ((m : ℝ) - 1) ≠ 0 := mul_ne_zero hmcast hne
+  have hnorm : hypercubeNonbacktrackingWordNormalizer m 3 =
+      (m : ℝ) * ((m : ℝ) - 1) ^ 2 := by
+    simp [hypercubeNonbacktrackingWordNormalizer]
+  rw [hcastSub, hnorm]
+  rw [div_eq_div_iff hden₁ hden₂]
+  calc
+    ((m : ℝ) - 1) * ((m : ℝ) * ((m : ℝ) - 1)) =
+        (((m : ℝ) - 1) * (m : ℝ)) * ((m : ℝ) - 1) := by rw [mul_assoc]
+    _ = ((m : ℝ) * ((m : ℝ) - 1)) * ((m : ℝ) - 1) := by
+      rw [mul_comm ((m : ℝ) - 1) (m : ℝ)]
+    _ = (m : ℝ) * (((m : ℝ) - 1) * ((m : ℝ) - 1)) := by rw [← mul_assoc]
+    _ = (m : ℝ) * ((m : ℝ) - 1) ^ 2 := by rw [pow_two]
+    _ = 1 * ((m : ℝ) * ((m : ℝ) - 1) ^ 2) := (one_mul _).symm
+
 end PercLib.Probability
 
 end
