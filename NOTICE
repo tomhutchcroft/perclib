@@ -18,7 +18,11 @@ Licensing of this repository (DECISIONS.md, R-2, answered 12 and 21 November 202
    https://creativecommons.org/licenses/by/4.0/ . The wiki's build code and
    tooling are Apache-2.0. See wiki/NOTICE.
 
-4. PercLib/Probability/CharFunApproximation.lean is adapted from PaperLib
+4. PercLib/Probability/ScalarMomentConvergence.lean adapts material from
+   google-deepmind/formal-papers (PaperLib), Apache-2.0,
+   PaperLib/Probability/CentralLimitTheorem/BerryEsseen/MethodOfMoments.lean
+   at 642cfe616ff9cac7357068d0bb3f4043ef4a7be6.
+5. PercLib/Probability/CharFunApproximation.lean is adapted from PaperLib
    (Apache-2.0), google-deepmind/formal-papers revision
    642cfe616ff9cac7357068d0bb3f4043ef4a7be6, file
    PaperLib/Probability/CentralLimitTheorem/CharFunApproximation.lean.
