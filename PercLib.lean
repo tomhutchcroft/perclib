@@ -249,6 +249,7 @@ public import PercLib.Models.LongRange.QuantileMoments
 public import PercLib.Models.LongRange.RestorationDerivative
 public import PercLib.Models.LongRange.RestorationDerivativeGeneral
 public import PercLib.Models.LongRange.RootIndependence
+public import PercLib.Models.LongRange.SeparatedKernelTruncation
 public import PercLib.Models.LongRange.SoftCutoff
 public import PercLib.Models.LongRange.Tags.BranchingRandomWalk
 public import PercLib.Models.LongRange.Tags.CutoffFamilies
