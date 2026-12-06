@@ -62,7 +62,7 @@ theorem fairBitRestriction_fraction {I : Type*} [Fintype I] [DecidableEq I]
   have hexp : Fintype.card I - S.card + S.card = Fintype.card I :=
     Nat.sub_add_cancel hN
   push_cast
-  rw [← pow_add, hexp]
   field_simp
+  rw [← pow_add, hexp]
 
 end PercLib
