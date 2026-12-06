@@ -732,6 +732,7 @@ public import PercLib.Probability.ProductExpectation
 public import PercLib.Probability.ProfileBK
 public import PercLib.Probability.RandomMeasure.MethodOfMoments
 public import PercLib.Probability.RatioContraction
+public import PercLib.Probability.RandomMeasure.ExchangeableConstruction
 public import PercLib.Probability.RevealmentDerivative
 public import PercLib.Probability.RootVisitTails
 public import PercLib.Probability.Russo
