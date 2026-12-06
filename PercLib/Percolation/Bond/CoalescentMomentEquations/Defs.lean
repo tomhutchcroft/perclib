@@ -41,4 +41,18 @@ noncomputable def coalescentGenerator {V : Type*} [Fintype V] (P : Setoid V)
   ∑ AB ∈ univ.filter (fun AB : Sym2 (Quotient P) => ¬ AB.IsDiag),
     rate AB * (F (P ⊔ (openGraph {representative AB}).reachableSetoid) - F P)
 
+open Classical in
+/-- The drift polynomial for a product of power sums indexed by a finite label type.
+The subset selects the factors changed by a merger, and the inner family selects
+an internal binomial term from each of those factors. -/
+noncomputable def coalescentMixedPowerSumDrift {V ι : Type*} [Fintype V] [Fintype ι]
+    (P : Setoid V) (p : ι → ℕ) : ℝ :=
+  (1 / 2 : ℝ) * ∑ J ∈ (univ : Finset ι).powerset.erase ∅,
+    (∏ i ∈ univ \ J, coalescentPowerSum P (p i)) *
+      ∑ k ∈ Fintype.piFinset (fun i : J => Ico 1 (p i)),
+        (∏ i : J, ((p i).choose (k i) : ℝ)) *
+          (coalescentPowerSum P ((∑ i : J, k i) + 1) *
+            coalescentPowerSum P ((∑ i : J, p i) - (∑ i : J, k i) + 1) -
+            coalescentPowerSum P ((∑ i : J, p i) + 2))
+
 end PercLib.Percolation.Bond

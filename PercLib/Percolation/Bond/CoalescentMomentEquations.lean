@@ -7,7 +7,7 @@ module
 public import PercLib.Percolation.Bond.CoalescentMomentEquations.Defs
 
 /-!
-# Power-sum increments for the finite edge-clock coalescent
+# Moment equations for the finite edge-clock coalescent
 
 The quotient map induced by adding a joining edge identifies precisely the
 two endpoint blocks. The power-sum increment follows from the two block
@@ -17,6 +17,10 @@ sizes and the unchanged sizes of the other blocks.
 
 * `coalescentPowerSum_one` identifies the first power sum with the total size.
 * `coalescentPowerSum_sup_reachableSetoid_singleton` gives the increment from one merger.
+* `coalescentGenerator_powerSum` and `coalescentGenerator_powerSum_product`
+  compute the generator on a single power sum and a labelled product.
+* `edgeClock_hasDerivWithinAt_powerSum` and
+  `edgeClock_hasDerivWithinAt_powerSum_product` give the expectation equations.
 -/
 
 @[expose] public section
@@ -313,6 +317,82 @@ theorem coalescentGenerator_powerSum_three (P : Setoid V) :
   norm_num
   ring
 
+private theorem sum_sub_binomialIndices {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (p k : ι → ℕ) (hk : k ∈ Fintype.piFinset (fun i => Ico 1 (p i))) :
+    ∑ i, (p i - k i) = (∑ i, p i) - ∑ i, k i :=
+  sum_tsub_distrib univ fun i _ => (mem_Ico.mp (Fintype.mem_piFinset.mp hk i)).2.le
+
+/-- Expand the increment of a product at two merging blocks, retaining the
+nonempty subsets of changed factors. -/
+private theorem mul_prod_add_sub_prod_expand {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (p : ι → ℕ) (hp : ∀ i, 0 < p i) (S : ι → ℝ) (a b : ℝ) :
+    a * b * ((∏ i, ((a + b) ^ p i - a ^ p i - b ^ p i + S i)) - ∏ i, S i) =
+      ∑ J ∈ (univ : Finset ι).powerset.erase ∅, (∏ i ∈ univ \ J, S i) *
+        ∑ k ∈ Fintype.piFinset (fun i : J => Ico 1 (p i)),
+          (∏ i : J, ((p i).choose (k i) : ℝ)) *
+            (a ^ ((∑ i : J, k i) + 1) * b ^ ((∑ i : J, p i) - (∑ i : J, k i) + 1)) := by
+  let Δ (i : ι) := (a + b) ^ p i - a ^ p i - b ^ p i
+  change a * b * ((∏ i, (Δ i + S i)) - ∏ i, S i) = _
+  rw [prod_add, ← sum_erase_add _ _ (by simp : ∅ ∈ (univ : Finset ι).powerset)]
+  simp only [prod_empty, sdiff_empty, one_mul, add_sub_cancel_right]
+  rw [mul_sum]
+  refine sum_congr rfl fun J _ => ?_
+  rw [mul_comm (∏ i ∈ J, Δ i), mul_left_comm, ← prod_coe_sort (s := J) (f := Δ)]
+  simp_rw [Δ, add_pow_sub_pow_sub_pow_eq_sum _ _ (hp _)]
+  rw [prod_univ_sum, mul_sum]
+  refine congrArg ((∏ i ∈ univ \ J, S i) * ·) (sum_congr rfl fun k hk => ?_)
+  simp only [prod_mul_distrib, prod_pow_eq_pow_sum, sum_sub_binomialIndices _ _ hk]
+  rw [pow_succ, pow_succ]
+  ring
+
+open Classical in
+/-- The generator on a product of power sums with a finite set of labelled factors. -/
+theorem coalescentGenerator_powerSum_product {ι : Type*} [Fintype ι]
+    (P : Setoid V) (p : ι → ℕ) (hp : ∀ i, 2 ≤ p i) :
+    coalescentGenerator P (fun R => ∏ i, coalescentPowerSum R (p i)) =
+      coalescentMixedPowerSumDrift P p := by
+  classical
+  let F (R : Setoid V) := ∏ i, coalescentPowerSum R (p i)
+  let U := (univ : Finset ι).powerset.erase ∅
+  let K (J : Finset ι) := Fintype.piFinset (fun i : J => Ico 1 (p i))
+  let outside (J : Finset ι) := ∏ i ∈ univ \ J, coalescentPowerSum P (p i)
+  let choose (J : Finset ι) (k : J → ℕ) := ∏ i : J, ((p i).choose (k i) : ℝ)
+  let r (x : Σ J : Finset ι, J → ℕ) := (∑ i : x.1, x.2 i) + 1
+  let q (x : Σ J : Finset ι, J → ℕ) := (∑ i : x.1, p i) - (∑ i : x.1, x.2 i) + 1
+  let t (x : Σ J : Finset ι, J → ℕ) := (∑ i : x.1, p i) + 2
+  have ht (x : Σ J : Finset ι, J → ℕ) (hx : x ∈ U.sigma K) : r x + q x = t x := by
+    have hk := (mem_sigma.mp hx).2
+    have hle : (∑ i : x.1, x.2 i) ≤ ∑ i : x.1, p i :=
+      sum_le_sum fun i _ => (mem_Ico.mp (Fintype.mem_piFinset.mp hk i)).2.le
+    change (∑ i : x.1, x.2 i) + 1 + ((∑ i : x.1, p i) - (∑ i : x.1, x.2 i) + 1)
+      = (∑ i : x.1, p i) + 2
+    omega
+  let d := coalescentBlockSize P
+  change coalescentGenerator P F = _
+  rw [coalescentGenerator_eq_sum_blockPowerSums P F (U.sigma K)
+    (fun x => outside x.1 * choose x.1 x.2) r q t ht]
+  · rw [sum_sigma]
+    simp only [mul_assoc, ← mul_sum]
+    rfl
+  · intro A B hAB
+    rw [sum_sigma]
+    simp only [mul_assoc, ← mul_sum]
+    have hmerge :
+        F (P ⊔ (openGraph {s(A.out, B.out)}).reachableSetoid) =
+          ∏ i, ((d A + d B) ^ p i - d A ^ p i - d B ^ p i + coalescentPowerSum P (p i)) := by
+      refine prod_congr rfl fun i _ => ?_
+      rw [coalescentPowerSum_sup_reachableSetoid_singleton P A B hAB]
+      ring
+    rw [hmerge]
+    simpa only [mul_assoc] using mul_prod_add_sub_prod_expand p
+      (fun i => by have := hp i; omega) (fun i => coalescentPowerSum P (p i)) (d A) (d B)
+
+/-- An empty product of power sums is constant and has zero generator. -/
+theorem coalescentGenerator_powerSum_empty_product {ι : Type*} [Fintype ι] [IsEmpty ι]
+    (P : Setoid V) (p : ι → ℕ) :
+    coalescentGenerator P (fun R => ∏ i, coalescentPowerSum R (p i)) = 0 := by
+  simp [coalescentGenerator]
+
 section Derivatives
 
 variable [MeasurableSpace (Setoid V)] [MeasurableSingletonClass (Setoid V)]
@@ -368,6 +448,31 @@ theorem edgeClock_hasDerivWithinAt_powerSum_three (t : ℝ≥0) :
         3 * (coalescentPowerSum P 2 * coalescentPowerSum P 3 - coalescentPowerSum P 5)
         ∂ν.prod (law (intensityProfile (fun _ => 1) t))) (Set.Ici 0) t :=
   edgeClock_hasDerivWithinAt_of_generator_eq ν _ _ coalescentGenerator_powerSum_three t
+
+/-- The expectation equation for a finite labelled product of power sums,
+including its right derivative at time zero. -/
+theorem edgeClock_hasDerivWithinAt_powerSum_product {ι : Type*} [Fintype ι]
+    (p : ι → ℕ) (hp : ∀ i, 2 ≤ p i) (t : ℝ≥0) :
+    HasDerivWithinAt
+      (fun u : ℝ => ∫ x : Setoid V × Config V,
+        ∏ i, coalescentPowerSum (x.1 ⊔ (openGraph x.2).reachableSetoid) (p i)
+        ∂ν.prod (law (intensityProfile (fun _ => 1) u.toNNReal)))
+      (∫ x : Setoid V × Config V,
+        coalescentMixedPowerSumDrift (x.1 ⊔ (openGraph x.2).reachableSetoid) p
+        ∂ν.prod (law (intensityProfile (fun _ => 1) t))) (Set.Ici 0) t :=
+  edgeClock_hasDerivWithinAt_of_generator_eq ν _ _
+    (fun P => coalescentGenerator_powerSum_product P p hp) t
+
+/-- The expected empty product has derivative zero. -/
+theorem edgeClock_hasDerivWithinAt_powerSum_empty_product {ι : Type*}
+    [Fintype ι] [IsEmpty ι] (p : ι → ℕ) (t : ℝ≥0) :
+    HasDerivWithinAt
+      (fun u : ℝ => ∫ x : Setoid V × Config V,
+        ∏ i, coalescentPowerSum (x.1 ⊔ (openGraph x.2).reachableSetoid) (p i)
+        ∂ν.prod (law (intensityProfile (fun _ => 1) u.toNNReal)))
+      0 (Set.Ici 0) t := by
+  simpa only [integral_zero] using edgeClock_hasDerivWithinAt_of_generator_eq ν _
+    (fun _ => 0) (fun P => coalescentGenerator_powerSum_empty_product P p) t
 
 end Derivatives
 
