@@ -250,6 +250,24 @@ theorem dist_le_equivalence_of_ultrametric_on_finset {X : Type*} [MetricSpace X]
   · intro x y z hxy hyz
     exact (hUltra x x.2 y y.2 z z.2).trans (max_le_iff.mpr ⟨hxy, hyz⟩)
 
+private theorem dist_lt_equivalence_of_ultrametric_on_finset {X : Type*} [MetricSpace X]
+    (A : Finset X) (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (t : ℝ) (ht : 0 < t) :
+    Equivalence (fun x y : A => dist (x : X) y < t) := by
+  refine ⟨?_, ?_, ?_⟩
+  · intro x
+    simpa using ht
+  · intro x y hxy
+    simpa [dist_comm] using hxy
+  · intro x y z hxy hyz
+    exact lt_of_le_of_lt (hUltra x x.2 y y.2 z z.2) (max_lt_iff.mpr ⟨hxy, hyz⟩)
+
+private def ultrametricStrictThresholdSetoid {X : Type*} [MetricSpace X]
+    (A : Finset X) (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (t : ℝ) (ht : 0 < t) : Setoid A :=
+  ⟨fun x y => dist (x : X) y < t,
+    dist_lt_equivalence_of_ultrametric_on_finset A hUltra t ht⟩
+
 /-- For three subsets covering a finite type, the sum of their three pairwise-union cardinalities
 is at least twice the cardinality of the whole type. -/
 theorem pairwise_union_card_bound {Q : Type*} [Fintype Q] [DecidableEq Q]
