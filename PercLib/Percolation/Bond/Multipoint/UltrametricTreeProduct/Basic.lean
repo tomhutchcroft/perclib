@@ -1799,4 +1799,34 @@ private theorem log_option_tree_factor_gap_eq {X : Type*} [MetricSpace X]
   simp only [Finset.sum_const, nsmul_eq_mul, hsumW]
   rw [Finset.card_univ, hnum]
 
+private theorem product_lower_bound_of_three_factor_gap_bound
+    {F12 F23 F31 F : Type*} [Fintype F12] [Fintype F23] [Fintype F31] [Fintype F]
+    (D p12 p23 p31 p : ℝ)
+    (hcount : Fintype.card F12 + Fintype.card F23 + Fintype.card F31 =
+      2 * Fintype.card F)
+    (hdeficit :
+      ((Fintype.card F12 : ℝ) * Real.log D - Real.log p12) +
+        ((Fintype.card F23 : ℝ) * Real.log D - Real.log p23) +
+        ((Fintype.card F31 : ℝ) * Real.log D - Real.log p31) ≤
+      2 * ((Fintype.card F : ℝ) * Real.log D - Real.log p))
+    (hp12 : 0 < p12) (hp23 : 0 < p23) (hp31 : 0 < p31) (hp : 0 < p) :
+    p12 * p23 * p31 ≥ p ^ 2 := by
+  have hcountReal : (Fintype.card F12 : ℝ) + Fintype.card F23 + Fintype.card F31 =
+      2 * Fintype.card F := by exact_mod_cast hcount
+  have hcountLog := congrArg (fun n : ℝ => n * Real.log D) hcountReal
+  have hcountLog' : (Fintype.card F12 : ℝ) * Real.log D +
+      (Fintype.card F23 : ℝ) * Real.log D +
+      (Fintype.card F31 : ℝ) * Real.log D =
+      2 * ((Fintype.card F : ℝ) * Real.log D) := by nlinarith [hcountLog]
+  have hlogs : Real.log p12 + Real.log p23 + Real.log p31 ≥ 2 * Real.log p := by
+    linarith [hcountLog']
+  have hlogProd : Real.log (p12 * p23 * p31) =
+      Real.log p12 + Real.log p23 + Real.log p31 := by
+    rw [Real.log_mul (ne_of_gt (mul_pos hp12 hp23)) (ne_of_gt hp31),
+      Real.log_mul (ne_of_gt hp12) (ne_of_gt hp23)]
+  have hlogPow : Real.log (p ^ 2) = 2 * Real.log p := by rw [Real.log_pow]; norm_num
+  apply (Real.log_le_log_iff (pow_pos hp 2) (mul_pos (mul_pos hp12 hp23) hp31)).mp
+  rw [hlogPow, hlogProd]
+  linarith
+
 end PercLib.Percolation.Bond
