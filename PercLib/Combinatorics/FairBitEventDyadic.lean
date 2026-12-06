@@ -18,7 +18,7 @@ public import Mathlib.Tactic.NormNum
 /-! # Finite fair-bit event probabilities
 
 The uniform law on Boolean assignments to a finite index type assigns probability
-\`|E| / 2^N\` to every event \`E\`. Such a probability cannot equal \`1/3\`.
+`|E| / 2^N` to every event `E`. Such a probability cannot equal `1/3`.
 -/
 
 @[expose] public section
@@ -37,6 +37,15 @@ theorem fairBitEvent_uniformOn_univ {I : Type*} [Fintype I] [DecidableEq I]
   rw [ProbabilityTheory.uniformOn_univ, Measure.count_apply_finset]
   simp only [Fintype.card_fun, Fintype.card_bool]
   norm_num
+
+/-- The real-valued probability of a finite event on a fair-bit space is its
+cardinality divided by the number of assignments. -/
+theorem fairBitEvent_probability {I : Type*} [Fintype I] [DecidableEq I]
+    (E : Finset (I → Bool)) :
+    (ProbabilityTheory.uniformOn Set.univ (E : Set (I → Bool))).toReal =
+      (E.card : ℝ) / 2 ^ Fintype.card I := by
+  rw [fairBitEvent_uniformOn_univ, ENNReal.toReal_div]
+  simp only [ENNReal.toReal_natCast, Nat.cast_pow, Nat.cast_ofNat]
 
 /-- The probability of a finite event on a fair-bit space is never one third. -/
 theorem fairBitEvent_uniformOn_univ_ne_one_third {I : Type*} [Fintype I]
