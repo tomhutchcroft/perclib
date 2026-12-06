@@ -616,6 +616,84 @@ private theorem gluedBlockParent_iterate_eq_local {α β : Type*} [DecidableEq �
     · intro j hj
       apply havoid (j + 1) (by omega)
 
+private theorem gluedBlockParent_descendant_iff {α β : Type*} [DecidableEq α]
+    [DecidableEq β] (cls : α → β) (q₀ : β) (root : β → α)
+    (hrootClass : ∀ q, cls (root q) = q) (parent : β → α → α)
+    (hparentClass : ∀ q x, cls x = q → cls (parent q x) = q)
+    (hparentRoot : ∀ q, parent q (root q) = root q)
+    (q : β) (z : α) (hz : cls z = q) (hzroot : z ≠ root q) (x : α) :
+    (∃ n, (gluedBlockParent cls q₀ root parent)^[n] x = z) ↔
+      cls x = q ∧ ∃ n, (parent q)^[n] x = z := by
+  constructor
+  · rintro ⟨n, hn⟩
+    have hforward : ∀ n x,
+        (gluedBlockParent cls q₀ root parent)^[n] x = z →
+          cls x = q ∧ (parent q)^[n] x = z := by
+      intro n
+      induction n with
+      | zero =>
+        intro x hx
+        have hx' : x = z := by simpa using hx
+        subst x
+        exact ⟨hz, by simp⟩
+      | succ n ih =>
+        intro x hx
+        rw [Function.iterate_succ_apply] at hx
+        obtain ⟨hclass, hlocal⟩ := ih _ hx
+        by_cases hq₀ : cls x = q₀
+        · have hnextClass := hparentClass q₀ x hq₀
+          have hstep : gluedBlockParent cls q₀ root parent x = parent q₀ x := by
+            simp [gluedBlockParent, hq₀]
+          have hclass' : cls (parent q₀ x) = q := by
+            simpa [hstep] using hclass
+          have hq : q = q₀ := hclass'.symm.trans hnextClass
+          have hlocal' : (parent q₀)^[n + 1] x = z := by
+            rw [hq, hstep] at hlocal
+            rw [Function.iterate_succ_apply]
+            exact hlocal
+          exact ⟨hq₀.trans hq.symm, by simpa [hq] using hlocal'⟩
+        · by_cases hxroot : x = root (cls x)
+          · have hstep : gluedBlockParent cls q₀ root parent x = root q₀ := by
+              unfold gluedBlockParent
+              rw [ite_eq_right hq₀, ite_eq_left hxroot]
+            have hclass' : cls (root q₀) = q := by simpa [hstep] using hclass
+            have hq : q = q₀ := hclass'.symm.trans (hrootClass q₀)
+            have hlocal' : (parent q₀)^[n] (root q₀) = z := by
+              rw [hq, hstep] at hlocal
+              exact hlocal
+            rw [Function.iterate_fixed (hparentRoot q₀) n] at hlocal'
+            have hbad : z = root q := by simpa [hq] using hlocal'.symm
+            exact (hzroot hbad).elim
+          · have hstep : gluedBlockParent cls q₀ root parent x =
+                parent (cls x) x := by
+              simp [gluedBlockParent, hq₀, hxroot]
+            have hnextClass := hparentClass (cls x) x rfl
+            have hclass' : cls (parent (cls x) x) = q := by
+              simpa [hstep] using hclass
+            have hcx : cls x = q := hnextClass.symm.trans hclass'
+            have hlocal' : (parent q)^[n + 1] x = z := by
+              rw [Function.iterate_succ_apply]
+              rw [hstep] at hlocal
+              simpa [hcx] using hlocal
+            exact ⟨hcx, hlocal'⟩
+    exact ⟨(hforward n x hn).1, n, (hforward n x hn).2⟩
+  rintro ⟨hcx, ⟨n, hn⟩⟩
+  have havoid : ∀ j ≤ n, (parent q)^[j] x ≠ root q := by
+    intro j hj hhit
+    have hfinal : (parent q)^[n] x = root q := by
+      have hnj : n - j + j = n := Nat.sub_add_cancel hj
+      calc
+        _ = (parent q)^[(n - j) + j] x := by rw [hnj]
+        _ = (parent q)^[n - j] ((parent q)^[j] x) :=
+          Function.iterate_add_apply (parent q) (n - j) j x
+        _ = (parent q)^[n - j] (root q) := by rw [hhit]
+        _ = root q := Function.iterate_fixed (hparentRoot q) _
+    exact hzroot (hn.symm.trans hfinal)
+  refine ⟨n, ?_⟩
+  rw [gluedBlockParent_iterate_eq_local cls q₀ root parent hparentClass
+    q x hcx n havoid]
+  exact hn
+
 private theorem reachable_in_induce_of_walk {V : Type*} (H T : SimpleGraph V)
     (P : V → Prop) [DecidablePred P]
     (hEdge : ∀ ⦃x y⦄, H.Adj x y → T.Adj x y)
