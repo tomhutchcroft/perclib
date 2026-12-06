@@ -732,6 +732,7 @@ public import PercLib.Probability.Harris
 public import PercLib.Probability.HarrisDecreasing
 public import PercLib.Probability.HigherCorrelation
 public import PercLib.Probability.HigherCorrelation.Defs
+public import PercLib.Probability.HigherCorrelation.Polarization
 public import PercLib.Probability.IntegratedLowerTail
 public import PercLib.Probability.InvariantTrace
 public import PercLib.Probability.KilledGreen
