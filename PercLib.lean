@@ -9,6 +9,8 @@ public import PercLib.Analysis.CapFlux.Defs
 public import PercLib.Analysis.CommutingPositiveAndo
 public import PercLib.Analysis.CriticalDrivenODE
 public import PercLib.Analysis.CriticalLogODE
+public import PercLib.Analysis.DenjoyCarleman.Defs
+public import PercLib.Analysis.DenjoyCarleman.Sufficiency
 public import PercLib.Analysis.DiscreteConvolution
 public import PercLib.Analysis.DominatedDerivative
 public import PercLib.Analysis.DrivenODE
