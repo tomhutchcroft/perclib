@@ -29,11 +29,13 @@ public import PercLib.Analysis.IntegratedFourierDifferences
 public import PercLib.Analysis.InvariantPositiveOperatorSqrt
 public import PercLib.Analysis.InverseSquareBlock
 public import PercLib.Analysis.LaplaceUniqueness
+public import PercLib.Analysis.LazyGreenTransfer
 public import PercLib.Analysis.LazyWalkThresholds
 public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.LatticeFourier.Defs
 public import PercLib.Analysis.LatticePowerSums
 public import PercLib.Analysis.LatticeStepCenteredLogMGF
+public import PercLib.Analysis.LatticeStepCovariance
 public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
 public import PercLib.Analysis.LogCorrectedKillingAsymptotics
@@ -49,6 +51,7 @@ public import PercLib.Analysis.NonbacktrackingLatticeCounts
 public import PercLib.Analysis.PowerLawConvolution
 public import PercLib.Analysis.QuadraticRecursion
 public import PercLib.Analysis.RadialCutoffSusceptibility
+public import PercLib.Analysis.RadialCutoffWeightedPowerSums
 public import PercLib.Analysis.ReciprocalCutoff
 public import PercLib.Analysis.ReciprocalODE
 public import PercLib.Analysis.RegularVariation.Algebra
@@ -138,6 +141,8 @@ public import PercLib.Models.DecoratedRay
 public import PercLib.Models.DirectionalDecay
 public import PercLib.Models.ErdosRenyi
 public import PercLib.Models.ErdosRenyi.Defs
+public import PercLib.Models.ErdosRenyi.TreeComponentMoments
+public import PercLib.Models.ErdosRenyi.TreeComponentMoments.Defs
 public import PercLib.Models.FiniteGraph
 public import PercLib.Models.FiniteRangeDecay
 public import PercLib.Models.FreeGroupTree
@@ -655,6 +660,7 @@ public import PercLib.Probability.BranchingRandomWalkMoment
 public import PercLib.Probability.BranchingWalkCollisions
 public import PercLib.Probability.BranchingWalkSecondOccupation
 public import PercLib.Probability.CapMoment
+public import PercLib.Probability.CharFunApproximation
 public import PercLib.Probability.Characterization
 public import PercLib.Probability.ChiSquareDeterminacy
 public import PercLib.Probability.ChiSquareLimit
