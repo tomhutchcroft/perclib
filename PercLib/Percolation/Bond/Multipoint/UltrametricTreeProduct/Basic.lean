@@ -648,6 +648,19 @@ private theorem ultrametricTreeFactorWeight_mem_thresholdList {X : Type*} [Metri
       simpa [ultrametricTreeEdgeLength, Sym2.lift_mk] using
         dist_mem_ultrametricThresholdList A x y)
 
+private theorem ultrametricTreeFactorWeight_mem_thresholdList_of_subset
+    {X : Type*} [MetricSpace X] [DecidableEq X] {A B : Finset X}
+    {T : SimpleGraph B} [Fintype T.edgeSet] (hBA : B ⊆ A) (hB : 2 ≤ B.card)
+    (f : Option T.edgeSet) : ultrametricTreeFactorWeight f ∈ ultrametricThresholdList A := by
+  classical
+  cases f with
+  | none => exact diam_mem_ultrametricThresholdList_of_subset hB hBA
+  | some e =>
+    change ultrametricTreeEdgeLength (e : Sym2 B) ∈ ultrametricThresholdList A
+    exact Sym2.inductionOn (e : Sym2 B) (fun x y => by
+      simpa [ultrametricTreeEdgeLength, Sym2.lift_mk] using
+        dist_mem_ultrametricThresholdList_of_subset hBA x y)
+
 private theorem option_factor_card_le {E : Type*} [Fintype E]
     (d : ℝ) (w : E → ℝ) (t : ℝ)
     [edgeFactors : Fintype {e : E // w e ≤ t}]
@@ -1016,6 +1029,39 @@ private def ultrametricThresholdSetoid {X : Type*} [MetricSpace X]
   ⟨fun x y => dist (x : X) y ≤ t,
     dist_le_equivalence_of_ultrametric_on_finset A hUltra t ht⟩
 
+private theorem quotient_card_eq_image_card {α β : Type*} [Fintype β] [DecidableEq β]
+    (S : Setoid α) [Fintype (Quotient S)] [DecidableEq (Quotient S)]
+    (B : Finset β) (j : B → α) (R : Setoid B) [Fintype (Quotient R)]
+    (hR : ∀ x y : B, R.r x y ↔ S.r (j x) (j y)) :
+    Fintype.card (Quotient R) =
+      (B.attach.image (fun x : B => Quotient.mk S (j x))).card := by
+  classical
+  let Q := B.attach.image (fun x : B => Quotient.mk S (j x))
+  let f : Quotient R → {q : Quotient S // q ∈ Q} :=
+    Quotient.lift (fun x : B =>
+      ⟨Quotient.mk S (j x), Finset.mem_image.mpr ⟨x, Finset.mem_attach _ x, rfl⟩⟩)
+      (by
+        intro x y hxy
+        apply Subtype.ext
+        exact Quotient.sound ((hR x y).mp hxy))
+  have hInj : Function.Injective f := by
+    intro a b hab
+    revert hab
+    refine Quotient.inductionOn₂ a b ?_
+    intro x y hxy
+    apply Quotient.sound
+    have hquot : Quotient.mk S (j x) = Quotient.mk S (j y) := by
+      simpa [f] using congrArg Subtype.val hxy
+    exact (hR x y).mpr (Quotient.exact hquot)
+  have hSurj : Function.Surjective f := by
+    intro q
+    rcases Finset.mem_image.mp q.property with ⟨x, hx, hq⟩
+    refine ⟨Quotient.mk R x, ?_⟩
+    apply Subtype.ext
+    exact hq
+  have e : Quotient R ≃ {q : Quotient S // q ∈ Q} := Equiv.ofBijective f ⟨hInj, hSurj⟩
+  rw [Fintype.card_congr e, Fintype.card_coe]
+
 private noncomputable def ultrametricAdjustedClassCard {X : Type*} [MetricSpace X]
     {A : Finset X} (S : Setoid A) : ℕ :=
   if Nat.card (Quotient S) = 1 then 0 else Nat.card (Quotient S)
@@ -1047,32 +1093,33 @@ private theorem ultrametricThresholdList_getD_nonneg {X : Type*} [MetricSpace X]
     exact Metric.diam_nonneg
 
 private noncomputable def ultrametricAdjustedClassCardAt {X : Type*} [MetricSpace X]
-    [DecidableEq X] (A : Finset X)
-    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+    [DecidableEq X] (A B : Finset X)
+    (hUltra : ∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B,
       dist x z ≤ max (dist x y) (dist y z)) (i : ℕ) : ℕ := by
   classical
   let t := (ultrametricThresholdList A).getD i (Metric.diam (A : Set X))
-  let S := ultrametricThresholdSetoid A hUltra t
+  let S := ultrametricThresholdSetoid B hUltra t
     (ultrametricThresholdList_getD_nonneg A i)
   exact ultrametricAdjustedClassCard S
 
 /-- The logarithmic tree product is the finite layer-cake sum of the adjusted threshold class
-counts. -/
-private theorem tree_factor_log_gap_eq_adjusted_class_sum {X : Type*} [MetricSpace X]
-    [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet]
+counts, using an ambient threshold list for every subset. -/
+private theorem tree_factor_log_gap_eq_adjusted_class_sum_on_subset {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A B : Finset X} {T : SimpleGraph B} [Fintype T.edgeSet]
+    (hBA : B ⊆ A) (hBcard : 2 ≤ B.card)
     (hT : T.IsTree)
-    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+    (hmin : ∀ (T' : SimpleGraph B) [Fintype T'.edgeSet], T'.IsTree →
       ∏ e ∈ T.edgeFinset,
-        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤
+        Sym2.lift ⟨fun x y : B => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤
       ∏ e ∈ T'.edgeFinset,
-        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e)
-    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
-      dist x z ≤ max (dist x y) (dist y z)) (hA : A.Nonempty) :
+        Sym2.lift ⟨fun x y : B => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e)
+    (hUltra : ∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B,
+      dist x z ≤ max (dist x y) (dist y z)) :
     Finset.sum Finset.univ (fun f : Option T.edgeSet =>
       Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) =
       Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length) (fun i =>
-        ((Fintype.card A : ℝ) -
-          (ultrametricAdjustedClassCardAt A hUltra i : ℝ)) *
+        ((Fintype.card B : ℝ) -
+          (ultrametricAdjustedClassCardAt A B hUltra i : ℝ)) *
           (Real.log ((ultrametricThresholdList A).getD (i + 1)
             (Metric.diam (A : Set X))) -
             Real.log ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X))))) := by
@@ -1082,34 +1129,35 @@ private theorem tree_factor_log_gap_eq_adjusted_class_sum {X : Type*} [MetricSpa
   let w : Option T.edgeSet → ℝ := ultrametricTreeFactorWeight
   have hw : ∀ f, w f ∈ L := by
     intro f
-    exact ultrametricTreeFactorWeight_mem_thresholdList f
+    exact ultrametricTreeFactorWeight_mem_thresholdList_of_subset hBA hBcard f
   rw [log_factor_sum_eq_list_value_threshold_sum_nat L
     (ultrametricThresholdList_sorted A) R w hw]
   apply Finset.sum_congr rfl
   intro i hi
   let t := L.getD i R
-  let S := ultrametricThresholdSetoid A hUltra t
+  let S := ultrametricThresholdSetoid B hUltra t
     (ultrametricThresholdList_getD_nonneg A i)
   let : Fintype (Quotient S) := Fintype.ofFinite _
-  let : Fintype (thresholdSubtree A T t).edgeSet :=
-    Fintype.ofFinite (α := (thresholdSubtree A T t).edgeSet)
-  let : Fintype ((thresholdSubtree A T t).ConnectedComponent) := Fintype.ofFinite _
+  let : Fintype (thresholdSubtree B T t).edgeSet :=
+    Fintype.ofFinite (α := (thresholdSubtree B T t).edgeSet)
+  let : Fintype ((thresholdSubtree B T t).ConnectedComponent) := Fintype.ofFinite _
   have hcount := tree_factor_card_add_adjusted_class_card
-    hT hmin hUltra hA t (ultrametricThresholdList_getD_nonneg A i) S (fun _ _ => Iff.rfl)
+    hT hmin hUltra (Finset.card_pos.mp (by omega : 0 < B.card)) t
+      (ultrametricThresholdList_getD_nonneg A i) S (fun _ _ => Iff.rfl)
   have hcountNat : Nat.card {f : Option T.edgeSet // w f ≤ t} +
-      (if Nat.card (Quotient S) = 1 then 0 else Nat.card (Quotient S)) = Nat.card A := by
+      (if Nat.card (Quotient S) = 1 then 0 else Nat.card (Quotient S)) = Nat.card B := by
     simpa only [Nat.card_eq_fintype_card] using hcount
   have hrealNat : (Nat.card {f : Option T.edgeSet // w f ≤ t} : ℝ) +
-      (ultrametricAdjustedClassCard S : ℝ) = (Nat.card A : ℝ) := by
+      (ultrametricAdjustedClassCard S : ℝ) = (Nat.card B : ℝ) := by
     simpa only [ultrametricAdjustedClassCard] using (by exact_mod_cast hcountNat)
   have hreal : (Nat.card {f : Option T.edgeSet // w f ≤ t} : ℝ) +
-      (ultrametricAdjustedClassCard S : ℝ) = (Fintype.card A : ℝ) := by
+      (ultrametricAdjustedClassCard S : ℝ) = (Fintype.card B : ℝ) := by
     simpa only [Nat.card_eq_fintype_card] using hrealNat
   have hcoeff : (Nat.card {f : Option T.edgeSet // w f ≤ t} : ℝ) =
-      (Fintype.card A : ℝ) - (ultrametricAdjustedClassCard S : ℝ) := by
+      (Fintype.card B : ℝ) - (ultrametricAdjustedClassCard S : ℝ) := by
     linarith
   have hcoeff' : (Nat.card {f : Option T.edgeSet // w f ≤ L.getD i R} : ℝ) =
-      (Fintype.card A : ℝ) - (ultrametricAdjustedClassCardAt A hUltra i : ℝ) := by
+      (Fintype.card B : ℝ) - (ultrametricAdjustedClassCardAt A B hUltra i : ℝ) := by
     simpa only [t, S, ultrametricAdjustedClassCardAt] using hcoeff
   simpa [L, R] using congrArg (fun x : ℝ => x *
     (Real.log (L.getD (i + 1) R) - Real.log (L.getD i R))) hcoeff'
