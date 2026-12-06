@@ -678,6 +678,8 @@ public import PercLib.Probability.ClosedProduct
 public import PercLib.Probability.Concentration
 public import PercLib.Probability.ConditionalCorrelation
 public import PercLib.Probability.ContinuousHypercubeMixing
+public import PercLib.Probability.HypercubeNonbacktrackingEndpoints.Defs
+public import PercLib.Probability.HypercubeNonbacktrackingEndpoints
 public import PercLib.Probability.ConvexComparison
 public import PercLib.Probability.ConvexOrder
 public import PercLib.Probability.Coordinate
