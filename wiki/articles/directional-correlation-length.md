@@ -86,6 +86,14 @@
 <p>For any $\eta&gt;0$, the finitely many directional limits ensure that, for all sufficiently large $r$, $D(nv_i)-m(nv_i)\leq\eta n\|v_i\|_1\leq\eta r$, uniformly in the chosen index. The two Lipschitz bounds therefore give</p>
 <div class="math-display">$$0\leq D(x)-m(x)\leq\eta r+2A(\delta r+B).$$</div>
 <p>Divide by $r$, let $r\to\infty$, and then let $\eta,\delta\downarrow0$. This proves uniform convergence, including the case $A=0$. Exponentiating gives the probability estimates. The extension is unique because rational homogeneity determines it on the dense rational vectors.</p>
+:::details An explicit finite grid of directions
+<p>Fix an integer $B\geq1$. For $r=\|x\|_1&gt;0$, put $v_i=\lfloor Bx_i/r\rfloor$ and $k=\lfloor r/B\rfloor$. The vector $v$ belongs to the finite box $[-B,B]^d\cap\mathbb Z^d$. Writing $z_i=Bx_i/r$, we have</p>
+<div class="math-display">$$x_i-kv_i=\frac rB(z_i-v_i)+\left(\frac rB-k\right)v_i,\qquad \|x-kv\|_1\leq d\left(\frac rB+B\right).$$</div>
+<p>For a fixed tolerance $\eta&gt;0$, the directional limits on that box give $D(kv)-m(kv)\leq\eta k$ for all sufficiently large $k$, with one threshold for the entire box. This includes $v=0$, where the difference is zero. Applying the two Lipschitz bounds and using $k\leq r$ yields</p>
+<div class="math-display">$$0\leq\frac{D(x)-m(x)}{r}\leq\eta+2Ad\left(\frac1B+\frac Br\right).$$</div>
+<p>Choose $\eta$ small and $B$ large, then take $r$ large enough for the common ray threshold and the term $B/r$. This is the finite-grid argument used in the formal proof.</p>
+:::
+
 <p>The seminorm may vanish. The <a href="/tag/23RT/">power-law model</a> above has $m\equiv0$, even in a regime of finite susceptibility. Translation invariance also does not force a Euclidean norm: spatial symmetries of the bond law pass to $m$, but no additional rotational symmetry is implied.</p>
 
 ## Positivity throughout the finite-range subcritical phase {#section-subcritical-norm}
