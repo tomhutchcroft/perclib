@@ -316,6 +316,59 @@ private theorem inducedStrictDiameterBlockEdgeFinset_mem_iff {X : Type*}
   simp only [Finset.mem_inter, Finset.mem_sym2_iff, Set.mem_toFinset,
     Sym2.mem_toFinset, Set.mem_ofPred_eq]
 
+private noncomputable def inducedStrictDiameterBlockEdgeFinset {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X} (hUltra : ∀ x ∈ A, ∀ y ∈ A,
+      ∀ z ∈ A, dist x z ≤ max (dist x y) (dist y z))
+    (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A} [DecidableRel T.Adj]
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) : Finset (Sym2 A) := by
+  classical
+  exact (T.induce {x : A | Quotient.mk _ x = q}).edgeFinset.map
+    (Function.Embedding.subtype (· ∈ {x : A | Quotient.mk _ x = q})).sym2Map
+
+private theorem inducedStrictDiameterBlockEdgeFinset_mem_iff' {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X} (hUltra : ∀ x ∈ A, ∀ y ∈ A,
+      ∀ z ∈ A, dist x z ≤ max (dist x y) (dist y z))
+    (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A} [DecidableRel T.Adj]
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) (e : Sym2 A) :
+    e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q ↔
+      e ∈ T.edgeFinset ∧ ∀ x ∈ e.toFinset, Quotient.mk _ x = q := by
+  classical
+  unfold inducedStrictDiameterBlockEdgeFinset
+  exact inducedStrictDiameterBlockEdgeFinset_mem_iff hUltra hDpos q e
+
+private theorem inducedStrictDiameterBlockEdgeFinsets_disjoint {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X} (hUltra : ∀ x ∈ A, ∀ y ∈ A,
+      ∀ z ∈ A, dist x z ≤ max (dist x y) (dist y z))
+    (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A} [DecidableRel T.Adj]
+    (q r : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) (hqr : q ≠ r)
+    [DecidablePred (fun x : A => Quotient.mk _ x = q)]
+    [DecidablePred (fun x : A => Quotient.mk _ x = r)] :
+    Disjoint
+      ((T.induce {x : A | Quotient.mk _ x = q}).edgeFinset.map
+        (Function.Embedding.subtype (· ∈ {x : A | Quotient.mk _ x = q})).sym2Map)
+      ((T.induce {x : A | Quotient.mk _ x = r}).edgeFinset.map
+        (Function.Embedding.subtype (· ∈ {x : A | Quotient.mk _ x = r})).sym2Map) := by
+  classical
+  rw [Finset.disjoint_left]
+  let Fq := (T.induce {x : A | Quotient.mk _ x = q}).edgeFinset.map
+    (Function.Embedding.subtype (· ∈ {x : A | Quotient.mk _ x = q})).sym2Map
+  let Fr := (T.induce {x : A | Quotient.mk _ x = r}).edgeFinset.map
+    (Function.Embedding.subtype (· ∈ {x : A | Quotient.mk _ x = r})).sym2Map
+  intro e heq her
+  refine Sym2.inductionOn (f := fun e : Sym2 A => e ∈ Fq → e ∈ Fr → False) e ?_ heq her
+  intro x y heq her
+  have hqedge := (inducedStrictDiameterBlockEdgeFinset_mem_iff hUltra hDpos q
+    (s(x, y))).1 (by simpa [Fq] using heq)
+  have hredge := (inducedStrictDiameterBlockEdgeFinset_mem_iff hUltra hDpos r
+    (s(x, y))).1 (by simpa [Fr] using her)
+  have hxmem : x ∈ (s(x, y) : Sym2 A).toFinset := by simp
+  have hxq := hqedge.2 x hxmem
+  have hxr := hredge.2 x hxmem
+  exact hqr (hxq.symm.trans hxr)
+
 
 private theorem exists_pair_dist_eq_diam {X : Type*} [MetricSpace X] [DecidableEq X]
     (A : Finset X) (hA : 2 ≤ A.card) :
@@ -942,6 +995,32 @@ def thresholdSubtree {X : Type*} [MetricSpace X] (A : Finset X)
 private def ultrametricTreeEdgeLength {X : Type*} [MetricSpace X]
     {A : Finset X} (e : Sym2 A) : ℝ :=
   Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e
+
+private noncomputable def strictDiameterEdgeBlockClass {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A} (e : T.edgeSet) :
+    Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos) :=
+  Quotient.mk _ e.val.out.1
+
+private theorem strictDiameterEdgeBlockClass_eq_snd_of_le_threshold {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hA : 2 ≤ A.card)
+    (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A} (e : T.edgeSet)
+    (hEdge : ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      largest_strict_diameter_threshold A hA) :
+    strictDiameterEdgeBlockClass hUltra hDpos e = Quotient.mk _ e.val.out.2 := by
+  have hdist : dist (e.val.out.1 : X) e.val.out.2 ≤
+      largest_strict_diameter_threshold A hA := by
+    have h' : ultrametricTreeEdgeLength (s(e.val.out.1, e.val.out.2)) ≤
+        largest_strict_diameter_threshold A hA := by
+      rw [Sym2.mk_fst_out_snd_out]
+      exact hEdge
+    simpa [ultrametricTreeEdgeLength] using h'
+  exact Quotient.sound
+    ((strict_diameter_relation_iff_le_largest A hA e.val.out.1 e.val.out.2).2 hdist)
 
 private noncomputable def ultrametricTreeFactorWeight {X : Type*} [MetricSpace X]
     [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet] :
