@@ -669,6 +669,7 @@ public import PercLib.Probability.CouplingRatio
 public import PercLib.Probability.CovarianceRusso
 public import PercLib.Probability.CramerRao
 public import PercLib.Probability.CriticalBinomialSurvivalCorrection
+public import PercLib.Probability.CutoffVolumeLocalizationCounterexample
 public import PercLib.Probability.Cylinder
 public import PercLib.Probability.CylinderDisjointOccurrence
 public import PercLib.Probability.CylinderLimit
