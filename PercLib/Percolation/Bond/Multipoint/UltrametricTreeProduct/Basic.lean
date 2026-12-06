@@ -636,7 +636,9 @@ private theorem ultrametricTreeFactorWeight_mem_thresholdList {X : Type*} [Metri
         dist_mem_ultrametricThresholdList A x y)
 
 private theorem option_factor_card_le {E : Type*} [Fintype E]
-    (d : ℝ) (w : E → ℝ) (t : ℝ) :
+    (d : ℝ) (w : E → ℝ) (t : ℝ)
+    [edgeFactors : Fintype {e : E // w e ≤ t}]
+    [optionFactors : Fintype {f : Option E // (match f with | none => d | some e => w e) ≤ t}] :
     Fintype.card {f : Option E // (match f with
       | none => d
       | some e => w e) ≤ t} =
@@ -657,6 +659,55 @@ private theorem option_factor_card_le {E : Type*} [Fintype E]
     rw [univ_option]
     simp [Finset.insertNone, Finset.filter_insert, Finset.filter_map, hd,
       Fintype.card_subtype]
+
+private theorem option_factor_card_le_nat {E : Type*} [Fintype E]
+    (d : ℝ) (w : E → ℝ) (t : ℝ)
+    [edgeFactors : Fintype {e : E // w e ≤ t}]
+    [optionFactors : Fintype {f : Option E // (match f with | none => d | some e => w e) ≤ t}] :
+    Nat.card {f : Option E // (match f with | none => d | some e => w e) ≤ t} =
+      Nat.card {e : E // w e ≤ t} + (if d ≤ t then 1 else 0) := by
+  have h := option_factor_card_le d w t
+  calc
+    Nat.card {f : Option E // (match f with | none => d | some e => w e) ≤ t} =
+        Fintype.card {f : Option E // (match f with | none => d | some e => w e) ≤ t} :=
+      Nat.card_eq_fintype_card
+    _ = Fintype.card {e : E // w e ≤ t} + (if d ≤ t then 1 else 0) := h
+    _ = Nat.card {e : E // w e ≤ t} + (if d ≤ t then 1 else 0) := by
+      rw [← Nat.card_eq_fintype_card]
+
+private theorem option_factor_card_le_nat_transport {E : Type*} [Fintype E]
+    (d : ℝ) (w : E → ℝ) (v : Option E → ℝ) (t : ℝ)
+    (hv : ∀ f, v f = (match f with | none => d | some e => w e))
+    [edgeFactors : Fintype {e : E // w e ≤ t}]
+    [optionFactors : Fintype {f : Option E // (match f with | none => d | some e => w e) ≤ t}] :
+    Nat.card {f : Option E // v f ≤ t} =
+      Nat.card {e : E // w e ≤ t} + (if d ≤ t then 1 else 0) := by
+  classical
+  let P : Option E → Prop := fun f => v f ≤ t
+  let Q : Option E → Prop := fun f => (match f with | none => d | some e => w e) ≤ t
+  have hpred (f : Option E) : P f ↔ Q f := by
+    change v f ≤ t ↔ (match f with | none => d | some e => w e) ≤ t
+    rw [hv f]
+  let e : {f : Option E // P f} ≃ {f : Option E // Q f} :=
+    Equiv.subtypeEquivRight hpred
+  have hoption := option_factor_card_le_nat d w t
+  calc
+    Nat.card {f : Option E // P f} = Nat.card {f : Option E // Q f} :=
+      Nat.card_congr e
+    _ = Nat.card {e : E // w e ≤ t} + (if d ≤ t then 1 else 0) := by
+      simpa only [Q] using hoption
+
+private theorem option_tree_factor_card_le {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet]
+    (t : ℝ) :
+    Nat.card {f : Option T.edgeSet // ultrametricTreeFactorWeight f ≤ t} =
+      Nat.card {e : T.edgeSet // ultrametricTreeEdgeLength (e : Sym2 A) ≤ t} +
+        (if Metric.diam (A : Set X) ≤ t then 1 else 0) := by
+  apply option_factor_card_le_nat_transport (Metric.diam (A : Set X))
+    (fun e : T.edgeSet => ultrametricTreeEdgeLength (e : Sym2 A))
+    ultrametricTreeFactorWeight t
+  intro f
+  cases f <;> rfl
 
 /-- The logarithmic gaps from the diameter to all factors of a tree are accumulated across the
 sorted list of pairwise distances, with each increment weighted by the factors already reached. -/
