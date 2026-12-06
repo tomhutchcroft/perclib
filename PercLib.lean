@@ -39,6 +39,7 @@ public import PercLib.Analysis.LatticeStepCovariance
 public import PercLib.Analysis.LatticeStepExponentialTilt
 public import PercLib.Analysis.LatticeStepFourierStrictModulus
 public import PercLib.Analysis.LatticeTiltedConvolutionPowers
+public import PercLib.Analysis.LatticeTiltFourierNearZero
 public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
 public import PercLib.Analysis.LogCorrectedKillingAsymptotics
