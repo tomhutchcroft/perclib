@@ -30,9 +30,9 @@ The real factor is cast into ℂ. Include n = 0, when the convolution
 power is unit mass at the origin. Use the stated pointwise change
 of weights and positive M directly, so consumers can apply the
 theorem to the finite normalized tilt without depending on its API.
-If absolute summability is needed for the proof, derive it from
-finite support of p and the pointwise formula, or reuse existing
-convolution-power summability as appropriate.
+Pull the constant complex factor out of the successor `tsum` using
+pinned Mathlib's `tsum_mul_left`. The transfer has no finite-support
+or summability premise.
 
 First expand one successor step. The dot products at y and x − y
 add to the dot product at x, so the exponential factors combine
