@@ -17,7 +17,9 @@ result can later be applied in dimension 2d to the product of separated sets.
 ## Target
 
 Write E = Fin n → ℝ, with product Lebesgue measure, and take n ≥ 1. Let
-A ⊂ E be bounded and Lebesgue measurable with volume (frontier A) = 0.
+A ⊂ E be bounded with volume (frontier A) = 0, and use Lebesgue
+measurability (`NullMeasurableSet A volume` on the Borel product space,
+which also follows from the null frontier).
 Let g : E → ℝ be continuous. For every real R > 0 let F_R be a finset
 whose membership is exactly
 
