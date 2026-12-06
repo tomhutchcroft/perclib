@@ -1438,6 +1438,25 @@ private theorem pairwise_union_adjusted_class_card_bound_at {X : Type*} [MetricS
     rw [hAt12, hAt23, hAt31, hAtA]
     simpa only [ite_eq_right hcard] using hcount
 
+private theorem pairwise_union_card_sum_eq_of_partition {X : Type*} [DecidableEq X]
+    (A P Q R : Finset X) (hcover : (P ∪ Q) ∪ R = A)
+    (hPQ : Disjoint P Q) (hQR : Disjoint Q R) (hRP : Disjoint R P) :
+    (P ∪ Q).card + (Q ∪ R).card + (R ∪ P).card = 2 * A.card := by
+  have hPQR : ((P ∪ Q) ∪ R).card = A.card := by rw [hcover]
+  have hPR : Disjoint (P ∪ Q) R := by
+    rw [Finset.disjoint_union_left]
+    exact ⟨hRP.symm, hQR⟩
+  have hPQR' : ((P ∪ Q) ∪ R).card = P.card + Q.card + R.card := by
+    calc
+      ((P ∪ Q) ∪ R).card = (P ∪ Q).card + R.card :=
+        Finset.card_union_of_disjoint hPR
+      _ = P.card + Q.card + R.card := by
+        rw [Finset.card_union_of_disjoint hPQ]
+  have h12 := Finset.card_union_of_disjoint hPQ
+  have h23 := Finset.card_union_of_disjoint hQR
+  have h31 := Finset.card_union_of_disjoint hRP
+  omega
+
 /-- The logarithmic tree product is the finite layer-cake sum of the adjusted threshold class
 counts, using an ambient threshold list for every subset. -/
 private theorem tree_factor_log_gap_eq_adjusted_class_sum_on_subset {X : Type*} [MetricSpace X]
