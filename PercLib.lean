@@ -508,6 +508,7 @@ public import PercLib.Percolation.Bond.SelfAvoiding
 public import PercLib.Percolation.Bond.SelfAvoidingChi
 public import PercLib.Percolation.Bond.SelfAvoidingDecay
 public import PercLib.Percolation.Bond.SeparatedMultipointConnectivity
+public import PercLib.Percolation.Bond.SharedBoundaryVariance
 public import PercLib.Percolation.Bond.Sharpness
 public import PercLib.Percolation.Bond.SharpnessThreshold
 public import PercLib.Percolation.Bond.SmallTailMass
