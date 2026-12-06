@@ -41,6 +41,24 @@
 <p>All these decompositions count nonnegative terms, so Tonelli justifies the sums even when the second moment is infinite. They apply also to the deterministic one-child law: the family is then a single infinite walk, there are no distinct child subtrees, and only the first three terms remain.</p>
 <p>The two factors of $H$ in the branching term start with separate child steps. Replacing them by $G$ would count visits at the common ancestor again, although those belong to the first three terms. Likewise, the product of first moments for two independent branching walks cannot replace this same-tree identity. Neither identity identifies a visit count with a hitting probability or with the percolation two-point function.</p>
 
+## Hitting a distant site in dimension at least five {#section-single-site-hitting}
+
+<p>Consider a critical branching random walk with finite offspring variance and symmetric, irreducible, finite-range steps on $\mathbb Z^d$, $d\ge5$. For constants depending on the offspring and step laws,</p>
+<div class="math-display">$$
+\mathbb P_0(L_x&gt;0)\asymp (1+|x|)^{2-d}.
+$$</div>
+<p><em>Idea.</em> The <a href="/tag/J1E9/">same-tree occupation identity</a> bounds the second moment by a constant times the first. Square summability of the step Green function controls the contribution from pairs in different branches.</p>
+
+<details><summary>Proof using the two occupation moments</summary>
+
+<p>Write $g(x)=G(0,x)$. The <a href="/tag/02EB/">finite-range Green asymptotic</a> and irreducibility give $g(x)\asymp (1+|x|)^{2-d}$. The first moment gives $\mathbb P_0(L_x&gt;0)\le g(x)$. For the lower bound, set the two target sites in the same-tree identity equal to $x$ and use $0\le H(w,x)\le g(x-w)$. The branching term is then at most $\sigma^2\sum_w g(x-w)g(w)^2$, after reindexing.</p>
+
+<p>Put $R=|x|\ge2$. On $|x-w|\ge R/2$, the sum is at most $C R^{2-d}\sum_w g(w)^2$, which is finite because $d&gt;4$. On $|x-w|&lt;R/2$, use $|w|\ge R/2$ to bound $g(w)^2$ by $C R^{4-2d}$. The sum of $g(x-w)$ there is $O(R^2)$, by summing $(1+|x-w|)^{2-d}$ over dyadic shells. Thus this region contributes $O(R^{6-2d})=O(R^{2-d})$.</p>
+
+<p>The single-particle and ancestor terms are bounded by $[1+2H(x,x)]g(x)$. Therefore $\mathbb E_0 L_x^2\le C g(x)$. Cauchy–Schwarz applied to $L_x\mathbf1_{\{L_x&gt;0\}}$ gives $\mathbb P_0(L_x&gt;0)\ge (\mathbb E_0 L_x)^2/\mathbb E_0 L_x^2\ge g(x)/C$. The finitely many sites with $|x|&lt;2$ have positive hit probability by the positive first moment and can be included by adjusting the constants.</p>
+
+</details>
+
 ## A precise Fourier calculation {#section-diagrams}
 
 <p>Now let $P$ be lazy nearest-neighbour walk on $\mathbb Z^d$: a step stays put with probability $1/2$ and takes each of the $2d$ coordinate steps with probability $1/(4d)$. Write $G(u)=G(0,u)$ and define nonnegative extended sums</p><div class="math-display">$$B=\sum_uG(u)^2,\qquad T=\sum_{u,v}G(u)G(v-u)G(v).$$</div>
