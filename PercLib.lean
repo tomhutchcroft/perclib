@@ -419,6 +419,7 @@ public import PercLib.Percolation.Bond.Exploration.BFS.Poisson.Limit
 public import PercLib.Percolation.Bond.Exploration.BFS.Poisson.Nonvacuous
 public import PercLib.Percolation.Bond.Exploration.BFS.Poisson.Rows.Defs
 public import PercLib.Percolation.Bond.Exploration.BFS.RevealData.Defs
+public import PercLib.Percolation.Bond.FiniteEdgeClockCoalescent
 public import PercLib.Percolation.Bond.FiniteSetCriterion
 public import PercLib.Percolation.Bond.FiniteTriangle
 public import PercLib.Percolation.Bond.FiniteVolume
@@ -508,6 +509,7 @@ public import PercLib.Percolation.Bond.SelfAvoiding
 public import PercLib.Percolation.Bond.SelfAvoidingChi
 public import PercLib.Percolation.Bond.SelfAvoidingDecay
 public import PercLib.Percolation.Bond.SeparatedMultipointConnectivity
+public import PercLib.Percolation.Bond.SharedBoundaryVariance
 public import PercLib.Percolation.Bond.Sharpness
 public import PercLib.Percolation.Bond.SharpnessThreshold
 public import PercLib.Percolation.Bond.SmallTailMass
@@ -519,6 +521,7 @@ public import PercLib.Percolation.Bond.SpatialMoments.LocalizationMetric
 public import PercLib.Percolation.Bond.SubconfigurationBK
 public import PercLib.Percolation.Bond.SubcriticalAnalyticity
 public import PercLib.Percolation.Bond.SummableIntensityClusterContinuity
+public import PercLib.Percolation.Bond.SuperadditiveClusterProducts
 public import PercLib.Percolation.Bond.SupercriticalDensity
 public import PercLib.Percolation.Bond.Susceptibility
 public import PercLib.Percolation.Bond.SusceptibilityContinuity
@@ -633,6 +636,7 @@ public import PercLib.Probability.BernoulliDivergence
 public import PercLib.Probability.ConditionalBinomialMaximum
 public import PercLib.Probability.CountableDivergence
 public import PercLib.Probability.MixedHarris
+public import PercLib.Probability.ScalarMomentConvergence
 public import PercLib.Probability.Tags.CountableDivergence
 public import PercLib.Probability.BranchingRandomWalkMoment
 public import PercLib.Probability.BranchingWalkCollisions
