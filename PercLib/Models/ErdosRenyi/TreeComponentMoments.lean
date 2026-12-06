@@ -233,7 +233,8 @@ theorem erdosRenyi_fixed_tree_component {N : ℕ}
 vertices exactly when there are no open edges to its complement. -/
 theorem erdosRenyi_cluster_eq_support_iff {N : ℕ} (ω : Config (Fin N))
     (S : Finset (Fin N)) (o : S)
-    (hConnected : ((openGraph ω).comap (⟨Subtype.val, Subtype.val_injective⟩ : S ↪ Fin N)).Connected) :
+    (hConnected : ((openGraph ω).comap
+      (⟨Subtype.val, Subtype.val_injective⟩ : S ↪ Fin N)).Connected) :
     cluster ω (o : Fin N) = (S : Set (Fin N)) ↔
       ∀ x ∈ S, ∀ y ∉ S, ¬ (openGraph ω).Adj x y := by
   constructor
