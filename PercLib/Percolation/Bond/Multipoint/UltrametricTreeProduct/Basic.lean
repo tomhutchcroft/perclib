@@ -593,6 +593,23 @@ private theorem ultrametricTreeFactorWeight_mem_thresholdList {X : Type*} [Metri
       simpa [ultrametricTreeEdgeLength, Sym2.lift_mk] using
         dist_mem_ultrametricThresholdList A x y)
 
+/-- The logarithmic gaps from the diameter to all factors of a tree are accumulated across the
+sorted list of pairwise distances, with each increment weighted by the factors already reached. -/
+private theorem tree_factor_log_gap_eq_threshold_sum {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet] :
+    Finset.sum Finset.univ (fun f : Option T.edgeSet =>
+      Real.log (Metric.diam (A : Set X)) -
+        Real.log (ultrametricTreeFactorWeight f)) =
+      Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length) (fun i =>
+        (Fintype.card {f : Option T.edgeSet // ultrametricTreeFactorWeight f ≤
+          (ultrametricThresholdList A).getD i (Metric.diam (A : Set X))} : ℝ) *
+          (Real.log ((ultrametricThresholdList A).getD (i + 1)
+            (Metric.diam (A : Set X))) -
+            Real.log ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X))))) := by
+  exact log_factor_sum_eq_list_value_threshold_sum (ultrametricThresholdList A)
+    (ultrametricThresholdList_sorted A) (Metric.diam (A : Set X))
+    ultrametricTreeFactorWeight ultrametricTreeFactorWeight_mem_thresholdList
+
 private theorem thresholdSubtree_edgeFinset_eq_filter {X : Type*} [MetricSpace X]
     [DecidableEq X] {A : Finset X} (T : SimpleGraph A) (t : ℝ)
     [Fintype T.edgeSet] [Fintype (thresholdSubtree A T t).edgeSet] :
