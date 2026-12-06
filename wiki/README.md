@@ -5,8 +5,8 @@ licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); the cod
 tooling are Apache-2.0.
 See [NOTICE](NOTICE).
 
-The twelve articles live in `articles/*.md`. W-1 preserves the original prototype
-exposition exactly. The static generator renders these sources at real article URLs.
+Articles live in `articles/*.md`. W-1 preserves the original prototype exposition
+exactly. The static generator renders these sources at real article URLs.
 
 ## Build and checks
 
