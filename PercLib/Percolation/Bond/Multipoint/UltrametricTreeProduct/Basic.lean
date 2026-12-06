@@ -2482,6 +2482,92 @@ private theorem nested_partition_threshold_count_eq {X : Type*} [MetricSpace X]
       hBdiam hDBleD hCdiam hCross hPinner hQinner
     simpa [S] using hcount
 
+private theorem three_class_partition_threshold_count_eq {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hDpos : 0 < Metric.diam (A : Set X))
+    [Fintype (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))]
+    (hquot : 2 < Fintype.card (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))) :
+    ∃ P Q R : Finset A,
+      P ∪ Q ∪ R = Finset.univ ∧ Disjoint P Q ∧ Disjoint Q R ∧ Disjoint R P ∧
+      P.Nonempty ∧ Q.Nonempty ∧ R.Nonempty ∧
+      ∀ t (ht : 0 ≤ t),
+        ∀ [Fintype (Quotient (ultrametricThresholdSetoid A hUltra t ht))],
+        ∀ [DecidableEq (Quotient (ultrametricThresholdSetoid A hUltra t ht))],
+        (if ((P ∪ Q).image (Quotient.mk (ultrametricThresholdSetoid A hUltra t ht))).card = 1
+          then 0 else
+          ((P ∪ Q).image (Quotient.mk (ultrametricThresholdSetoid A hUltra t ht))).card) +
+        (if ((Q ∪ R).image (Quotient.mk (ultrametricThresholdSetoid A hUltra t ht))).card = 1
+          then 0 else
+          ((Q ∪ R).image (Quotient.mk (ultrametricThresholdSetoid A hUltra t ht))).card) +
+        (if ((R ∪ P).image (Quotient.mk (ultrametricThresholdSetoid A hUltra t ht))).card = 1
+          then 0 else
+          ((R ∪ P).image (Quotient.mk (ultrametricThresholdSetoid A hUltra t ht))).card) =
+        2 * (if Fintype.card (Quotient (ultrametricThresholdSetoid A hUltra t ht)) = 1
+          then 0 else Fintype.card (Quotient (ultrametricThresholdSetoid A hUltra t ht))) := by
+  classical
+  let D := Metric.diam (A : Set X)
+  let SD := ultrametricStrictThresholdSetoid A hUltra D hDpos
+  obtain ⟨P, Q, R, hcover, hPQ, hQR, hRP, hP, hQ, hR,
+      hPsatD, hQsatD, hRsatD, _⟩ := exists_three_class_union_partition A SD hquot
+  refine ⟨P, Q, R, hcover, hPQ, hQR, hRP, hP, hQ, hR, ?_⟩
+  intro t ht hF hDec
+  let S := ultrametricThresholdSetoid A hUltra t ht
+  have hS : ∀ x y : A, S.r x y ↔ dist (x : X) y ≤ t := by
+    intro x y
+    rfl
+  by_cases hlow : t < D
+  · have hPsat : ∀ x y : A, S.r x y → (x ∈ P ↔ y ∈ P) := by
+      intro x y hxy
+      exact hPsatD x y (lt_of_le_of_lt ((hS x y).mp hxy) hlow)
+    have hQsat : ∀ x y : A, S.r x y → (x ∈ Q ↔ y ∈ Q) := by
+      intro x y hxy
+      exact hQsatD x y (lt_of_le_of_lt ((hS x y).mp hxy) hlow)
+    have hRsat : ∀ x y : A, S.r x y → (x ∈ R ↔ y ∈ R) := by
+      intro x y hxy
+      exact hRsatD x y (lt_of_le_of_lt ((hS x y).mp hxy) hlow)
+    have hcount := @pairwise_union_class_image_count_eq_of_saturated_partition A
+      (Finset.Subtype.fintype A) inferInstance S hF hDec P Q R hcover hPQ hQR hRP hP hQ hR
+      hPsat hQsat hRsat
+    simpa [S] using hcount
+  · have htD : D ≤ t := le_of_not_gt hlow
+    have hAll : ∀ x y : A, S.r x y := by
+      intro x y
+      apply (hS x y).2
+      exact (Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) x.property y.property).trans htD
+    have hAne : (Finset.univ : Finset A).Nonempty := by
+      rcases hP with ⟨x, hx⟩
+      exact ⟨x, Finset.mem_univ _⟩
+    have hqImage : (Finset.univ : Finset A).image (Quotient.mk S) = Finset.univ := by
+      ext z
+      constructor
+      · intro _
+        simp
+      · intro _
+        obtain ⟨x, rfl⟩ := Quotient.mk_surjective z
+        exact Finset.mem_image.mpr ⟨x, Finset.mem_univ _, rfl⟩
+    have hqcard : Fintype.card (Quotient S) = 1 := by
+      have h := quotient_image_card_eq_one_of_related S Finset.univ hAne
+        (by intro x _ y _; exact hAll x y)
+      rw [hqImage, Finset.card_univ] at h
+      exact h
+    have h12 : ((P ∪ Q).image (Quotient.mk S)).card = 1 :=
+      quotient_image_card_eq_one_of_related S (P ∪ Q)
+        (by rcases hP with ⟨x, hx⟩; exact ⟨x, Finset.mem_union_left Q hx⟩)
+        (by intro x _ y _; exact hAll x y)
+    have h23 : ((Q ∪ R).image (Quotient.mk S)).card = 1 :=
+      quotient_image_card_eq_one_of_related S (Q ∪ R)
+        (by rcases hQ with ⟨x, hx⟩; exact ⟨x, Finset.mem_union_left R hx⟩)
+        (by intro x _ y _; exact hAll x y)
+    have h31 : ((R ∪ P).image (Quotient.mk S)).card = 1 :=
+      quotient_image_card_eq_one_of_related S (R ∪ P)
+        (by rcases hR with ⟨x, hx⟩; exact ⟨x, Finset.mem_union_left P hx⟩)
+        (by intro x _ y _; exact hAll x y)
+    simp [S, h12, h23, h31, hqcard]
+
 private theorem sum_three_weighted_coefficients_le {K : ℕ} (c₁ c₂ c₃ c g : ℕ → ℝ)
     (hcoeff : ∀ i ∈ Finset.Ico 0 K, c₁ i + c₂ i + c₃ i ≤ 2 * c i)
     (hzero : c₁ 0 + c₂ 0 + c₃ 0 = 2 * c 0)
