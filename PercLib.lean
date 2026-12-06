@@ -60,6 +60,7 @@ public import PercLib.Analysis.RiccatiComparison
 public import PercLib.Analysis.RiccatiLinearError
 public import PercLib.Analysis.SchurTest
 public import PercLib.Analysis.SelfDiagramODE
+public import PercLib.Analysis.SignedConvolutionMoments
 public import PercLib.Analysis.SignedDrivenODE
 public import PercLib.Analysis.SignedQuadraticFourierMoments
 public import PercLib.Analysis.SqrtLowerBound
@@ -103,6 +104,7 @@ public import PercLib.Combinatorics.Finpartition.Defs
 public import PercLib.Combinatorics.ForestBranching
 public import PercLib.Combinatorics.InvariantWeightTest
 public import PercLib.Combinatorics.SAWGenerating
+public import PercLib.Combinatorics.ShortConnectorCycle
 public import PercLib.Combinatorics.Tags.BooleanCoefficients
 public import PercLib.Combinatorics.Tags.DFSPivot
 public import PercLib.Combinatorics.Tags.ForestConnections
@@ -504,9 +506,11 @@ public import PercLib.Percolation.Bond.SmallTailMass
 public import PercLib.Percolation.Bond.SpatialMoments.Defs
 public import PercLib.Percolation.Bond.SpatialMoments.Derivative
 public import PercLib.Percolation.Bond.SpatialMoments.Localization
+public import PercLib.Percolation.Bond.SpatialMoments.MomentRatioLocalization
 public import PercLib.Percolation.Bond.SpatialMoments.LocalizationMetric
 public import PercLib.Percolation.Bond.SubconfigurationBK
 public import PercLib.Percolation.Bond.SubcriticalAnalyticity
+public import PercLib.Percolation.Bond.SummableIntensityClusterContinuity
 public import PercLib.Percolation.Bond.SupercriticalDensity
 public import PercLib.Percolation.Bond.Susceptibility
 public import PercLib.Percolation.Bond.SusceptibilityContinuity
@@ -599,6 +603,7 @@ public import PercLib.Percolation.Bond.TruncatedSusceptibility
 public import PercLib.Percolation.Bond.TwoGhostStarCancellation
 public import PercLib.Percolation.Bond.UniformRootVolume
 public import PercLib.Percolation.Bond.UniformVolumeTail
+public import PercLib.Percolation.Bond.UniversalCappedClusterMean
 public import PercLib.Percolation.Bond.VolumeTails
 public import PercLib.Percolation.Bond.WalkSum
 public import PercLib.Percolation.Bond.WeightedDisjointWitnesses
@@ -612,6 +617,7 @@ public import PercLib.Percolation.Bond.Wiring.Collapse
 public import PercLib.Percolation.Bond.ZeroIntensityGap
 public import PercLib.Percolation.Bond.ZeroOne
 public import PercLib.Probability.ACVariationComparison
+public import PercLib.Probability.AdaptiveEvenParityComparison
 public import PercLib.Probability.AdaptiveHarris
 public import PercLib.Probability.BKEndpoints
 public import PercLib.Probability.BKLowDensity
@@ -728,6 +734,7 @@ public import PercLib.Probability.ProductExpectation
 public import PercLib.Probability.ProfileBK
 public import PercLib.Probability.RandomMeasure.MethodOfMoments
 public import PercLib.Probability.RatioContraction
+public import PercLib.Probability.RandomMeasure.ExchangeableConstruction
 public import PercLib.Probability.RevealmentDerivative
 public import PercLib.Probability.RootVisitTails
 public import PercLib.Probability.Russo
