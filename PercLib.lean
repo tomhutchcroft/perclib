@@ -50,6 +50,7 @@ public import PercLib.Analysis.NonbacktrackingLatticeCounts
 public import PercLib.Analysis.PowerLawConvolution
 public import PercLib.Analysis.QuadraticRecursion
 public import PercLib.Analysis.RadialCutoffSusceptibility
+public import PercLib.Analysis.RadialCutoffWeightedPowerSums
 public import PercLib.Analysis.ReciprocalCutoff
 public import PercLib.Analysis.ReciprocalODE
 public import PercLib.Analysis.RegularVariation.Algebra
