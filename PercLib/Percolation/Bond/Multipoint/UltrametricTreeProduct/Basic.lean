@@ -1479,6 +1479,70 @@ private theorem sum_three_weighted_coefficients_le {K : ℕ} (c₁ c₂ c₃ c g
       intro i hi
       ring
 
+private theorem pairwise_union_adjusted_class_deficit_bound_at {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (P Q R : Finset X) (hPA : P ⊆ A) (hQA : Q ⊆ A) (hRA : R ⊆ A)
+    (hcover : (P ∪ Q) ∪ R = A)
+    (hPQ : Disjoint P Q) (hQR : Disjoint Q R) (hRP : Disjoint R P)
+    (hP : P.Nonempty) (hQ : Q.Nonempty) (hR : R.Nonempty) (i : ℕ) :
+    (((P ∪ Q).card : ℝ) -
+      (ultrametricAdjustedClassCardAt A (P ∪ Q)
+        (fun x hx y hy z hz => hUltra x (Finset.union_subset hPA hQA hx)
+          y (Finset.union_subset hPA hQA hy) z (Finset.union_subset hPA hQA hz)) i : ℝ)) +
+    (((Q ∪ R).card : ℝ) -
+      (ultrametricAdjustedClassCardAt A (Q ∪ R)
+        (fun x hx y hy z hz => hUltra x (Finset.union_subset hQA hRA hx)
+          y (Finset.union_subset hQA hRA hy) z (Finset.union_subset hQA hRA hz)) i : ℝ)) +
+    (((R ∪ P).card : ℝ) -
+      (ultrametricAdjustedClassCardAt A (R ∪ P)
+        (fun x hx y hy z hz => hUltra x (Finset.union_subset hRA hPA hx)
+          y (Finset.union_subset hRA hPA hy) z (Finset.union_subset hRA hPA hz)) i : ℝ)) ≤
+    2 * ((Fintype.card A : ℝ) - (ultrametricAdjustedClassCardAt A A hUltra i : ℝ)) := by
+  classical
+  let U12 := P ∪ Q
+  let U23 := Q ∪ R
+  let U31 := R ∪ P
+  have hU12A : U12 ⊆ A := Finset.union_subset hPA hQA
+  have hU23A : U23 ⊆ A := Finset.union_subset hQA hRA
+  have hU31A : U31 ⊆ A := Finset.union_subset hRA hPA
+  let hUltra12 : ∀ x ∈ U12, ∀ y ∈ U12, ∀ z ∈ U12,
+      dist x z ≤ max (dist x y) (dist y z) :=
+    fun x hx y hy z hz => hUltra x (hU12A hx) y (hU12A hy) z (hU12A hz)
+  let hUltra23 : ∀ x ∈ U23, ∀ y ∈ U23, ∀ z ∈ U23,
+      dist x z ≤ max (dist x y) (dist y z) :=
+    fun x hx y hy z hz => hUltra x (hU23A hx) y (hU23A hy) z (hU23A hz)
+  let hUltra31 : ∀ x ∈ U31, ∀ y ∈ U31, ∀ z ∈ U31,
+      dist x z ≤ max (dist x y) (dist y z) :=
+    fun x hx y hy z hz => hUltra x (hU31A hx) y (hU31A hy) z (hU31A hz)
+  have hclass := pairwise_union_adjusted_class_card_bound_at A hUltra P Q R
+    hPA hQA hRA hcover hPQ hQR hRP hP hQ hR i
+  have hclassNat : ultrametricAdjustedClassCardAt A U12 hUltra12 i +
+      ultrametricAdjustedClassCardAt A U23 hUltra23 i +
+      ultrametricAdjustedClassCardAt A U31 hUltra31 i ≥
+      2 * ultrametricAdjustedClassCardAt A A hUltra i := by
+    simpa only [U12, U23, U31, hUltra12, hUltra23, hUltra31] using hclass
+  have hclassReal : (ultrametricAdjustedClassCardAt A U12 hUltra12 i : ℝ) +
+      ultrametricAdjustedClassCardAt A U23 hUltra23 i +
+      ultrametricAdjustedClassCardAt A U31 hUltra31 i ≥
+      2 * (ultrametricAdjustedClassCardAt A A hUltra i : ℝ) := by
+    exact_mod_cast hclassNat
+  have hcardsNat := pairwise_union_card_sum_eq_of_partition A P Q R hcover hPQ hQR hRP
+  have hcardsReal : (U12.card : ℝ) + U23.card + U31.card =
+      2 * (Fintype.card A : ℝ) := by
+    have hcardsCast : (U12.card : ℝ) + U23.card + U31.card = 2 * (A.card : ℝ) := by
+      exact_mod_cast hcardsNat
+    simpa only [Fintype.card_coe] using hcardsCast
+  change ((U12.card : ℝ) -
+        (ultrametricAdjustedClassCardAt A U12 hUltra12 i : ℝ)) +
+      ((U23.card : ℝ) -
+        (ultrametricAdjustedClassCardAt A U23 hUltra23 i : ℝ)) +
+      ((U31.card : ℝ) -
+        (ultrametricAdjustedClassCardAt A U31 hUltra31 i : ℝ)) ≤
+      2 * ((Fintype.card A : ℝ) - (ultrametricAdjustedClassCardAt A A hUltra i : ℝ))
+  linarith
+
 /-- The logarithmic tree product is the finite layer-cake sum of the adjusted threshold class
 counts, using an ambient threshold list for every subset. -/
 private theorem tree_factor_log_gap_eq_adjusted_class_sum_on_subset {X : Type*} [MetricSpace X]
