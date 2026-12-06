@@ -10,8 +10,9 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 /-!
 # Exponential tilting of finite lattice-step weights
 
-The normalizing sum is positive, and the tilted weights form a probability
-distribution with the same positive step set.
+The normalizing sum is positive. The tilted weights sum to one on the
+prescribed finite set and have the same positive step set. If the original
+weights vanish outside that set, so do the tilted weights.
 -/
 
 public section
