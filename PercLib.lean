@@ -519,6 +519,7 @@ public import PercLib.Percolation.Bond.SpatialMoments.LocalizationMetric
 public import PercLib.Percolation.Bond.SubconfigurationBK
 public import PercLib.Percolation.Bond.SubcriticalAnalyticity
 public import PercLib.Percolation.Bond.SummableIntensityClusterContinuity
+public import PercLib.Percolation.Bond.SuperadditiveClusterProducts
 public import PercLib.Percolation.Bond.SupercriticalDensity
 public import PercLib.Percolation.Bond.Susceptibility
 public import PercLib.Percolation.Bond.SusceptibilityContinuity
