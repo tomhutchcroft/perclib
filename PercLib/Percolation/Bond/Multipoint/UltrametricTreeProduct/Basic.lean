@@ -462,6 +462,27 @@ private theorem largest_strict_diameter_threshold_lt {X : Type*} [MetricSpace X]
     · simpa [D] using hDpos
   exact (Finset.mem_filter.mp (Finset.max'_mem distances hne)).2
 
+private theorem largest_strict_diameter_threshold_nonneg {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) (hA : 2 ≤ A.card) :
+    0 ≤ largest_strict_diameter_threshold A hA := by
+  classical
+  unfold largest_strict_diameter_threshold
+  let D := Metric.diam (A : Set X)
+  let distances := (Finset.univ.image fun p : A × A => dist (p.1 : X) p.2).filter (· < D)
+  have hDpos : 0 < D := by
+    obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < A.card)
+    exact lt_of_lt_of_le (dist_pos.mpr hxy)
+      (Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) hx hy)
+  have hne : distances.Nonempty := by
+    obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < A.card)
+    refine ⟨0, Finset.mem_filter.mpr ⟨?_, ?_⟩⟩
+    · exact Finset.mem_image.mpr ⟨(⟨x, hx⟩, ⟨x, hx⟩), Finset.mem_univ _, by simp⟩
+    · simpa [D] using hDpos
+  have hmem := Finset.mem_filter.mp (Finset.max'_mem distances hne)
+  obtain ⟨p, -, hp⟩ := Finset.mem_image.mp hmem.1
+  rw [← hp]
+  exact dist_nonneg
+
 private theorem dist_le_largest_strict_diameter_threshold {X : Type*} [MetricSpace X]
     [DecidableEq X] (A : Finset X) (hA : 2 ≤ A.card) {x y : A}
     (hxy : dist (x : X) y < Metric.diam (A : Set X)) :
@@ -1142,6 +1163,30 @@ private theorem strictDiameterEdgeBlockClass_eq_snd_of_le_threshold {X : Type*}
   exact Quotient.sound
     ((strict_diameter_relation_iff_le_largest A hA e.val.out.1 e.val.out.2).2 hdist)
 
+private theorem ultrametricTreeEdgeLength_eq_diam_of_gt_largest {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (hA : 2 ≤ A.card)
+    (e : Sym2 A) (hEdge : largest_strict_diameter_threshold A hA <
+      ultrametricTreeEdgeLength e) :
+    ultrametricTreeEdgeLength e = Metric.diam (A : Set X) := by
+  have hlen : ultrametricTreeEdgeLength e = dist (e.out.1 : X) e.out.2 := by
+    calc
+      ultrametricTreeEdgeLength e = ultrametricTreeEdgeLength
+          (s(e.out.1, e.out.2)) :=
+        congrArg ultrametricTreeEdgeLength (Sym2.mk_fst_out_snd_out e).symm
+      _ = dist (e.out.1 : X) e.out.2 := by simp [ultrametricTreeEdgeLength]
+  have hdiam : dist (e.out.1 : X) e.out.2 ≤ Metric.diam (A : Set X) :=
+    Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded)
+      e.out.1.property e.out.2.property
+  have hDle : Metric.diam (A : Set X) ≤ dist (e.out.1 : X) e.out.2 := by
+    apply le_of_not_gt
+    intro hlt
+    have hsmall := (strict_diameter_relation_iff_le_largest A hA e.out.1 e.out.2).mp hlt
+    exact (not_le_of_gt hEdge) (by simpa [hlen] using hsmall)
+  calc
+    ultrametricTreeEdgeLength e = dist (e.out.1 : X) e.out.2 := hlen
+    _ = Metric.diam (A : Set X) := le_antisymm hdiam hDle
+
 private noncomputable def ultrametricTreeFactorWeight {X : Type*} [MetricSpace X]
     [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet] :
     Option T.edgeSet → ℝ
@@ -1554,6 +1599,78 @@ private theorem minTree_private_product_le_raw {X : Type*} [MetricSpace X]
         Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e := by
   intro T' inst hT'
   simpa only [ultrametricTreeEdgeLength] using hmin T' hT'
+
+private theorem strict_diameter_long_edge_card_add_one_eq_class_card {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hA : 2 ≤ A.card)
+    (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A} [Fintype T.edgeSet]
+    [Fintype (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))]
+    (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A)) :
+    (T.edgeFinset.filter fun e => largest_strict_diameter_threshold A hA <
+      ultrametricTreeEdgeLength e).card + 1 =
+      Fintype.card (Quotient (ultrametricStrictThresholdSetoid A hUltra
+        (Metric.diam (A : Set X)) hDpos)) := by
+  classical
+  let t := largest_strict_diameter_threshold A hA
+  let S := ultrametricStrictThresholdSetoid A hUltra (Metric.diam (A : Set X)) hDpos
+  have ht : 0 ≤ t := by simpa [t] using largest_strict_diameter_threshold_nonneg A hA
+  have hS : ∀ x y : A, S.r x y ↔ dist (x : X) y ≤ t := by
+    intro x y
+    change dist (x : X) y < Metric.diam (A : Set X) ↔ dist (x : X) y ≤ t
+    simpa [t] using strict_diameter_relation_iff_le_largest A hA x y
+  let H := thresholdSubtree A T t
+  let : Fintype H.edgeSet := Fintype.ofFinite _
+  let : Fintype H.ConnectedComponent := Fintype.ofFinite _
+  have hminRaw := minTree_private_product_le_raw hmin
+  have hcount := threshold_subtree_edge_count_add_class_count hT hminRaw hUltra t ht S hS
+  rw [thresholdSubtree_edgeFinset_eq_filter] at hcount
+  have hparts := Finset.card_filter_add_card_filter_not
+    (s := T.edgeFinset) (p := fun e => ultrametricTreeEdgeLength e ≤ t)
+  have hparts' : (T.edgeFinset.filter fun e => ultrametricTreeEdgeLength e ≤ t).card +
+      (T.edgeFinset.filter fun e => t < ultrametricTreeEdgeLength e).card =
+        T.edgeFinset.card := by
+    simpa [not_le] using hparts
+  have htreecard : T.edgeFinset.card + 1 = Fintype.card A := hT.card_edgeFinset
+  have hcount' : (T.edgeFinset.filter fun e => ultrametricTreeEdgeLength e ≤ t).card +
+      Fintype.card (Quotient S) = Fintype.card A := by
+    simpa [H] using hcount
+  have hresult : (T.edgeFinset.filter fun e => t < ultrametricTreeEdgeLength e).card + 1 =
+      Fintype.card (Quotient S) := by omega
+  simpa [t, S] using hresult
+
+private theorem strict_diameter_long_edge_product_eq_diam_pow {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X} (hA : 2 ≤ A.card)
+    (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A} [Fintype T.edgeSet]
+    (hT : T.IsTree)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A))
+    [Fintype (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))] :
+    ∏ e ∈ T.edgeFinset.filter (fun e => largest_strict_diameter_threshold A hA <
+        ultrametricTreeEdgeLength e), ultrametricTreeEdgeLength e =
+      (Metric.diam (A : Set X)) ^
+        (Fintype.card (Quotient (ultrametricStrictThresholdSetoid A hUltra
+          (Metric.diam (A : Set X)) hDpos)) - 1) := by
+  classical
+  have hcount := strict_diameter_long_edge_card_add_one_eq_class_card
+    hUltra hA hDpos hT hmin
+  have hlen : ∀ e ∈ T.edgeFinset.filter (fun e => largest_strict_diameter_threshold A hA <
+      ultrametricTreeEdgeLength e), ultrametricTreeEdgeLength e =
+        Metric.diam (A : Set X) := by
+    intro e he
+    exact ultrametricTreeEdgeLength_eq_diam_of_gt_largest hA e
+      (Finset.mem_filter.mp he).2
+  rw [Finset.prod_eq_pow_card hlen]
+  congr 1
+  omega
 
 private theorem minimum_tree_induce_strict_diameter_block_isTree {X : Type*}
     [MetricSpace X] [DecidableEq X] (A : Finset X)
