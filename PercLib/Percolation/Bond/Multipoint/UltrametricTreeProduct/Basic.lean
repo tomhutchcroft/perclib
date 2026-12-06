@@ -232,4 +232,43 @@ theorem pairwise_union_quotient_class_count_bound {α : Type*} [Fintype α] [Dec
     (s₁.image q) (s₂.image q) (s₃.image q) hcoverQ h₁Q h₂Q h₃Q hcard
   simpa [Finset.image_union, q] using hbound
 
+private theorem spanningTree_exchange_edge {V : Type*} [Fintype V] [DecidableEq V]
+    (T : SimpleGraph V) (u v : V) (e : Sym2 V)
+    [Fintype T.edgeSet] [Fintype (T.deleteEdges {e}).edgeSet]
+    (hT : T.IsTree)
+    [Fintype ((T.deleteEdges {e}) ⊔ SimpleGraph.edge u v).edgeSet]
+    (he : e ∈ T.edgeFinset) (hsep : ¬ (T.deleteEdges {e}).Reachable u v)
+    (hnotAdj : ¬ (T.deleteEdges {e}).Adj u v) (huv : u ≠ v) :
+    (T.deleteEdges {e} ⊔ SimpleGraph.edge u v).IsTree ∧
+      (T.deleteEdges {e} ⊔ SimpleGraph.edge u v).edgeFinset =
+        insert s(u, v) (T.edgeFinset.erase e) := by
+  classical
+  let T' := T.deleteEdges {e} ⊔ SimpleGraph.edge u v
+  have hac : (T.deleteEdges {e}).IsAcyclic :=
+    SimpleGraph.IsAcyclic.anti (SimpleGraph.deleteEdges_le _) hT.isAcyclic
+  have hac' : T'.IsAcyclic := by
+    dsimp [T']
+    exact hac.sup_edge_of_not_reachable hsep
+  have hfs : T'.edgeFinset = insert s(u, v) (T.edgeFinset.erase e) := by
+    dsimp [T']
+    rw [(T.deleteEdges {e}).edgeFinset_sup_edge hnotAdj huv]
+    ext f
+    simp [and_comm]
+  have hnewNot : s(u, v) ∉ (T.edgeFinset.erase e) := by
+    intro hmem
+    have hmem' : s(u, v) ∈ (T.deleteEdges {e}).edgeFinset := by
+      simpa [SimpleGraph.edgeFinset_deleteEdges, Finset.sdiff_singleton_eq_erase,
+        and_comm] using hmem
+    exact hsep ((SimpleGraph.mem_edgeFinset.mp hmem').reachable)
+  have hcard : T'.edgeFinset.card + 1 = Fintype.card V := by
+    rw [hfs, Finset.card_insert_of_notMem hnewNot]
+    have herase := Finset.card_erase_add_one he
+    have htreecard := hT.card_edgeFinset
+    omega
+  have htree : T'.IsTree := by
+    rw [SimpleGraph.isTree_iff_isAcyclic_and_ncard_edgeSet_add_one_eq_card]
+    refine ⟨hac', ?_⟩
+    simpa [SimpleGraph.edgeFinset, Nat.card_eq_fintype_card] using hcard
+  exact ⟨htree, hfs⟩
+
 end PercLib.Percolation.Bond
