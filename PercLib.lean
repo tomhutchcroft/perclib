@@ -50,6 +50,7 @@ public import PercLib.Analysis.ModelNorm.Defs
 public import PercLib.Analysis.MomentHierarchy
 public import PercLib.Analysis.MonotoneDerivLimit
 public import PercLib.Analysis.MultigraphKernelHolderStep
+public import PercLib.Analysis.MultigraphRootedTupleTranslation
 public import PercLib.Analysis.MultiplicativeDecrement
 public import PercLib.Analysis.NonbacktrackingLatticeCounts
 public import PercLib.Analysis.PowerLawConvolution
@@ -518,6 +519,7 @@ public import PercLib.Percolation.Bond.PowerLawHighTemp.Tail
 public import PercLib.Percolation.Bond.PowerLawHighTemp.TailSums
 public import PercLib.Percolation.Bond.PowerLawHighTemp.Threshold
 public import PercLib.Percolation.Bond.ProfileRegularity
+public import PercLib.Percolation.Bond.QuasiTransitiveBoundaryFlux
 public import PercLib.Percolation.Bond.RestorationFibreMajorant
 public import PercLib.Percolation.Bond.RestorationWindow
 public import PercLib.Percolation.Bond.RestorationWindow.Defs
