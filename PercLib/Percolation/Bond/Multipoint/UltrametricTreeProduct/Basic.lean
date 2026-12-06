@@ -420,6 +420,43 @@ private theorem strict_diameter_quotient_card_ge_two {X : Type*} [MetricSpace X]
   have hcard : 2 ≤ Fintype.card (Quotient S) := by omega
   simpa [S] using hcard
 
+private theorem strictDiameterBlock_card_lt {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hA : 2 ≤ A.card)
+    (hDpos : 0 < Metric.diam (A : Set X))
+    [Fintype (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))]
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) :
+    (strictDiameterBlock A hUltra hDpos q).card < A.card := by
+  classical
+  let S := ultrametricStrictThresholdSetoid A hUltra (Metric.diam (A : Set X)) hDpos
+  let Q := Quotient S
+  have hQ : 2 ≤ Fintype.card Q := by
+    simpa [Q, S] using strict_diameter_quotient_card_ge_two A hUltra hA hDpos
+  have hlabels : 1 < (Finset.univ : Finset Q).card := by
+    simpa using (show 1 < Fintype.card Q by omega)
+  obtain ⟨q₁, q₂, -, -, hne⟩ :=
+    (Finset.one_lt_card_iff (s := (Finset.univ : Finset Q))).mp hlabels
+  let q' := if q = q₁ then q₂ else q₁
+  have hq' : q' ≠ q := by
+    by_cases h : q = q₁
+    · simp [q', h, hne.symm]
+    · simp [q', h, Ne.symm h]
+  obtain ⟨y, hy⟩ := Quotient.exists_rep q'
+  have hyNot : y ∉ strictDiameterBlock A hUltra hDpos q := by
+    intro hyq
+    have hclass := (mem_strictDiameterBlock A hUltra hDpos q y).1 hyq
+    exact hq' (hy.symm.trans hclass)
+  have hproper : strictDiameterBlock A hUltra hDpos q ⊂ Finset.univ := by
+    refine Finset.ssubset_iff_subset_ne.mpr ⟨Finset.subset_univ _, ?_⟩
+    intro heq
+    have : y ∈ strictDiameterBlock A hUltra hDpos q := by rw [heq]; exact Finset.mem_univ _
+    exact hyNot this
+  have hcard := Finset.card_lt_card hproper
+  simpa [Fintype.card_coe] using hcard
+
 /-- The largest distance in `A` strictly below its diameter. This threshold separates exactly
 the maximal strict-diameter classes. -/
 private noncomputable def largest_strict_diameter_threshold {X : Type*} [MetricSpace X]
