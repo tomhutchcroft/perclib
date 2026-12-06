@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.Probability.Moments.Variance
 public import PercLib.Percolation.Bond.Basic
 
 import PercLib.Probability.Tags.ProductModel
@@ -19,8 +20,10 @@ import PercLib.Probability.Tags.ProductModel
 * `PercLib.Models.erdosRenyi_fixed_tree_cylinder` computes the probability of one
   prescribed tree on a fixed support with no open boundary edges.
 * `PercLib.Models.erdosRenyi_integral_tree_component_count` sums over all supports.
-* `PercLib.Models.erdosRenyi_choose_le_choose_mul_closing_pow` bounds the
-  averaged disjoint-support correction.
+* `PercLib.Models.erdosRenyi_integral_ordered_distinct_tree_component_count`
+  computes the ordered distinct-component expectation, including its disjoint-support correction.
+* `PercLib.Models.erdosRenyi_variance_tree_component_count_le_mean` bounds the
+  variance of sums of tree-component counts at the stated threshold.
 -/
 
 public section
@@ -309,19 +312,6 @@ theorem erdosRenyi_card_shared_tree_closures {N : ℕ} (S U : Finset (Fin N))
     rw [mem_edgeFinset, SimpleGraph.mem_edgeSet, SimpleGraph.map_adj]
     rintro ⟨a, b, _, rfl, rfl⟩
     exact ⟨a.property, b.property⟩
-  have hImage (V W : Finset (Fin N)) (x y : Fin N) :
-      s(x, y) ∈ (V ×ˢ W).image (fun a ↦ s(a.1, a.2)) ↔
-        (x ∈ V ∧ y ∈ W) ∨ (y ∈ V ∧ x ∈ W) := by
-    constructor
-    · intro he
-      obtain ⟨⟨a, b⟩, hab, heq⟩ := Finset.mem_image.mp he
-      obtain ⟨ha, hb⟩ := Finset.mem_product.mp hab
-      rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact Or.inl ⟨ha, hb⟩
-      · exact Or.inr ⟨ha, hb⟩
-    · rintro (⟨hx, hy⟩ | ⟨hy, hx⟩)
-      · exact Finset.mem_image.mpr ⟨(x, y), Finset.mem_product.mpr ⟨hx, hy⟩, rfl⟩
-      · exact Finset.mem_image.mpr ⟨(y, x), Finset.mem_product.mpr ⟨hy, hx⟩, Sym2.eq_swap⟩
   have hShared : H S T ∩ H U R = (S ×ˢ U).image fun a ↦ s(a.1, a.2) := by
     ext e
     induction e using Sym2.ind with
@@ -330,8 +320,8 @@ theorem erdosRenyi_card_shared_tree_closures {N : ℕ} (S U : Finset (Fin N))
       have hy : y ∈ S → y ∈ U → False := fun hS hU ↦ Finset.disjoint_left.mp hSU hS hU
       have hiS := hInternal S x y
       have hiU := hInternal U x y
-      simp only [H, Finset.mem_inter, Finset.mem_union, Finset.mem_sdiff, hImage,
-        Finset.mem_compl]
+      simp only [H, Finset.mem_inter, Finset.mem_union, Finset.mem_sdiff,
+        erdosRenyi_boundary_edge_mem, Finset.mem_compl]
       tauto
   rw [hShared, Finset.card_image_of_injOn, Finset.card_product]
   intro a ha b hb hab
@@ -466,6 +456,27 @@ theorem erdosRenyi_fixed_tree_component_pair_mul {N : ℕ}
   rw [hEvent S T, hEvent U R, ← hCard]
   exact hPair
 
+/-- The event that the given support is exactly one component and its induced
+open graph is a tree. -/
+def erdosRenyiTreeComponentEvent {N : ℕ} (S : Finset (Fin N)) : Set (Config (Fin N)) :=
+  {ω | ((openGraph ω).comap (⟨Subtype.val, Subtype.val_injective⟩ : S ↪ Fin N)).IsTree ∧
+    ∀ x ∈ S, ∀ y ∉ S, ¬ (openGraph ω).Adj x y}
+
+private theorem erdosRenyi_prescribed_tree_events {N : ℕ} (S : Finset (Fin N)) :
+    let E (T : {G : SimpleGraph S // G.IsTree}) : Set (Config (Fin N)) :=
+      {ω | (openGraph ω).comap (⟨Subtype.val, Subtype.val_injective⟩ : S ↪ Fin N) = T.val ∧
+        ∀ x ∈ S, ∀ y ∉ S, ¬ (openGraph ω).Adj x y}
+    (⋃ T, E T) = erdosRenyiTreeComponentEvent S ∧
+      Pairwise (fun T R ↦ Disjoint (E T) (E R)) := by
+  intro E
+  constructor
+  · ext ω
+    rw [Set.mem_iUnion]
+    exact ⟨fun ⟨T, hω⟩ ↦ ⟨hω.1.symm ▸ T.property, hω.2⟩,
+      fun hω ↦ ⟨⟨_, hω.1⟩, rfl, hω.2⟩⟩
+  · intro T R hTR
+    exact Set.disjoint_left.mpr fun _ hT hR ↦ hTR (Subtype.ext (hT.1.symm.trans hR.1))
+
 open Classical in
 /-- Sum over all labelled trees on the fixed support, without using Cayley's formula. -/
 theorem erdosRenyi_tree_component_support_probability {N : ℕ}
@@ -483,14 +494,10 @@ theorem erdosRenyi_tree_component_support_probability {N : ℕ}
   let : Fintype Trees := Fintype.ofFinite Trees
   let events (T : Trees) : Set (Config (Fin N)) :=
     {ω | (openGraph ω).comap embed = T.val ∧ ∀ x ∈ S, ∀ y ∉ S, ¬ (openGraph ω).Adj x y}
-  have hUnion : (⋃ T, events T) = {ω | ((openGraph ω).comap embed).IsTree ∧
-      ∀ x ∈ S, ∀ y ∉ S, ¬ (openGraph ω).Adj x y} := by
-    ext ω
-    rw [Set.mem_iUnion]
-    exact ⟨fun ⟨T, hω⟩ ↦ ⟨hω.1.symm ▸ T.property, hω.2⟩,
-      fun hω ↦ ⟨⟨_, hω.1⟩, rfl, hω.2⟩⟩
-  have hDisjoint : Pairwise (fun T U : Trees ↦ Disjoint (events T) (events U)) := fun T U hTU ↦
-    Set.disjoint_left.mpr fun _ hT hU ↦ hTU (Subtype.ext (hT.1.symm.trans hU.1))
+  obtain ⟨hUnion, hDisjoint⟩ : (⋃ T, events T) = erdosRenyiTreeComponentEvent S ∧
+      Pairwise (fun T U : Trees ↦ Disjoint (events T) (events U)) :=
+    erdosRenyi_prescribed_tree_events S
+  change (law profile).real (erdosRenyiTreeComponentEvent S) = _
   rw [← hUnion, MeasureTheory.measureReal_iUnion_fintype hDisjoint
     (fun T ↦ (Set.toFinite (events T)).measurableSet)]
   have hTerm (T : Trees) : (law profile).real (events T) =
@@ -602,5 +609,295 @@ theorem erdosRenyi_choose_le_choose_mul_closing_pow {N j k : ℕ} {p : ℝ}
         _ = _ := by rw [← hright]; ring
     · rw [Nat.choose_eq_zero_of_lt (by omega : N - j < k + 1), Nat.cast_zero]
       positivity
+
+/-- After summing over all internal tree graphs, disjoint supports have the
+same closing-edge correction as the two prescribed graphs. -/
+theorem erdosRenyi_tree_component_support_pair_mul {N : ℕ}
+    (profile : Sym2 (Fin N) → unitInterval) (p : unitInterval)
+    (hp : ∀ x y, x ≠ y → profile s(x, y) = p)
+    (S U : Finset (Fin N)) (hSU : Disjoint S U) :
+    (law profile).real (erdosRenyiTreeComponentEvent S ∩ erdosRenyiTreeComponentEvent U) *
+        (1 - (p : ℝ)) ^ (S.card * U.card) =
+      (law profile).real (erdosRenyiTreeComponentEvent S) *
+        (law profile).real (erdosRenyiTreeComponentEvent U) := by
+  classical
+  let Trees (V : Finset (Fin N)) := {T : SimpleGraph V // T.IsTree}
+  let E {V : Finset (Fin N)} (T : Trees V) : Set (Config (Fin N)) :=
+    {ω | (openGraph ω).comap (⟨Subtype.val, Subtype.val_injective⟩ : V ↪ Fin N) = T.val ∧
+      ∀ x ∈ V, ∀ y ∉ V, ¬ (openGraph ω).Adj x y}
+  let : Fintype (Trees S) := Fintype.ofFinite (Trees S)
+  let : Fintype (Trees U) := Fintype.ofFinite (Trees U)
+  let μ := law profile
+  let qFactor : ℝ := (1 - (p : ℝ)) ^ (S.card * U.card)
+  obtain ⟨hS, hds⟩ : (⋃ T : Trees S, E T) = erdosRenyiTreeComponentEvent S ∧
+      Pairwise (fun T R : Trees S ↦ Disjoint (E T) (E R)) :=
+    erdosRenyi_prescribed_tree_events S
+  obtain ⟨hU, hdu⟩ : (⋃ T : Trees U, E T) = erdosRenyiTreeComponentEvent U ∧
+      Pairwise (fun T R : Trees U ↦ Disjoint (E T) (E R)) :=
+    erdosRenyi_prescribed_tree_events U
+  have hSum {α : Type} [Fintype α] (A : α → Set (Config (Fin N)))
+      (hd : Pairwise (fun i j ↦ Disjoint (A i) (A j))) :
+      μ.real (⋃ i, A i) = ∑ i, μ.real (A i) :=
+    MeasureTheory.measureReal_iUnion_fintype hd (fun i ↦ (Set.toFinite (A i)).measurableSet)
+  have hTerm (T : Trees S) (R : Trees U) :
+      μ.real (E T ∩ E R) * qFactor = μ.real (E T) * μ.real (E R) :=
+    erdosRenyi_fixed_tree_component_pair_mul profile p hp S U hSU T.val R.val
+  change μ.real (_ ∩ _) * qFactor = μ.real _ * μ.real _
+  rw [← hS, ← hU, Set.iUnion_inter_iUnion]
+  rw [hSum _ (fun T R hTR ↦ (hds hTR).mono
+    (Set.iUnion_subset fun _ ↦ Set.inter_subset_left)
+    (Set.iUnion_subset fun _ ↦ Set.inter_subset_left))]
+  have hInner (T : Trees S) :
+      μ.real (⋃ R : Trees U, E T ∩ E R) = ∑ R : Trees U, μ.real (E T ∩ E R) :=
+    hSum _ (fun R R' hne ↦ (hdu hne).mono Set.inter_subset_right Set.inter_subset_right)
+  simp_rw [hInner, Finset.sum_mul, hTerm]
+  rw [hSum _ hds, hSum _ hdu, Finset.sum_mul_sum]
+
+/-- The number of size-`j` tree components, counted by their vertex supports
+and viewed as a real-valued random variable. -/
+noncomputable def erdosRenyiTreeComponentCount {N : ℕ} (j : ℕ) (ω : Config (Fin N)) : ℝ :=
+  ∑ S ∈ (Finset.univ : Finset (Fin N)).powersetCard j,
+    (erdosRenyiTreeComponentEvent S).indicator 1 ω
+
+private noncomputable def erdosRenyiDistinctTreeComponentPairs {N : ℕ} (j k : ℕ)
+    (ω : Config (Fin N)) : ℝ :=
+  ∑ S ∈ (Finset.univ : Finset (Fin N)).powersetCard j, ∑ U ∈ Sᶜ.powersetCard k,
+    (erdosRenyiTreeComponentEvent S ∩ erdosRenyiTreeComponentEvent U).indicator 1 ω
+
+private theorem erdosRenyi_supports_disjoint_of_ne {N : ℕ} {ω : Config (Fin N)}
+    {S U : Finset (Fin N)} (hS : ω ∈ erdosRenyiTreeComponentEvent S)
+    (hU : ω ∈ erdosRenyiTreeComponentEvent U) (hne : S ≠ U) : Disjoint S U := by
+  rw [Finset.disjoint_left]
+  intro x hxS hxU
+  have hs := (erdosRenyi_cluster_eq_support_iff ω S ⟨x, hxS⟩ hS.1.1).mpr hS.2
+  have hu := (erdosRenyi_cluster_eq_support_iff ω U ⟨x, hxU⟩ hU.1.1).mpr hU.2
+  exact hne (Finset.coe_injective (hs.symm.trans hu))
+
+private theorem erdosRenyi_distinct_tree_component_pairs_eq {N : ℕ}
+    {j : ℕ} (hj : 0 < j) (k : ℕ) (ω : Config (Fin N)) :
+    erdosRenyiDistinctTreeComponentPairs j k ω =
+      erdosRenyiTreeComponentCount j ω * erdosRenyiTreeComponentCount k ω -
+        (if j = k then erdosRenyiTreeComponentCount j ω else 0) := by
+  classical
+  let K := (Finset.univ : Finset (Fin N)).powersetCard k
+  let e (S : Finset (Fin N)) :=
+    (erdosRenyiTreeComponentEvent S).indicator (1 : Config (Fin N) → ℝ) ω
+  let f (S U : Finset (Fin N)) :=
+    (erdosRenyiTreeComponentEvent S ∩ erdosRenyiTreeComponentEvent U).indicator
+      (1 : Config (Fin N) → ℝ) ω
+  have hprod (S U : Finset (Fin N)) : e S * e U = f S U := by
+    by_cases hS : ω ∈ erdosRenyiTreeComponentEvent S <;>
+      by_cases hU : ω ∈ erdosRenyiTreeComponentEvent U <;>
+      simp [e, f, Set.indicator_apply, hS, hU]
+  have hrow (S : Finset (Fin N)) (hS : S.card = j) :
+      ∑ U ∈ K, f S U =
+        (∑ U ∈ Sᶜ.powersetCard k, f S U) + (if j = k then e S else 0) := by
+    have hfilter : K.filter (Disjoint S) = Sᶜ.powersetCard k := by
+      ext U
+      simp only [K, Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ, true_and,
+        Finset.subset_compl_iff_disjoint_left]
+      exact and_comm
+    rw [← Finset.sum_filter_add_sum_filter_not K (Disjoint S) (f S), hfilter]
+    congr 1
+    have hterm (U : Finset (Fin N)) (hU : U ∈ K.filter (fun U ↦ ¬ Disjoint S U)) :
+        f S U = if U = S then e U else 0 := by
+      split_ifs with he
+      · subst U
+        simp [f, e]
+      · apply Set.indicator_of_notMem
+        intro h
+        exact (Finset.mem_filter.mp hU).2 (erdosRenyi_supports_disjoint_of_ne h.1 h.2 (Ne.symm he))
+    rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq']
+    have hnonempty : S.Nonempty := Finset.card_pos.mp (hS.symm ▸ hj)
+    simp [K, Finset.mem_powersetCard, hS, hnonempty.ne_empty]
+  simp only [erdosRenyiDistinctTreeComponentPairs, erdosRenyiTreeComponentCount]
+  change (∑ S ∈ _, ∑ U ∈ Sᶜ.powersetCard k, f S U) =
+    (∑ S ∈ _, e S) * (∑ U ∈ K, e U) - (if j = k then (∑ S ∈ _, e S) else 0)
+  rw [Finset.sum_mul_sum]
+  simp_rw [hprod]
+  have hsum : ∑ S ∈ (Finset.univ : Finset (Fin N)).powersetCard j, ∑ U ∈ K, f S U =
+      ∑ S ∈ (Finset.univ : Finset (Fin N)).powersetCard j,
+        ((∑ U ∈ Sᶜ.powersetCard k, f S U) + (if j = k then e S else 0)) :=
+    Finset.sum_congr rfl fun S hS ↦ hrow S (Finset.mem_powersetCard.mp hS).2
+  rw [hsum, Finset.sum_add_distrib]
+  split_ifs <;> simp
+
+/-- The mean count with the labelled-tree enumeration kept explicit. -/
+theorem erdosRenyi_tree_component_mean {N : ℕ}
+    (profile : Sym2 (Fin N) → unitInterval) (p : unitInterval)
+    (hp : ∀ x y, x ≠ y → profile s(x, y) = p) (j : ℕ) :
+    (∫ ω, erdosRenyiTreeComponentCount j ω ∂law profile) =
+      (N.choose j : ℝ) * (Nat.card {T : SimpleGraph (Fin j) // T.IsTree} : ℝ) *
+        (p : ℝ) ^ (j - 1) *
+        (1 - (p : ℝ)) ^ (j * (N - j) + (j.choose 2 - (j - 1))) :=
+  erdosRenyi_integral_tree_component_count profile p hp j
+
+/-- The mean number of ordered pairs of distinct tree components of sizes
+`j` and `k`. Disjoint supports are impossible when `j + k > N`. -/
+theorem erdosRenyi_integral_ordered_distinct_tree_component_count {N j k : ℕ}
+    (profile : Sym2 (Fin N) → unitInterval) (p : unitInterval)
+    (hp : ∀ x y, x ≠ y → profile s(x, y) = p) (hp1 : (p : ℝ) < 1)
+    (hj : 0 < j) (hk : k ≤ N) :
+    let a (i : ℕ) := ∫ ω, erdosRenyiTreeComponentCount i ω ∂law profile
+    (∫ ω, erdosRenyiTreeComponentCount j ω * erdosRenyiTreeComponentCount k ω -
+      (if j = k then erdosRenyiTreeComponentCount j ω else 0) ∂law profile) =
+      if j + k ≤ N then
+        a j * a k * ((N - j).choose k / (N.choose k : ℝ)) * (1 / (1 - (p : ℝ)) ^ (j * k))
+      else 0 := by
+  classical
+  intro a
+  simp_rw [← erdosRenyi_distinct_tree_component_pairs_eq hj k]
+  let μ := law profile
+  let E := @erdosRenyiTreeComponentEvent N
+  let b (i : ℕ) : ℝ := (Nat.card {T : SimpleGraph (Fin i) // T.IsTree} : ℝ) *
+    ((p : ℝ) ^ (i - 1) * (1 - (p : ℝ)) ^ (i * (N - i) + (i.choose 2 - (i - 1))))
+  let q : ℝ := 1 - (p : ℝ)
+  have hq : q ^ (j * k) ≠ 0 := pow_ne_zero _ (sub_pos.mpr hp1).ne'
+  have hChoose : (N.choose k : ℝ) ≠ 0 := by
+    exact_mod_cast (Nat.choose_pos hk).ne'
+  have ha (i : ℕ) : a i = (N.choose i : ℝ) * b i := by
+    dsimp only [a, b]
+    rw [erdosRenyi_tree_component_mean profile p hp i]
+    ring
+  have hSupport (S : Finset (Fin N)) {i : ℕ} (hi : S.card = i) : μ.real (E S) = b i := by
+    subst i
+    exact erdosRenyi_tree_component_support_probability profile p hp S
+  have hTerm (S U : Finset (Fin N)) (hs : S.card = j) (hu : U.card = k)
+      (hd : Disjoint S U) :
+      (∫ ω, (E S ∩ E U).indicator (1 : Config (Fin N) → ℝ) ω ∂μ) =
+        b j * b k / q ^ (j * k) := by
+    rw [MeasureTheory.integral_indicator_one ((Set.toFinite (E S ∩ E U)).measurableSet)]
+    apply (eq_div_iff hq).mpr
+    rw [← hSupport S hs, ← hSupport U hu]
+    simpa only [hs, hu, q] using erdosRenyi_tree_component_support_pair_mul profile p hp S U hd
+  have hIntegralRow (S : Finset (Fin N)) (hs : S.card = j) :
+      (∫ ω, ∑ U ∈ Sᶜ.powersetCard k, (E S ∩ E U).indicator (1 : Config (Fin N) → ℝ) ω ∂μ) =
+        ((N - j).choose k : ℝ) * (b j * b k / q ^ (j * k)) := by
+    rw [MeasureTheory.integral_finsetSum _ (f := fun U ↦ (E S ∩ E U).indicator 1)
+      (fun _ _ ↦ MeasureTheory.Integrable.of_finite)]
+    have hrow : ∑ U ∈ Sᶜ.powersetCard k,
+        (∫ ω, (E S ∩ E U).indicator (1 : Config (Fin N) → ℝ) ω ∂μ) =
+        ∑ _U ∈ Sᶜ.powersetCard k, b j * b k / q ^ (j * k) := by
+      refine Finset.sum_congr rfl fun U hU ↦ ?_
+      obtain ⟨hsub, hcard⟩ := Finset.mem_powersetCard.mp hU
+      exact hTerm S U hs hcard (Finset.subset_compl_iff_disjoint_left.mp hsub)
+    rw [hrow, Finset.sum_const, nsmul_eq_mul, Finset.card_powersetCard, Finset.card_compl,
+      Fintype.card_fin, hs]
+  have hIntegral :
+      (∫ ω, erdosRenyiDistinctTreeComponentPairs j k ω ∂μ) =
+        (N.choose j : ℝ) * ((N - j).choose k : ℝ) * (b j * b k / q ^ (j * k)) := by
+    change (∫ ω, ∑ S ∈ (Finset.univ : Finset (Fin N)).powersetCard j, ∑ U ∈ Sᶜ.powersetCard k,
+        (E S ∩ E U).indicator (1 : Config (Fin N) → ℝ) ω ∂μ) = _
+    rw [MeasureTheory.integral_finsetSum _ (f := fun S ω ↦
+      ∑ U ∈ Sᶜ.powersetCard k, (E S ∩ E U).indicator 1 ω)
+      (fun _ _ ↦ MeasureTheory.Integrable.of_finite)]
+    have hrows :=
+      Finset.sum_congr (rfl : (Finset.univ : Finset (Fin N)).powersetCard j = _)
+        (fun S hS ↦ hIntegralRow S (Finset.mem_powersetCard.mp hS).2)
+    rw [hrows, Finset.sum_const, nsmul_eq_mul, Finset.card_powersetCard,
+      Finset.card_univ, Fintype.card_fin]
+    ring
+  rw [hIntegral]
+  split_ifs with h
+  · rw [ha, ha]
+    change _ = _ * _ * (1 / q ^ (j * k))
+    field_simp
+  · by_cases hjN : j ≤ N
+    · rw [Nat.choose_eq_zero_of_lt (by omega : N - j < k)]
+      simp
+    · rw [Nat.choose_eq_zero_of_lt (by omega : N < j)]
+      simp
+
+/-- At the subcritical threshold, the averaged distinct-pair contribution is
+bounded by the product of the single-count means. -/
+private theorem erdosRenyi_integral_distinct_pairs_le {N j k : ℕ}
+    (profile : Sym2 (Fin N) → unitInterval) (p : unitInterval)
+    (hp : ∀ x y, x ≠ y → profile s(x, y) = p)
+    (hthreshold : (p : ℝ) ≤ 1 / ((N : ℝ) + 1)) (hp0 : 0 ≤ (p : ℝ)) (hp1 : (p : ℝ) < 1)
+    (hj : 0 < j) (hk : k ≤ N) :
+    (∫ ω, erdosRenyiDistinctTreeComponentPairs j k ω ∂law profile) ≤
+      (∫ ω, erdosRenyiTreeComponentCount j ω ∂law profile) *
+        (∫ ω, erdosRenyiTreeComponentCount k ω ∂law profile) := by
+  classical
+  let a (i : ℕ) := ∫ ω, erdosRenyiTreeComponentCount i ω ∂law profile
+  have ha (i : ℕ) : 0 ≤ a i := by
+    apply MeasureTheory.integral_nonneg
+    intro ω
+    exact Finset.sum_nonneg fun S _ ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) _
+  rw [show (∫ ω, erdosRenyiDistinctTreeComponentPairs j k ω ∂law profile) =
+      ∫ ω, erdosRenyiTreeComponentCount j ω * erdosRenyiTreeComponentCount k ω -
+        (if j = k then erdosRenyiTreeComponentCount j ω else 0) ∂law profile from
+    MeasureTheory.integral_congr_ae <| Filter.Eventually.of_forall
+      (erdosRenyi_distinct_tree_component_pairs_eq hj k)]
+  rw [erdosRenyi_integral_ordered_distinct_tree_component_count profile p hp hp1 hj hk]
+  change (if j + k ≤ N then a j * a k * _ * _ else 0) ≤ a j * a k
+  split_ifs
+  · have hchoose : 0 < (N.choose k : ℝ) := by exact_mod_cast Nat.choose_pos hk
+    have hq : 0 < (1 - (p : ℝ)) ^ (j * k) := pow_pos (sub_pos.mpr hp1) _
+    have hcorrection :
+        ((N - j).choose k : ℝ) / (N.choose k : ℝ) ≤ (1 - (p : ℝ)) ^ (j * k) :=
+      (div_le_iff₀ hchoose).mpr (by
+        rw [mul_comm]
+        exact erdosRenyi_choose_le_choose_mul_closing_pow hp0 hthreshold)
+    rw [mul_assoc, ← div_eq_mul_one_div]
+    exact mul_le_of_le_one_right (mul_nonneg (ha j) (ha k)) ((div_le_one hq).mpr hcorrection)
+  · exact mul_nonneg (ha j) (ha k)
+
+/-- For any family of positive sizes in a finite Erdős–Rényi graph at
+`0 < p ≤ 1/(N+1)`, the count of tree components of those sizes has variance
+at most its mean. -/
+theorem erdosRenyi_variance_tree_component_count_le_mean {N : ℕ}
+    (profile : Sym2 (Fin N) → unitInterval) (p : unitInterval)
+    (hp : ∀ x y, x ≠ y → profile s(x, y) = p) (hp0 : 0 < (p : ℝ))
+    (hthreshold : (p : ℝ) ≤ 1 / ((N : ℝ) + 1))
+    (J : Finset ℕ) (hJ : ∀ j ∈ J, 1 ≤ j ∧ j ≤ N) :
+    let X (ω : Config (Fin N)) := ∑ j ∈ J, erdosRenyiTreeComponentCount j ω
+    ProbabilityTheory.variance X (law profile) ≤ ∫ ω, X ω ∂law profile := by
+  classical
+  intro X
+  let μ := law profile
+  let a (j : ℕ) := ∫ ω, erdosRenyiTreeComponentCount j ω ∂μ
+  let Y (ω : Config (Fin N)) := ∑ j ∈ J, ∑ k ∈ J, erdosRenyiDistinctTreeComponentPairs j k ω
+  have hpoint (ω : Config (Fin N)) : X ω ^ 2 = X ω + Y ω := by
+    have hrow (j : ℕ) (hj : j ∈ J) :
+        (∑ k ∈ J, erdosRenyiDistinctTreeComponentPairs j k ω) =
+          (∑ k ∈ J, erdosRenyiTreeComponentCount j ω * erdosRenyiTreeComponentCount k ω) -
+            erdosRenyiTreeComponentCount j ω := by
+      simp_rw [erdosRenyi_distinct_tree_component_pairs_eq (hJ j hj).1]
+      rw [Finset.sum_sub_distrib, Finset.sum_ite_eq, ite_eq_left hj]
+    change (∑ j ∈ J, erdosRenyiTreeComponentCount j ω) ^ 2 =
+      (∑ j ∈ J, erdosRenyiTreeComponentCount j ω) +
+        ∑ j ∈ J, ∑ k ∈ J, erdosRenyiDistinctTreeComponentPairs j k ω
+    rw [pow_two, Finset.sum_mul_sum, Finset.sum_congr rfl hrow, Finset.sum_sub_distrib]
+    ring
+  have hX : MeasureTheory.MemLp X 2 μ :=
+    (MeasureTheory.memLp_two_iff_integrable_sq MeasureTheory.Integrable.of_finite.1).mpr
+      MeasureTheory.Integrable.of_finite
+  have hMean : (∫ ω, X ω ∂μ) = ∑ j ∈ J, a j :=
+    MeasureTheory.integral_finsetSum J (f := fun j ↦ erdosRenyiTreeComponentCount j)
+      (fun _ _ ↦ MeasureTheory.Integrable.of_finite)
+  have hY : (∫ ω, Y ω ∂μ) ≤ (∫ ω, X ω ∂μ) ^ 2 := by
+    change (∫ ω, ∑ j ∈ J, ∑ k ∈ J, erdosRenyiDistinctTreeComponentPairs j k ω ∂μ) ≤ _
+    rw [MeasureTheory.integral_finsetSum J (f := fun j ω ↦
+      ∑ k ∈ J, erdosRenyiDistinctTreeComponentPairs j k ω)
+      (fun _ _ ↦ MeasureTheory.Integrable.of_finite), hMean, pow_two, Finset.sum_mul_sum]
+    apply Finset.sum_le_sum
+    intro j hj
+    rw [MeasureTheory.integral_finsetSum J (f := fun k ↦ erdosRenyiDistinctTreeComponentPairs j k)
+      (fun _ _ ↦ MeasureTheory.Integrable.of_finite)]
+    have hN : 0 < N := (hJ j hj).1.trans (hJ j hj).2
+    have hp1 : (p : ℝ) < 1 := hthreshold.trans_lt
+      ((div_lt_one (by positivity)).mpr (by exact_mod_cast Nat.lt_succ_of_le hN))
+    exact Finset.sum_le_sum fun k hk ↦
+      erdosRenyi_integral_distinct_pairs_le profile p hp hthreshold hp0.le hp1
+        (hJ j hj).1 (hJ k hk).2
+  have hSecond : (∫ ω, (X ω) ^ 2 ∂μ) = (∫ ω, X ω ∂μ) + (∫ ω, Y ω ∂μ) := by
+    simp_rw [hpoint]
+    exact MeasureTheory.integral_add MeasureTheory.Integrable.of_finite
+      MeasureTheory.Integrable.of_finite
+  rw [ProbabilityTheory.variance_eq_sub hX]
+  change (∫ ω, X ω ^ 2 ∂μ) - (∫ ω, X ω ∂μ) ^ 2 ≤ ∫ ω, X ω ∂μ
+  rw [hSecond]
+  linarith
 
 end PercLib.Models
