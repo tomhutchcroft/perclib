@@ -29,6 +29,7 @@ public import PercLib.Analysis.IntegratedFourierDifferences
 public import PercLib.Analysis.InvariantPositiveOperatorSqrt
 public import PercLib.Analysis.InverseSquareBlock
 public import PercLib.Analysis.LaplaceUniqueness
+public import PercLib.Analysis.LazyGreenTransfer
 public import PercLib.Analysis.LazyWalkThresholds
 public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.LatticeFourier.Defs
