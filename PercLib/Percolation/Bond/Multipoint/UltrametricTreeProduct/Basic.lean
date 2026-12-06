@@ -300,4 +300,67 @@ private theorem spanningTree_exchange_edge_of_path {V : Type*} [Fintype V] [Deci
   · exact T.mem_edgeFinset.mpr (p.edges_subset_edgeSet he)
   · exact spanningTree_delete_edge_separates_of_mem_path T hT p hp e he
 
+private theorem prod_lt_of_edge_replacement {E : Type*} [DecidableEq E]
+    (s : Finset E) (e e' : E) (f : E → ℝ) (he : e ∈ s) (he' : e' ∉ s.erase e)
+    (hpos : 0 < ∏ x ∈ s.erase e, f x) (hweight : f e' < f e) :
+    ∏ x ∈ insert e' (s.erase e), f x < ∏ x ∈ s, f x := by
+  calc
+    ∏ x ∈ insert e' (s.erase e), f x = f e' * ∏ x ∈ s.erase e, f x :=
+      Finset.prod_insert he'
+    _ < f e * ∏ x ∈ s.erase e, f x := mul_lt_mul_of_pos_right hweight hpos
+    _ = (∏ x ∈ s.erase e, f x) * f e := mul_comm _ _
+    _ = ∏ x ∈ s, f x := Finset.prod_erase_mul s f he
+
+private theorem min_product_path_edges_le_dist {X : Type*} [MetricSpace X]
+    {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet]
+    (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤
+      ∏ e ∈ T'.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e)
+    (x y : A) (e : Sym2 A)
+    [Fintype (T.deleteEdges {e}).edgeSet]
+    [Fintype (T.deleteEdges {e} ⊔ SimpleGraph.edge x y).edgeSet]
+    (p : T.Walk x y) (hp : p.IsPath) (he : e ∈ p.edges) :
+    Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤
+      dist (x : X) y := by
+  classical
+  let w : Sym2 A → ℝ :=
+    Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩
+  by_contra hle
+  have hlong : dist (x : X) y < w e := lt_of_not_ge hle
+  have hxy : x ≠ y := by
+    intro h
+    subst y
+    have hpath : p = SimpleGraph.Walk.nil :=
+      (hT.existsUnique_path x x).unique hp (by simp)
+    rw [hpath] at he
+    simp at he
+  have hex := spanningTree_exchange_edge_of_path T x y e hT p hp he hxy
+  let T' : SimpleGraph A := T.deleteEdges {e} ⊔ SimpleGraph.edge x y
+  have htree' : T'.IsTree := by simpa [T'] using hex.1
+  have hnewNot : s(x, y) ∉ T.edgeFinset.erase e := by
+    intro hmem
+    have hmem' : s(x, y) ∈ (T.deleteEdges {e}).edgeFinset := by
+      simpa [SimpleGraph.edgeFinset_deleteEdges, Finset.sdiff_singleton_eq_erase,
+        and_comm] using hmem
+    exact spanningTree_delete_edge_separates_of_mem_path T hT p hp e he
+      ((SimpleGraph.mem_edgeFinset.mp hmem').reachable)
+  have hprodpos : 0 < ∏ z ∈ T.edgeFinset.erase e, w z := by
+    apply Finset.prod_pos
+    intro z hz
+    induction z using Sym2.ind with
+    | h a b =>
+      have hadj : T.Adj a b := T.mem_edgeFinset.mp (Finset.mem_of_mem_erase hz)
+      simpa [w] using (dist_pos.mpr hadj.ne)
+  have hweight : w s(x, y) < w e := by
+    have hlt : dist (x : X) y < w e := hlong
+    simpa [w] using hlt
+  have hprodlt := prod_lt_of_edge_replacement T.edgeFinset e s(x, y) w
+    (T.mem_edgeFinset.mpr (p.edges_subset_edgeSet he)) hnewNot hprodpos hweight
+  have hprodlt' : ∏ z ∈ T'.edgeFinset, w z < ∏ z ∈ T.edgeFinset, w z := by
+    simpa [T', hex.2] using hprodlt
+  exact (not_lt_of_ge (hmin T' htree')) hprodlt'
+
 end PercLib.Percolation.Bond
