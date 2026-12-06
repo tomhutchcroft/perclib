@@ -38,9 +38,7 @@ def fairBitRestrictionEquivComplement {I : Type*} [Fintype I] (S : Finset I)
     · simp [hi, b.2 i hi]
     · simp [hi]
   right_inv c := by
-    apply funext
-    intro i
-    apply Subtype.ext_iff.mp
+    funext i
     simp [i.2]
 
 /-- The fibre of the restriction map over any Boolean assignment on S has
@@ -49,9 +47,9 @@ theorem fairBitRestriction_fiber_card {I : Type*} [Fintype I] [DecidableEq I]
     (S : Finset I) (a : I → Bool) :
     Fintype.card {b : I → Bool // ∀ i ∈ S, b i = a i} =
       2 ^ (Fintype.card I - S.card) := by
-  rw [Fintype.card_congr (fairBitRestrictionEquivComplement S a), Fintype.card_fun,
-    Fintype.card_bool, Fintype.card_coe]
-  simp [Finset.card_compl]
+  rw [Fintype.card_congr (fairBitRestrictionEquivComplement S a)]
+  simp only [Fintype.card_fun, Fintype.card_bool, Fintype.card_coe]
+  rw [Finset.card_compl]
 
 /-- The fraction of fair-bit assignments agreeing with prescribed values on S
 is 1 / 2^|S|. -/
@@ -61,8 +59,10 @@ theorem fairBitRestriction_fraction {I : Type*} [Fintype I] [DecidableEq I]
       Fintype.card (I → Bool) = 1 / 2 ^ S.card := by
   rw [fairBitRestriction_fiber_card, Fintype.card_fun, Fintype.card_bool]
   have hN : S.card ≤ Fintype.card I := Finset.card_le_univ S
-  norm_num [Nat.sub_add_cancel hN]
+  have hexp : Fintype.card I - S.card + S.card = Fintype.card I :=
+    Nat.sub_add_cancel hN
   push_cast
-  ring
+  rw [← pow_add, hexp]
+  field_simp
 
 end PercLib
