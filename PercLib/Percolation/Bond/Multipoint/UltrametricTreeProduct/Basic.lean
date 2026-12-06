@@ -287,4 +287,17 @@ private theorem spanningTree_exchange_edge {V : Type*} [Fintype V] [DecidableEq 
     simpa [SimpleGraph.edgeFinset, Nat.card_eq_fintype_card] using hcard
   exact ⟨htree, hfs⟩
 
+private theorem spanningTree_exchange_edge_of_path {V : Type*} [Fintype V] [DecidableEq V]
+    (T : SimpleGraph V) (u v : V) (e : Sym2 V)
+    [Fintype T.edgeSet] [Fintype (T.deleteEdges {e}).edgeSet]
+    (hT : T.IsTree)
+    [Fintype ((T.deleteEdges {e}) ⊔ SimpleGraph.edge u v).edgeSet]
+    (p : T.Walk u v) (hp : p.IsPath) (he : e ∈ p.edges) (huv : u ≠ v) :
+    (T.deleteEdges {e} ⊔ SimpleGraph.edge u v).IsTree ∧
+      (T.deleteEdges {e} ⊔ SimpleGraph.edge u v).edgeFinset =
+        insert s(u, v) (T.edgeFinset.erase e) := by
+  apply spanningTree_exchange_edge T u v e hT ?_ ?_ huv
+  · exact T.mem_edgeFinset.mpr (p.edges_subset_edgeSet he)
+  · exact spanningTree_delete_edge_separates_of_mem_path T hT p hp e he
+
 end PercLib.Percolation.Bond
