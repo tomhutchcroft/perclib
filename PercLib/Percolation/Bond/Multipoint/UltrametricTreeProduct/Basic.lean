@@ -2850,6 +2850,102 @@ private theorem pairwise_union_adjusted_class_count_eq_at_of_image_count_eq
   rw [hAt12, hAt23, hAt31, hAtA]
   simpa [S, t] using hcount
 
+private theorem exists_pairwise_adjusted_class_count_eq_at_all_indices {X : Type*}
+    [MetricSpace X] [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hA : 3 ≤ A.card) (hDpos : 0 < Metric.diam (A : Set X))
+    [Fintype (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))]
+    (hquot : 2 ≤ Fintype.card (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))) :
+    ∃ P Q R : Finset X,
+      ∃ hPA : P ⊆ A, ∃ hQA : Q ⊆ A, ∃ hRA : R ⊆ A,
+      (P ∪ Q) ∪ R = A ∧
+      Disjoint P Q ∧ Disjoint Q R ∧ Disjoint R P ∧ P.Nonempty ∧ Q.Nonempty ∧ R.Nonempty ∧
+      ∀ i ∈ Finset.Ico 0 (ultrametricThresholdList A).length,
+        ultrametricAdjustedClassCardAt A (P ∪ Q)
+            (fun x hx y hy z hz => hUltra x (Finset.union_subset hPA hQA hx)
+              y (Finset.union_subset hPA hQA hy) z
+                (Finset.union_subset hPA hQA hz)) i +
+          ultrametricAdjustedClassCardAt A (Q ∪ R)
+            (fun x hx y hy z hz => hUltra x (Finset.union_subset hQA hRA hx)
+              y (Finset.union_subset hQA hRA hy) z
+                (Finset.union_subset hQA hRA hz)) i +
+          ultrametricAdjustedClassCardAt A (R ∪ P)
+            (fun x hx y hy z hz => hUltra x (Finset.union_subset hRA hPA hx)
+              y (Finset.union_subset hRA hPA hy) z
+                (Finset.union_subset hRA hPA hz)) i =
+          2 * ultrametricAdjustedClassCardAt A A hUltra i := by
+  classical
+  obtain ⟨P', Q', R', hcover', hPQ', hQR', hRP', hP', hQ', hR', hCounts⟩ :=
+    exists_pairwise_threshold_count_eq_partition A hUltra hA hDpos hquot
+  let P : Finset X := P'.image Subtype.val
+  let Q : Finset X := Q'.image Subtype.val
+  let R : Finset X := R'.image Subtype.val
+  have hPA : P ⊆ A := by
+    intro x hx
+    rcases Finset.mem_image.mp hx with ⟨x', -, rfl⟩
+    exact x'.property
+  have hQA : Q ⊆ A := by
+    intro x hx
+    rcases Finset.mem_image.mp hx with ⟨x', -, rfl⟩
+    exact x'.property
+  have hRA : R ⊆ A := by
+    intro x hx
+    rcases Finset.mem_image.mp hx with ⟨x', -, rfl⟩
+    exact x'.property
+  have hcover : (P ∪ Q) ∪ R = A := by
+    ext x
+    constructor
+    · intro hx
+      rcases Finset.mem_union.mp hx with hpq | hr
+      · rcases Finset.mem_union.mp hpq with hp | hq
+        · rcases Finset.mem_image.mp hp with ⟨p, -, rfl⟩; exact p.property
+        · rcases Finset.mem_image.mp hq with ⟨q, -, rfl⟩; exact q.property
+      · rcases Finset.mem_image.mp hr with ⟨r, -, rfl⟩; exact r.property
+    · intro hx
+      have hx' : (⟨x, hx⟩ : A) ∈ P' ∪ Q' ∪ R' := by rw [hcover']; simp
+      rcases Finset.mem_union.mp hx' with hpq | hr
+      · rcases Finset.mem_union.mp hpq with hp | hq
+        · exact Finset.mem_union_left _ (Finset.mem_union_left _
+            (Finset.mem_image.mpr ⟨⟨x, hx⟩, hp, rfl⟩))
+        · exact Finset.mem_union_left _ (Finset.mem_union_right _
+            (Finset.mem_image.mpr ⟨⟨x, hx⟩, hq, rfl⟩))
+      · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨⟨x, hx⟩, hr, rfl⟩)
+  have hPQ : Disjoint P Q := by
+    apply Finset.disjoint_left.mpr
+    intro x hp hq
+    rcases Finset.mem_image.mp hp with ⟨p, hp, hpx⟩
+    rcases Finset.mem_image.mp hq with ⟨q, hq, hqx⟩
+    have hpq : p = q := Subtype.ext (hpx.trans hqx.symm)
+    exact (Finset.disjoint_left.mp hPQ') hp (hpq ▸ hq)
+  have hQR : Disjoint Q R := by
+    apply Finset.disjoint_left.mpr
+    intro x hq hr
+    rcases Finset.mem_image.mp hq with ⟨q, hq, hqx⟩
+    rcases Finset.mem_image.mp hr with ⟨r, hr, hrx⟩
+    have hqr : q = r := Subtype.ext (hqx.trans hrx.symm)
+    exact (Finset.disjoint_left.mp hQR') hq (hqr ▸ hr)
+  have hRP : Disjoint R P := by
+    apply Finset.disjoint_left.mpr
+    intro x hr hp
+    rcases Finset.mem_image.mp hr with ⟨r, hr, hrx⟩
+    rcases Finset.mem_image.mp hp with ⟨p, hp, hpx⟩
+    have hrp : r = p := Subtype.ext (hrx.trans hpx.symm)
+    exact (Finset.disjoint_left.mp hRP') hr (hrp ▸ hp)
+  have hP : P.Nonempty := hP'.image Subtype.val
+  have hQ : Q.Nonempty := hQ'.image Subtype.val
+  have hR : R.Nonempty := hR'.image Subtype.val
+  refine ⟨P, Q, R, hPA, hQA, hRA, hcover, hPQ, hQR, hRP, hP, hQ, hR, ?_⟩
+  intro i hi
+  let t := (ultrametricThresholdList A).getD i (Metric.diam (A : Set X))
+  have hCount := @hCounts t (ultrametricThresholdList_getD_nonneg A i)
+      (Fintype.ofFinite _) (Classical.decEq _)
+  have hAt := @pairwise_union_adjusted_class_count_eq_at_of_image_count_eq X _ _
+      A hUltra P' Q' R' i (Fintype.ofFinite _) (Classical.decEq _) hCount
+  simpa [P, Q, R] using hAt
+
 private theorem pairwise_union_adjusted_class_deficit_bound_at {X : Type*} [MetricSpace X]
     [DecidableEq X] (A : Finset X)
     (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
