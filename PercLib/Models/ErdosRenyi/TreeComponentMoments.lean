@@ -156,6 +156,70 @@ theorem erdosRenyi_fixed_tree_cylinder {N : ℕ}
     · exact hBdiag e he
 
 open Classical in
+private theorem erdosRenyi_fixed_tree_component_event_eq {N : ℕ}
+    (S : Finset (Fin N)) (T : SimpleGraph S) :
+    let embed : S ↪ Fin N := ⟨Subtype.val, Subtype.val_injective⟩
+    let F := (T.map embed).edgeFinset
+    let I := ((⊤ : SimpleGraph S).map embed).edgeFinset
+    let B := (S ×ˢ Sᶜ).image fun a ↦ s(a.1, a.2)
+    {ω : Config (Fin N) | (openGraph ω).comap embed = T ∧
+      ∀ x ∈ S, ∀ y ∉ S, ¬ (openGraph ω).Adj x y} =
+      {ω | (F : Set (Sym2 (Fin N))) ⊆ ω ∧
+        Disjoint ((I \ F ∪ B : Finset (Sym2 (Fin N))) : Set (Sym2 (Fin N))) ω} := by
+  classical
+  intro embed F I B
+  have hinner (x y : S) : s(embed x, embed y) ∈ F ↔ T.Adj x y := by
+    rw [mem_edgeFinset, SimpleGraph.mem_edgeSet, SimpleGraph.map_adj_apply]
+  have hcomplete (x y : S) : s(embed x, embed y) ∈ I ↔ x ≠ y := by
+    rw [mem_edgeFinset, SimpleGraph.mem_edgeSet, SimpleGraph.map_adj_apply, SimpleGraph.top_adj]
+  have hB (x y : Fin N) (hx : x ∈ S) (hy : y ∉ S) : s(x, y) ∈ B :=
+    Finset.mem_image.mpr ⟨(x, y), Finset.mem_product.mpr ⟨hx, Finset.mem_compl.mpr hy⟩, rfl⟩
+  ext ω
+  constructor
+  · rintro ⟨hgraph, hboundary⟩
+    refine ⟨?_, Set.disjoint_left.mpr ?_⟩
+    · intro e he
+      induction e using Sym2.ind with
+      | h x y =>
+        have hedge : (T.map embed).Adj x y := mem_edgeFinset.mp he
+        obtain ⟨u, v, huv, rfl, rfl⟩ := (SimpleGraph.map_adj embed T x y).mp hedge
+        have hopen : ((openGraph ω).comap embed).Adj u v := by rw [hgraph]; exact huv
+        exact (openGraph_adj_iff ω _ _).mp hopen |>.1
+    · intro e he hopen
+      rcases Finset.mem_union.mp he with hI | hboundaryEdge
+      · induction e using Sym2.ind with
+        | h x y =>
+          obtain ⟨heI, heF⟩ := Finset.mem_sdiff.mp hI
+          have hedge : ((⊤ : SimpleGraph S).map embed).Adj x y := mem_edgeFinset.mp heI
+          obtain ⟨u, v, huv, rfl, rfl⟩ :=
+            (SimpleGraph.map_adj embed ⊤ x y).mp hedge
+          have hopen' : ((openGraph ω).comap embed).Adj u v :=
+            (openGraph_adj_iff ω _ _).mpr ⟨hopen, embed.injective.ne huv.ne⟩
+          rw [hgraph] at hopen'
+          exact heF ((hinner u v).mpr hopen')
+      · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hboundaryEdge
+        obtain ⟨hx, hy⟩ := Finset.mem_product.mp ha
+        have hy' := Finset.mem_compl.mp hy
+        exact hboundary _ hx _ hy' ((openGraph_adj_iff ω _ _).mpr
+          ⟨hopen, fun h ↦ hy' (h ▸ hx)⟩)
+  · rintro ⟨hopen, hclosed⟩
+    refine ⟨?_, ?_⟩
+    · ext x y
+      constructor
+      · intro hadj
+        by_contra hnot
+        exact Set.disjoint_left.mp hclosed
+          (Finset.mem_union_left _ (Finset.mem_sdiff.mpr
+            ⟨(hcomplete x y).mpr hadj.ne, fun he ↦ hnot ((hinner x y).mp he)⟩))
+          ((openGraph_adj_iff ω _ _).mp hadj).1
+      · intro hadj
+        exact (openGraph_adj_iff ω _ _).mpr
+          ⟨hopen ((hinner x y).mpr hadj), embed.injective.ne hadj.ne⟩
+    · intro x hx y hy hadj
+      exact Set.disjoint_left.mp hclosed (Finset.mem_union_right _ (hB x y hx hy))
+        ((openGraph_adj_iff ω _ _).mp hadj).1
+
+open Classical in
 /-- The same fixed-tree probability written using the induced open graph and
 absence of open edges to the complement. -/
 theorem erdosRenyi_fixed_tree_component {N : ℕ}
@@ -169,64 +233,7 @@ theorem erdosRenyi_fixed_tree_component {N : ℕ}
         (1 - (p : ℝ)) ^ (S.card * (N - S.card) + (S.card.choose 2 - (S.card - 1))) := by
   classical
   intro embed
-  let F := (T.map embed).edgeFinset
-  let I := ((⊤ : SimpleGraph S).map embed).edgeFinset
-  let B := (S ×ˢ Sᶜ).image fun a ↦ s(a.1, a.2)
-  have hinner (x y : S) : s(embed x, embed y) ∈ F ↔ T.Adj x y := by
-    rw [mem_edgeFinset, SimpleGraph.mem_edgeSet, SimpleGraph.map_adj_apply]
-  have hcomplete (x y : S) : s(embed x, embed y) ∈ I ↔ x ≠ y := by
-    rw [mem_edgeFinset, SimpleGraph.mem_edgeSet, SimpleGraph.map_adj_apply, SimpleGraph.top_adj]
-  have hB (x y : Fin N) (hx : x ∈ S) (hy : y ∉ S) : s(x, y) ∈ B :=
-    Finset.mem_image.mpr ⟨(x, y), Finset.mem_product.mpr ⟨hx, Finset.mem_compl.mpr hy⟩, rfl⟩
-  have hevent : {ω : Config (Fin N) | (openGraph ω).comap embed = T ∧
-      ∀ x ∈ S, ∀ y ∉ S, ¬ (openGraph ω).Adj x y} =
-      {ω | (F : Set (Sym2 (Fin N))) ⊆ ω ∧
-        Disjoint ((I \ F ∪ B : Finset (Sym2 (Fin N))) : Set (Sym2 (Fin N))) ω} := by
-    ext ω
-    constructor
-    · rintro ⟨hgraph, hboundary⟩
-      refine ⟨?_, Set.disjoint_left.mpr ?_⟩
-      · intro e he
-        induction e using Sym2.ind with
-        | h x y =>
-          have hedge : (T.map embed).Adj x y := mem_edgeFinset.mp he
-          obtain ⟨u, v, huv, rfl, rfl⟩ := (SimpleGraph.map_adj embed T x y).mp hedge
-          have hopen : ((openGraph ω).comap embed).Adj u v := by rw [hgraph]; exact huv
-          exact (openGraph_adj_iff ω _ _).mp hopen |>.1
-      · intro e he hopen
-        rcases Finset.mem_union.mp he with hI | hboundaryEdge
-        · induction e using Sym2.ind with
-          | h x y =>
-            obtain ⟨heI, heF⟩ := Finset.mem_sdiff.mp hI
-            have hedge : ((⊤ : SimpleGraph S).map embed).Adj x y := mem_edgeFinset.mp heI
-            obtain ⟨u, v, huv, rfl, rfl⟩ :=
-              (SimpleGraph.map_adj embed ⊤ x y).mp hedge
-            have hopen' : ((openGraph ω).comap embed).Adj u v :=
-              (openGraph_adj_iff ω _ _).mpr ⟨hopen, embed.injective.ne huv.ne⟩
-            rw [hgraph] at hopen'
-            exact heF ((hinner u v).mpr hopen')
-        · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hboundaryEdge
-          obtain ⟨hx, hy⟩ := Finset.mem_product.mp ha
-          have hy' := Finset.mem_compl.mp hy
-          exact hboundary _ hx _ hy' ((openGraph_adj_iff ω _ _).mpr
-            ⟨hopen, fun h ↦ hy' (h ▸ hx)⟩)
-    · rintro ⟨hopen, hclosed⟩
-      refine ⟨?_, ?_⟩
-      · ext x y
-        constructor
-        · intro hadj
-          by_contra hnot
-          exact Set.disjoint_left.mp hclosed
-            (Finset.mem_union_left _ (Finset.mem_sdiff.mpr
-              ⟨(hcomplete x y).mpr hadj.ne, fun he ↦ hnot ((hinner x y).mp he)⟩))
-            ((openGraph_adj_iff ω _ _).mp hadj).1
-        · intro hadj
-          exact (openGraph_adj_iff ω _ _).mpr
-            ⟨hopen ((hinner x y).mpr hadj), embed.injective.ne hadj.ne⟩
-      · intro x hx y hy hadj
-        exact Set.disjoint_left.mp hclosed (Finset.mem_union_right _ (hB x y hx hy))
-          ((openGraph_adj_iff ω _ _).mp hadj).1
-  rw [hevent]
+  rw [erdosRenyi_fixed_tree_component_event_eq S T]
   exact erdosRenyi_fixed_tree_cylinder profile p hp S T hT
 
 /-- If the graph on a support is connected, the support is the cluster of any of its
@@ -259,6 +266,30 @@ theorem erdosRenyi_cluster_eq_support_iff {N : ℕ} (ω : Config (Fin N))
           (⟨Subtype.val, Subtype.val_injective⟩ : S ↪ Fin N) →g openGraph ω :=
         ⟨Subtype.val, fun {_ _} h ↦ h⟩
       exact (hConnected o ⟨x, hx⟩).map embed
+
+open Classical in
+private theorem erdosRenyi_internal_edge_mem {N : ℕ} (V : Finset (Fin N))
+    (G : SimpleGraph V) (x y : Fin N) :
+    s(x, y) ∈ (G.map (⟨Subtype.val, Subtype.val_injective⟩ : V ↪ Fin N)).edgeFinset →
+      x ∈ V ∧ y ∈ V := by
+  rw [mem_edgeFinset, SimpleGraph.mem_edgeSet, SimpleGraph.map_adj]
+  rintro ⟨a, b, _, rfl, rfl⟩
+  exact ⟨a.property, b.property⟩
+
+open Classical in
+private theorem erdosRenyi_boundary_edge_mem {N : ℕ} (V W : Finset (Fin N)) (x y : Fin N) :
+    s(x, y) ∈ (V ×ˢ W).image (fun a ↦ s(a.1, a.2)) ↔
+      (x ∈ V ∧ y ∈ W) ∨ (y ∈ V ∧ x ∈ W) := by
+  constructor
+  · intro he
+    obtain ⟨⟨a, b⟩, hab, heq⟩ := Finset.mem_image.mp he
+    obtain ⟨ha, hb⟩ := Finset.mem_product.mp hab
+    rcases Sym2.eq_iff.mp heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact Or.inl ⟨ha, hb⟩
+    · exact Or.inr ⟨ha, hb⟩
+  · rintro (⟨hx, hy⟩ | ⟨hy, hx⟩)
+    · exact Finset.mem_image.mpr ⟨(x, y), Finset.mem_product.mpr ⟨hx, hy⟩, rfl⟩
+    · exact Finset.mem_image.mpr ⟨(y, x), Finset.mem_product.mpr ⟨hy, hx⟩, Sym2.eq_swap⟩
 
 open Classical in
 /-- For two disjoint supports, a closing requirement is shared precisely on the
@@ -308,6 +339,132 @@ theorem erdosRenyi_card_shared_tree_closures {N : ℕ} (S U : Finset (Fin N))
   · exact Prod.ext h₁ h₂
   · exact (Finset.disjoint_left.mp hSU (Finset.mem_product.mp ha).1
       (h₁.symm ▸ (Finset.mem_product.mp hb).2)).elim
+
+open Classical in
+private theorem erdosRenyi_closing_edge_not_diag {N : ℕ} (S : Finset (Fin N)) (T : SimpleGraph S)
+    (e : Sym2 (Fin N)) :
+    let embed : S ↪ Fin N := ⟨Subtype.val, Subtype.val_injective⟩
+    let I := ((⊤ : SimpleGraph S).map embed).edgeFinset
+    let F := (T.map embed).edgeFinset
+    let B := (S ×ˢ Sᶜ).image (fun a ↦ s(a.1, a.2))
+    e ∈ I \ F ∪ B → ¬ e.IsDiag := by
+  classical
+  intro embed I F B he
+  rcases Finset.mem_union.mp he with hI | hb
+  · have heI : e ∈ I := (Finset.mem_sdiff.mp hI).1
+    exact SimpleGraph.not_isDiag_of_mem_edgeFinset
+      (G := (⊤ : SimpleGraph S).map embed) heI
+  · obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hb
+    obtain ⟨hx, hy⟩ := Finset.mem_product.mp ha
+    rw [Sym2.mk_isDiag_iff]
+    exact fun h ↦ (Finset.mem_compl.mp hy) (h ▸ hx)
+
+open Classical in
+private noncomputable def erdosRenyiRequiredOpen {N : ℕ} (V : Finset (Fin N)) (G : SimpleGraph V) :
+    Finset (Sym2 (Fin N)) :=
+  (G.map (⟨Subtype.val, Subtype.val_injective⟩ : V ↪ Fin N)).edgeFinset
+
+open Classical in
+private noncomputable def erdosRenyiRequiredClosed {N : ℕ}
+    (V : Finset (Fin N)) (G : SimpleGraph V) : Finset (Sym2 (Fin N)) :=
+  ((⊤ : SimpleGraph V).map (⟨Subtype.val, Subtype.val_injective⟩ : V ↪ Fin N)).edgeFinset \
+    erdosRenyiRequiredOpen V G ∪
+    (V ×ˢ Vᶜ).image (fun a ↦ s(a.1, a.2))
+
+open Classical in
+private theorem erdosRenyi_disjoint_tree_cylinders {N : ℕ} (S U : Finset (Fin N))
+    (T : SimpleGraph S) (R : SimpleGraph U) (hSU : Disjoint S U) :
+    let F := @erdosRenyiRequiredOpen N
+    let H := @erdosRenyiRequiredClosed N
+    Disjoint (F S T) (F U R) ∧ Disjoint (F S T ∪ F U R) (H S T ∪ H U R) := by
+  classical
+  intro F H
+  have hH (V : Finset (Fin N)) (G : SimpleGraph V) (x y : Fin N)
+      (he : s(x, y) ∈ H V G) : x ∈ V ∨ y ∈ V := by
+    rcases Finset.mem_union.mp he with he | he
+    · have hadj : ((⊤ : SimpleGraph V).map
+          (⟨Subtype.val, Subtype.val_injective⟩ : V ↪ Fin N)).Adj x y :=
+        mem_edgeFinset.mp (Finset.mem_sdiff.mp he).1
+      obtain ⟨a, _, _, rfl, _⟩ := SimpleGraph.map_adj _ _ _ _ |>.mp hadj
+      exact Or.inl a.property
+    · rcases (erdosRenyi_boundary_edge_mem V Vᶜ x y).mp he with he | he
+      · exact Or.inl he.1
+      · exact Or.inr he.1
+  have hCross (V W : Finset (Fin N)) (G : SimpleGraph V) (K : SimpleGraph W)
+      (hVW : Disjoint V W) : Disjoint (F V G) (H W K) := by
+    rw [Finset.disjoint_left]
+    intro e hf hh
+    induction e using Sym2.ind with
+    | h x y =>
+      obtain ⟨hx, hy⟩ := erdosRenyi_internal_edge_mem V G x y hf
+      rcases hH W K x y hh with h | h
+      · exact Finset.disjoint_left.mp hVW hx h
+      · exact Finset.disjoint_left.mp hVW hy h
+  have hOwn (V : Finset (Fin N)) (G : SimpleGraph V) : Disjoint (F V G) (H V G) := by
+    let I := ((⊤ : SimpleGraph V).map
+      (⟨Subtype.val, Subtype.val_injective⟩ : V ↪ Fin N)).edgeFinset
+    change Disjoint (F V G) (I \ F V G ∪ (V ×ˢ Vᶜ).image (fun a ↦ s(a.1, a.2)))
+    rw [Finset.disjoint_union_right]
+    refine ⟨Finset.disjoint_sdiff, Finset.disjoint_left.mpr ?_⟩
+    intro e hf hb
+    induction e using Sym2.ind with
+    | h x y =>
+      obtain ⟨hx, hy⟩ := erdosRenyi_internal_edge_mem V G x y hf
+      rcases (erdosRenyi_boundary_edge_mem V Vᶜ x y).mp hb with hb | hb
+      · exact (Finset.mem_compl.mp hb.2) hy
+      · exact (Finset.mem_compl.mp hb.2) hx
+  have hFF : Disjoint (F S T) (F U R) := by
+    rw [Finset.disjoint_left]
+    intro e hf hg
+    induction e using Sym2.ind with
+    | h x y =>
+      exact Finset.disjoint_left.mp hSU (erdosRenyi_internal_edge_mem S T x y hf).1
+        (erdosRenyi_internal_edge_mem U R x y hg).1
+  have hFH : Disjoint (F S T ∪ F U R) (H S T ∪ H U R) :=
+    Finset.disjoint_union_left.mpr
+      ⟨Finset.disjoint_union_right.mpr ⟨hOwn S T, hCross S U T R hSU⟩,
+        Finset.disjoint_union_right.mpr ⟨hCross U S R T hSU.symm, hOwn U R⟩⟩
+  exact ⟨hFF, hFH⟩
+
+open Classical in
+/-- Two prescribed induced tree components on disjoint supports share the
+requirement that all edges between the supports are closed. -/
+theorem erdosRenyi_fixed_tree_component_pair_mul {N : ℕ}
+    (profile : Sym2 (Fin N) → unitInterval) (p : unitInterval)
+    (hp : ∀ x y, x ≠ y → profile s(x, y) = p)
+    (S U : Finset (Fin N)) (hSU : Disjoint S U) (T : SimpleGraph S) (R : SimpleGraph U) :
+    let E (V : Finset (Fin N)) (G : SimpleGraph V) : Set (Config (Fin N)) :=
+      {ω | (openGraph ω).comap (⟨Subtype.val, Subtype.val_injective⟩ : V ↪ Fin N) = G ∧
+        ∀ x ∈ V, ∀ y ∉ V, ¬ (openGraph ω).Adj x y}
+    (law profile).real (E S T ∩ E U R) * (1 - (p : ℝ)) ^ (S.card * U.card) =
+      (law profile).real (E S T) * (law profile).real (E U R) := by
+  classical
+  intro E
+  let F := @erdosRenyiRequiredOpen N
+  let H := @erdosRenyiRequiredClosed N
+  have hDisj := erdosRenyi_disjoint_tree_cylinders S U T R hSU
+  have hOpen (e : Sym2 (Fin N)) (he : e ∈ F S T ∪ F U R) : ¬ e.IsDiag := by
+    rcases Finset.mem_union.mp he with he | he
+    · exact SimpleGraph.not_isDiag_of_mem_edgeFinset
+        (G := T.map (⟨Subtype.val, Subtype.val_injective⟩ : S ↪ Fin N)) he
+    · exact SimpleGraph.not_isDiag_of_mem_edgeFinset
+        (G := R.map (⟨Subtype.val, Subtype.val_injective⟩ : U ↪ Fin N)) he
+  have hClosed (e : Sym2 (Fin N)) (he : e ∈ H S T ∪ H U R) : ¬ e.IsDiag :=
+    (Finset.mem_union.mp he).elim (erdosRenyi_closing_edge_not_diag S T e)
+      (erdosRenyi_closing_edge_not_diag U R e)
+  let cylinder (V : Finset (Fin N)) (G : SimpleGraph V) : Set (Config (Fin N)) :=
+    {ω | (F V G : Set (Sym2 (Fin N))) ⊆ ω ∧ Disjoint (H V G : Set (Sym2 (Fin N))) ω}
+  have hEvent (V : Finset (Fin N)) (G : SimpleGraph V) : E V G = cylinder V G :=
+    erdosRenyi_fixed_tree_component_event_eq V G
+  have hPair : (law profile).real (cylinder S T ∩ cylinder U R) *
+      (1 - (p : ℝ)) ^ (H S T ∩ H U R).card =
+      (law profile).real (cylinder S T) * (law profile).real (cylinder U R) :=
+    erdosRenyi_open_closed_inter_mul profile p hp (F S T) (F U R) (H S T) (H U R)
+      hDisj.1 hDisj.2 hOpen hClosed
+  have hCard : (H S T ∩ H U R).card = S.card * U.card :=
+    erdosRenyi_card_shared_tree_closures S U hSU T R
+  rw [hEvent S T, hEvent U R, ← hCard]
+  exact hPair
 
 open Classical in
 /-- Sum over all labelled trees on the fixed support, without using Cayley's formula. -/
