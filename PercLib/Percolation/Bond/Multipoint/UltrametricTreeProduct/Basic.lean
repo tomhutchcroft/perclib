@@ -1147,6 +1147,75 @@ private theorem ultrametricThresholdList_getD_nonneg {X : Type*} [MetricSpace X]
   · rw [List.getD_eq_default (l := L) (d := R) (le_of_not_gt hi)]
     exact Metric.diam_nonneg
 
+private theorem ultrametricThresholdList_getD_zero {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} (hA : A.Nonempty) :
+    (ultrametricThresholdList A).getD 0 (Metric.diam (A : Set X)) = 0 := by
+  classical
+  let V := (Finset.univ.image fun p : A × A => dist p.1 p.2) ∪
+    {Metric.diam (A : Set X)}
+  let a : A := ⟨Classical.choose hA, Classical.choose_spec hA⟩
+  have hzero : 0 ∈ V := by
+    dsimp [V]
+    apply Finset.mem_union_left
+    exact Finset.mem_image.mpr ⟨(a, a), Finset.mem_univ _, by simp⟩
+  have hV : V.Nonempty := ⟨0, hzero⟩
+  have hmin_nonneg : 0 ≤ V.min' hV := by
+    have hm := Finset.min'_mem V hV
+    rcases Finset.mem_union.mp hm with hdist | hdiam
+    · rcases Finset.mem_image.mp hdist with ⟨p, -, hp⟩
+      rw [← hp]
+      exact dist_nonneg
+    · have heq := Finset.mem_singleton.mp hdiam
+      rw [heq]
+      exact Metric.diam_nonneg
+  have hmin_le : V.min' hV ≤ 0 := Finset.min'_le V 0 hzero
+  have hmin : V.min' hV = 0 := le_antisymm hmin_le hmin_nonneg
+  have hlen : 0 < V.sort.length := by
+    rw [Finset.length_sort]
+    exact Finset.card_pos.mpr hV
+  change V.sort.getD 0 (Metric.diam (A : Set X)) = 0
+  rw [List.getD_eq_getElem (l := V.sort (· ≤ ·))
+    (d := Metric.diam (A : Set X)) hlen]
+  exact (Finset.sorted_zero_eq_min' (s := V) (h := hlen)).trans hmin
+
+private theorem threshold_zero_quotient_card_eq_card {X : Type*} [MetricSpace X]
+    [DecidableEq X] (B : Finset X)
+    (hUltra : ∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B,
+      dist x z ≤ max (dist x y) (dist y z)) :
+    Nat.card (Quotient (ultrametricThresholdSetoid B hUltra 0 (by positivity))) = B.card := by
+  classical
+  let S := ultrametricThresholdSetoid B hUltra 0 (by positivity)
+  let R : Setoid B := {
+    r := fun x y => x = y
+    iseqv := ⟨by intro x; rfl, by intro x y h; exact h.symm,
+      by intro x y z h₁ h₂; exact h₁.trans h₂⟩ }
+  let : Fintype (Quotient S) := Fintype.ofFinite _
+  let : Fintype (Quotient R) := Fintype.ofFinite _
+  have hrel : ∀ x y : B, S.r x y ↔ R.r x y := by
+    intro x y
+    change dist (x : X) y ≤ 0 ↔ x = y
+    constructor
+    · intro h
+      apply Subtype.ext
+      exact dist_eq_zero.mp (le_antisymm h (dist_nonneg))
+    · intro h
+      subst y
+      simp
+  let e₁ : Quotient S ≃ Quotient R := Quotient.congr (Equiv.refl B) hrel
+  let e₂ : Quotient R ≃ B := by
+    refine ⟨Quotient.lift id (by intro x y h; exact h), Quotient.mk R, ?_, ?_⟩
+    · intro q
+      refine Quotient.inductionOn q ?_
+      intro x
+      rfl
+    · intro x
+      rfl
+  calc
+    Nat.card (Quotient S) = Fintype.card (Quotient S) := by rw [Nat.card_eq_fintype_card]
+    _ = Fintype.card (Quotient R) := Fintype.card_congr e₁
+    _ = Fintype.card B := Fintype.card_congr e₂
+    _ = B.card := by simp
+
 private noncomputable def ultrametricAdjustedClassCardAt {X : Type*} [MetricSpace X]
     [DecidableEq X] (A B : Finset X)
     (hUltra : ∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B,
@@ -1156,6 +1225,79 @@ private noncomputable def ultrametricAdjustedClassCardAt {X : Type*} [MetricSpac
   let S := ultrametricThresholdSetoid B hUltra t
     (ultrametricThresholdList_getD_nonneg A i)
   exact ultrametricAdjustedClassCard S
+
+private theorem ultrametricAdjustedClassCardAt_zero_eq_card {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A B : Finset X} (hA : A.Nonempty)
+    (hUltraB : ∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B,
+      dist x z ≤ max (dist x y) (dist y z)) (hBcard : 2 ≤ B.card) :
+    ultrametricAdjustedClassCardAt A B hUltraB 0 = B.card := by
+  classical
+  have hzero := ultrametricThresholdList_getD_zero hA
+  change ultrametricAdjustedClassCard (ultrametricThresholdSetoid B hUltraB
+    ((ultrametricThresholdList A).getD 0 (Metric.diam (A : Set X)))
+    (ultrametricThresholdList_getD_nonneg A 0)) = B.card
+  simp only [hzero]
+  have hquot := threshold_zero_quotient_card_eq_card B hUltraB
+  unfold ultrametricAdjustedClassCard
+  rw [hquot]
+  split_ifs with h
+  · omega
+  · rfl
+
+private theorem ultrametricThresholdList_getD_mono {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) (i : ℕ) :
+    (ultrametricThresholdList A).getD i (Metric.diam (A : Set X)) ≤
+      (ultrametricThresholdList A).getD (i + 1) (Metric.diam (A : Set X)) := by
+  classical
+  let L := ultrametricThresholdList A
+  let D := Metric.diam (A : Set X)
+  have hsorted := ultrametricThresholdList_sorted A
+  by_cases hi : i < L.length
+  · by_cases hi' : i + 1 < L.length
+    · rw [List.getD_eq_getElem (l := L) (d := D) hi,
+        List.getD_eq_getElem (l := L) (d := D) hi']
+      rw [← List.get_eq_getElem (l := L) (i := ⟨i, hi⟩),
+        ← List.get_eq_getElem (l := L) (i := ⟨i + 1, hi'⟩)]
+      exact hsorted.strictMono_get.monotone (by simp)
+    · rw [List.getD_eq_getElem (l := L) (d := D) hi,
+        List.getD_eq_default (l := L) (d := D) (Nat.le_of_not_gt hi')]
+      exact ultrametricThresholdList_le_diam A (List.get_mem L ⟨i, hi⟩)
+  · have hi' : L.length ≤ i := Nat.le_of_not_gt hi
+    rw [List.getD_eq_default (l := L) (d := D) hi',
+      List.getD_eq_default (l := L) (d := D) (by omega)]
+
+private theorem ultrametricThresholdList_getD_pos_of_pos {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} (hAcard : 2 ≤ A.card) {i : ℕ} (hi : 0 < i) :
+    0 < (ultrametricThresholdList A).getD i (Metric.diam (A : Set X)) := by
+  classical
+  let L := ultrametricThresholdList A
+  let D := Metric.diam (A : Set X)
+  have hA : A.Nonempty := Finset.card_pos.mp (by omega : 0 < A.card)
+  by_cases hi' : i < L.length
+  · have hlen : 0 < L.length := lt_of_le_of_lt (Nat.zero_le i) hi'
+    have hzero := ultrametricThresholdList_getD_zero hA
+    have hfirst : L.get ⟨0, hlen⟩ = 0 := by
+      rw [List.getD_eq_getElem (l := L) (d := D) hlen] at hzero
+      rw [← List.get_eq_getElem (l := L) (i := ⟨0, hlen⟩)] at hzero
+      exact hzero
+    rw [List.getD_eq_getElem (l := L) (d := D) hi']
+    rw [← List.get_eq_getElem (l := L) (i := ⟨i, hi'⟩)]
+    have hfin : (⟨0, hlen⟩ : Fin L.length) < ⟨i, hi'⟩ := Fin.mk_lt_mk.mpr hi
+    have hlt := (ultrametricThresholdList_sorted A).strictMono_get hfin
+    linarith
+  · rw [List.getD_eq_default (l := L) (d := D) (Nat.le_of_not_gt hi')]
+    obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < A.card)
+    exact lt_of_lt_of_le (dist_pos.mpr hxy)
+      (Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) hx hy)
+
+private theorem ultrametricThresholdList_log_gap_nonneg {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} (hAcard : 2 ≤ A.card) {i : ℕ} (hi : 0 < i) :
+    0 ≤ Real.log ((ultrametricThresholdList A).getD (i + 1)
+        (Metric.diam (A : Set X))) -
+      Real.log ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X))) := by
+  have hpos := ultrametricThresholdList_getD_pos_of_pos hAcard hi
+  have hmono := ultrametricThresholdList_getD_mono A i
+  exact sub_nonneg.mpr (Real.log_le_log hpos hmono)
 
 private theorem pairwise_union_adjusted_class_card_bound_at {X : Type*} [MetricSpace X]
     [DecidableEq X] (A : Finset X)
@@ -1355,5 +1497,72 @@ private theorem tree_factor_log_gap_eq_adjusted_class_sum_on_subset {X : Type*} 
     simpa only [t, S, ultrametricAdjustedClassCardAt] using hcoeff
   simpa [L, R] using congrArg (fun x : ℝ => x *
     (Real.log (L.getD (i + 1) R) - Real.log (L.getD i R))) hcoeff'
+
+private theorem ultrametricTreeEdgeLength_pos_of_mem {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} {T : SimpleGraph A} (e : T.edgeSet) :
+    0 < ultrametricTreeEdgeLength (e : Sym2 A) := by
+  have hnotdiag := T.not_isDiag_of_mem_edgeSet e.property
+  have hxy : e.val.out.1 ≠ e.val.out.2 := by
+    intro h
+    apply hnotdiag
+    rw [← Sym2.mk_fst_out_snd_out e.val, h]
+    exact Sym2.mk_isDiag_iff.mpr rfl
+  have heq : ultrametricTreeEdgeLength e.val = dist e.val.out.1 e.val.out.2 := by
+    change Sym2.lift _ e.val = _
+    calc
+      Sym2.lift _ e.val = Sym2.lift _ (Sym2.mk e.val.out.1 e.val.out.2) :=
+        congrArg (Sym2.lift _) (Sym2.mk_fst_out_snd_out e.val).symm
+      _ = dist e.val.out.1 e.val.out.2 := by
+        simp only [Sym2.lift_mk]
+        congr 2
+  rw [heq]
+  exact dist_pos.mpr hxy
+
+private theorem log_option_tree_factor_gap_eq {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet]
+    (hT : T.IsTree) (hAcard : 2 ≤ A.card) :
+    Finset.sum Finset.univ (fun f : Option T.edgeSet =>
+      Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) =
+      (Fintype.card A : ℝ) * Real.log (Metric.diam (A : Set X)) -
+        Real.log (Metric.diam (A : Set X) *
+          ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A)) := by
+  classical
+  have hDiam : 0 < Metric.diam (A : Set X) := by
+    obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < A.card)
+    exact lt_of_lt_of_le (dist_pos.mpr hxy)
+      (Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) hx hy)
+  have hEdge : ∀ e ∈ T.edgeFinset, 0 < ultrametricTreeEdgeLength e := by
+    intro e he
+    exact ultrametricTreeEdgeLength_pos_of_mem ⟨e, SimpleGraph.mem_edgeFinset.mp he⟩
+  have hlogprod := log_diam_mul_tree_edge_product hDiam hEdge
+  have hnum : Fintype.card (Option T.edgeSet) = Fintype.card A := by
+    rw [Fintype.card_option, SimpleGraph.card_edgeSet, hT.card_edgeFinset]
+  have hsumW : Finset.sum Finset.univ (fun f : Option T.edgeSet =>
+      Real.log (ultrametricTreeFactorWeight f)) =
+      Real.log (Metric.diam (A : Set X) *
+        ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A)) := by
+    rw [Fintype.sum_option]
+    have hsum : Finset.sum Finset.univ (fun e : T.edgeSet =>
+        Real.log (ultrametricTreeEdgeLength (e : Sym2 A))) =
+        Finset.sum T.edgeFinset (fun e => Real.log (ultrametricTreeEdgeLength e)) := by
+      symm
+      exact Finset.sum_subtype T.edgeFinset (fun e => SimpleGraph.mem_edgeFinset)
+        (fun e => Real.log (ultrametricTreeEdgeLength e))
+    change Real.log (Metric.diam (A : Set X)) +
+      Finset.sum Finset.univ (fun e : T.edgeSet =>
+        Real.log (ultrametricTreeEdgeLength (e : Sym2 A))) = _
+    rw [hsum]
+    have hlogprod' := hlogprod.symm
+    change Real.log (Metric.diam (A : Set X)) +
+      Finset.sum T.edgeFinset (fun e => Real.log (ultrametricTreeEdgeLength e)) = _
+      at hlogprod'
+    change Real.log (Metric.diam (A : Set X)) +
+      Finset.sum T.edgeFinset (fun e => Real.log (ultrametricTreeEdgeLength e)) =
+      Real.log (Metric.diam (A : Set X) *
+        ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength e)
+    simpa only [ultrametricTreeEdgeLength] using hlogprod'
+  rw [Finset.sum_sub_distrib]
+  simp only [Finset.sum_const, nsmul_eq_mul, hsumW]
+  rw [Finset.card_univ, hnum]
 
 end PercLib.Percolation.Bond
