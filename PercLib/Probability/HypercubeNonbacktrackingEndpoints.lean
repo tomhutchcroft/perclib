@@ -101,6 +101,16 @@ theorem hypercube_downward_coordinates_card_le_hammingNorm {m : ℕ}
   refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
   exact fun hzero => by rw [hx] at hzero; exact one_ne_zero hzero
 
+/-- Uniformly over every fixed nonempty coordinate prefix, the legal downward choices for its
+next step are bounded by the Hamming weight of the current endpoint. -/
+theorem hypercube_prefix_downward_choices_card_le {m n : ℕ}
+    (w : Fin (n + 1) → Fin m) :
+    (Finset.univ.filter fun i : Fin m =>
+      hypercubeWordEndpoint w i = 1 ∧ i ≠ w (Fin.last n)).card ≤
+      hammingNorm (hypercubeWordEndpoint w) := by
+  exact hypercube_downward_coordinates_card_le_hammingNorm
+    (hypercubeWordEndpoint w) (w (Fin.last n))
+
 private def hypercubeWordTwo {m : ℕ} (a b : Fin m) : Fin 2 → Fin m :=
   fun k => if k = 0 then a else b
 
