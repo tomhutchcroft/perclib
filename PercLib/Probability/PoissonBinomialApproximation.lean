@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Bernoulli.Basic
 public import TauCeti.Probability.Distributions.PoissonBinomial.Basic
 public import TauCeti.Probability.Distributions.Poisson.SmallRate
 public import TauCeti.Probability.Distributions.Poisson.Sum
+public import Mathlib.MeasureTheory.Group.IntegralConvolution
 public import Mathlib.Topology.MetricSpace.Basic
 
 /-! # Poisson approximation for finite Bernoulli sums
@@ -17,6 +18,9 @@ public import Mathlib.Topology.MetricSpace.Basic
 
 * `tendsto_measureReal_uniform_of_bound`: a uniform eventwise probability bound tending to zero
   gives convergence uniformly over all measurable events.
+* `abs_measureReal_sub_poisson_le`: Poisson laws with nearby means are close uniformly over events.
+* `abs_measureReal_sub_poissonBinomial_le`: a finite Poisson-binomial law is close to the Poisson
+  law with the same mean, with error bounded by the sum of squared probabilities.
 * `tendsto_poissonBinomial_error_bound`: convergence of the means and vanishing squared
   probabilities make the eventwise error bound tend to zero.
 -/
@@ -24,7 +28,207 @@ public import Mathlib.Topology.MetricSpace.Basic
 public section
 
 open Filter MeasureTheory
-open scoped ProbabilityTheory Topology unitInterval
+open scoped ProbabilityTheory Topology NNReal unitInterval
+
+private theorem abs_measureReal_conv_sub_le {μ ν κ : Measure ℕ}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] [IsProbabilityMeasure κ]
+    {c : ℝ} (hc : ∀ B, |μ.real B - ν.real B| ≤ c) (A : Set ℕ) :
+    |(μ ∗ κ).real A - (ν ∗ κ).real A| ≤ c := by
+  classical
+  let fμ : ℕ → ℝ := fun x => μ.real {y | x + y ∈ A}
+  let fν : ℕ → ℝ := fun x => ν.real {y | x + y ∈ A}
+  have hμ0 (x : ℕ) : 0 ≤ fμ x := measureReal_nonneg
+  have hν0 (x : ℕ) : 0 ≤ fν x := measureReal_nonneg
+  have hμ1 (x : ℕ) : fμ x ≤ 1 := by
+    dsimp [fμ]
+    calc
+      μ.real {y | x + y ∈ A} ≤ μ.real Set.univ := measureReal_mono (Set.subset_univ _)
+      _ = 1 := by simp
+  have hν1 (x : ℕ) : fν x ≤ 1 := by
+    dsimp [fν]
+    calc
+      ν.real {y | x + y ∈ A} ≤ ν.real Set.univ := measureReal_mono (Set.subset_univ _)
+      _ = 1 := by simp
+  have hfμ : Integrable fμ κ := by
+    refine Integrable.of_bound AEStronglyMeasurable.of_discrete 1 ?_
+    filter_upwards [] with x
+    rw [Real.norm_eq_abs, abs_of_nonneg (hμ0 x)]
+    exact hμ1 x
+  have hfν : Integrable fν κ := by
+    refine Integrable.of_bound AEStronglyMeasurable.of_discrete 1 ?_
+    filter_upwards [] with x
+    rw [Real.norm_eq_abs, abs_of_nonneg (hν0 x)]
+    exact hν1 x
+  have hconvInt (ρ : Measure ℕ) [IsProbabilityMeasure ρ] :
+      Integrable (A.indicator (fun _ : ℕ => (1 : ℝ))) (κ ∗ ρ) := by
+    refine Integrable.of_bound AEStronglyMeasurable.of_discrete 1 ?_
+    filter_upwards [] with x
+    by_cases hx : x ∈ A <;> simp [Set.indicator, hx]
+  have hμrepr : (μ ∗ κ).real A = ∫ x, fμ x ∂κ := by
+    calc
+      (μ ∗ κ).real A = (κ ∗ μ).real A := by rw [Measure.conv_comm μ κ]
+      _ = ∫ z, A.indicator (fun _ : ℕ => (1 : ℝ)) z ∂(κ ∗ μ) :=
+        (integral_indicator_one (μ := κ ∗ μ) MeasurableSet.of_discrete).symm
+      _ = ∫ x, ∫ y, A.indicator (fun _ : ℕ => (1 : ℝ)) (x + y) ∂μ ∂κ :=
+        integral_conv (hconvInt μ)
+      _ = ∫ x, fμ x ∂κ := by
+        apply integral_congr_ae
+        filter_upwards [] with x
+        have hfun : (fun y : ℕ => A.indicator (fun _ => (1 : ℝ)) (x + y)) =
+            ({y : ℕ | x + y ∈ A} : Set ℕ).indicator (fun _ => (1 : ℝ)) := by
+          funext y
+          simp [Set.indicator]
+        calc
+          ∫ y, A.indicator (fun _ => (1 : ℝ)) (x + y) ∂μ =
+              ∫ y, ({y : ℕ | x + y ∈ A} : Set ℕ).indicator (fun _ => (1 : ℝ)) y ∂μ := by
+            exact congrArg (fun g : ℕ → ℝ => ∫ y, g y ∂μ) hfun
+          _ = μ.real {y : ℕ | x + y ∈ A} :=
+            integral_indicator_one (μ := μ) MeasurableSet.of_discrete
+          _ = fμ x := rfl
+  have hνrepr : (ν ∗ κ).real A = ∫ x, fν x ∂κ := by
+    calc
+      (ν ∗ κ).real A = (κ ∗ ν).real A := by rw [Measure.conv_comm ν κ]
+      _ = ∫ z, A.indicator (fun _ : ℕ => (1 : ℝ)) z ∂(κ ∗ ν) :=
+        (integral_indicator_one (μ := κ ∗ ν) MeasurableSet.of_discrete).symm
+      _ = ∫ x, ∫ y, A.indicator (fun _ : ℕ => (1 : ℝ)) (x + y) ∂ν ∂κ :=
+        integral_conv (hconvInt ν)
+      _ = ∫ x, fν x ∂κ := by
+        apply integral_congr_ae
+        filter_upwards [] with x
+        have hfun : (fun y : ℕ => A.indicator (fun _ => (1 : ℝ)) (x + y)) =
+            ({y : ℕ | x + y ∈ A} : Set ℕ).indicator (fun _ => (1 : ℝ)) := by
+          funext y
+          simp [Set.indicator]
+        calc
+          ∫ y, A.indicator (fun _ => (1 : ℝ)) (x + y) ∂ν =
+              ∫ y, ({y : ℕ | x + y ∈ A} : Set ℕ).indicator (fun _ => (1 : ℝ)) y ∂ν := by
+            exact congrArg (fun g : ℕ → ℝ => ∫ y, g y ∂ν) hfun
+          _ = ν.real {y : ℕ | x + y ∈ A} :=
+            integral_indicator_one (μ := ν) MeasurableSet.of_discrete
+          _ = fν x := rfl
+  have hsub : Integrable (fun x => fμ x - fν x) κ := hfμ.sub hfν
+  have hsubAbs : Integrable (fun x => |fμ x - fν x|) κ := by
+    simpa [Real.norm_eq_abs] using hsub.norm
+  have hpoint (x : ℕ) : |fμ x - fν x| ≤ c := by
+    simpa [fμ, fν] using hc {y | x + y ∈ A}
+  rw [hμrepr, hνrepr, ← integral_sub hfμ hfν]
+  calc
+    |∫ x, (fμ x - fν x) ∂κ| ≤ ∫ x, |fμ x - fν x| ∂κ := abs_integral_le_integral_abs
+    _ ≤ ∫ _x, c ∂κ := integral_mono_ae hsubAbs (integrable_const c) (Eventually.of_forall hpoint)
+    _ = c := by simp
+
+private theorem abs_measureReal_dirac_zero_sub_poisson_le (r : ℝ≥0) (A : Set ℕ) :
+    |(Measure.dirac 0).real A - (ProbabilityTheory.poissonMeasure r).real A| ≤ (r : ℝ) := by
+  classical
+  have htail : (ProbabilityTheory.poissonMeasure r).real {n : ℕ | 0 < n} ≤ (r : ℝ) := by
+    have hcomp : ({n : ℕ | 0 < n} : Set ℕ) = ({0} : Set ℕ)ᶜ := by
+      ext n
+      simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, Set.mem_singleton_iff]
+      omega
+    rw [hcomp, probReal_compl_eq_one_sub MeasurableSet.of_discrete,
+      TauCeti.Probability.poissonMeasure_real_singleton_zero]
+    have hexp := Real.add_one_le_exp (-(r : ℝ))
+    nlinarith [hexp]
+  by_cases h0 : 0 ∈ A
+  · have hD : (Measure.dirac 0).real A = 1 := by simp [h0]
+    have hsub : Aᶜ ⊆ ({n : ℕ | 0 < n} : Set ℕ) := by
+      intro n hn
+      simp only [Set.mem_compl_iff] at hn
+      simp only [Set.mem_ofPred_eq]
+      by_contra hpos
+      have hn0 : n = 0 := by omega
+      subst n
+      exact hn h0
+    have hP : (ProbabilityTheory.poissonMeasure r).real Aᶜ ≤ r := by
+      calc
+        (ProbabilityTheory.poissonMeasure r).real Aᶜ ≤
+            (ProbabilityTheory.poissonMeasure r).real {n : ℕ | 0 < n} := measureReal_mono hsub
+        _ ≤ r := htail
+    rw [abs_le]
+    constructor
+    · rw [hD, ← probReal_compl_eq_one_sub
+        (μ := ProbabilityTheory.poissonMeasure r) MeasurableSet.of_discrete]
+      have hP0 : 0 ≤ (ProbabilityTheory.poissonMeasure r).real Aᶜ := measureReal_nonneg
+      nlinarith [r.coe_nonneg, hP0]
+    · rw [hD, ← probReal_compl_eq_one_sub
+        (μ := ProbabilityTheory.poissonMeasure r) MeasurableSet.of_discrete]
+      exact hP
+  · have hsub : A ⊆ ({n : ℕ | 0 < n} : Set ℕ) := by
+      intro n hn
+      simp only [Set.mem_ofPred_eq]
+      by_contra hpos
+      have hn0 : n = 0 := by omega
+      subst n
+      exact h0 hn
+    have hP : (ProbabilityTheory.poissonMeasure r).real A ≤ r := by
+      calc
+        (ProbabilityTheory.poissonMeasure r).real A ≤
+            (ProbabilityTheory.poissonMeasure r).real {n : ℕ | 0 < n} := measureReal_mono hsub
+        _ ≤ r := htail
+    have hD : (Measure.dirac 0).real A = 0 := by simp [h0]
+    rw [abs_le]
+    constructor
+    · rw [hD]
+      have hA : 0 ≤ (ProbabilityTheory.poissonMeasure r).real A := measureReal_nonneg
+      linarith [hP, hA, r.coe_nonneg]
+    · rw [hD]
+      have hA : 0 ≤ (ProbabilityTheory.poissonMeasure r).real A := measureReal_nonneg
+      linarith [hA, r.coe_nonneg]
+
+private theorem abs_measureReal_sub_poisson_le_of_le (r s : ℝ≥0) (h : r ≤ s)
+    (A : Set ℕ) :
+    |(ProbabilityTheory.poissonMeasure r).real A -
+        (ProbabilityTheory.poissonMeasure s).real A| ≤ (s : ℝ) - (r : ℝ) := by
+  let δ : ℝ≥0 := s - r
+  have hsum : r + δ = s := by simp [δ, add_tsub_cancel_of_le h]
+  have hbase : ∀ B,
+      |(Measure.dirac 0).real B - (ProbabilityTheory.poissonMeasure δ).real B| ≤ (δ : ℝ) :=
+    abs_measureReal_dirac_zero_sub_poisson_le δ
+  have hcontract := abs_measureReal_conv_sub_le (μ := Measure.dirac 0)
+    (ν := ProbabilityTheory.poissonMeasure δ) (κ := ProbabilityTheory.poissonMeasure r) hbase A
+  have hdirac : Measure.dirac 0 ∗ ProbabilityTheory.poissonMeasure r =
+      ProbabilityTheory.poissonMeasure r := by simp
+  have hpoisson : ProbabilityTheory.poissonMeasure δ ∗ ProbabilityTheory.poissonMeasure r =
+      ProbabilityTheory.poissonMeasure s := by
+    rw [ProbabilityTheory.poissonMeasure_conv_poissonMeasure, add_comm, hsum]
+  rw [hdirac, hpoisson] at hcontract
+  have hsumR : (r : ℝ) + (δ : ℝ) = (s : ℝ) := by exact_mod_cast hsum
+  have hdeltaR : (δ : ℝ) = (s : ℝ) - (r : ℝ) := by linarith [hsumR]
+  rw [hdeltaR] at hcontract
+  exact hcontract
+
+/-- Two Poisson count laws differ on every event by at most the absolute difference of their
+rates. -/
+theorem abs_measureReal_sub_poisson_le (r s : ℝ≥0) (A : Set ℕ) :
+    |(ProbabilityTheory.poissonMeasure r).real A -
+        (ProbabilityTheory.poissonMeasure s).real A| ≤ |(r : ℝ) - (s : ℝ)| := by
+  by_cases h : r ≤ s
+  · calc
+      |(ProbabilityTheory.poissonMeasure r).real A -
+          (ProbabilityTheory.poissonMeasure s).real A| ≤ (s : ℝ) - (r : ℝ) :=
+        abs_measureReal_sub_poisson_le_of_le r s h A
+      _ = |(r : ℝ) - (s : ℝ)| := by
+        rw [abs_of_nonpos (sub_nonpos.mpr (by exact_mod_cast h))]
+        ring
+  · have h' : s ≤ r := le_of_not_ge h
+    have hrate : |(r : ℝ) - (s : ℝ)| = (r : ℝ) - (s : ℝ) :=
+      abs_of_nonneg (sub_nonneg.mpr (by exact_mod_cast h'))
+    have hmeas :
+        |(ProbabilityTheory.poissonMeasure r).real A -
+            (ProbabilityTheory.poissonMeasure s).real A| =
+          |(ProbabilityTheory.poissonMeasure s).real A -
+            (ProbabilityTheory.poissonMeasure r).real A| := by
+      rw [show (ProbabilityTheory.poissonMeasure r).real A -
+          (ProbabilityTheory.poissonMeasure s).real A = -
+          ((ProbabilityTheory.poissonMeasure s).real A -
+            (ProbabilityTheory.poissonMeasure r).real A) by ring, abs_neg]
+    calc
+      |(ProbabilityTheory.poissonMeasure r).real A -
+          (ProbabilityTheory.poissonMeasure s).real A| =
+          |(ProbabilityTheory.poissonMeasure s).real A -
+            (ProbabilityTheory.poissonMeasure r).real A| := hmeas
+      _ ≤ (r : ℝ) - (s : ℝ) := abs_measureReal_sub_poisson_le_of_le s r h' A
+      _ = |(r : ℝ) - (s : ℝ)| := hrate.symm
 
 private theorem measureReal_inter_Iio_two {μ : Measure ℕ} [SigmaFinite μ] (A : Set ℕ)
     [DecidablePred (· ∈ A)] :
@@ -192,6 +396,121 @@ theorem abs_measureReal_sub_bernoulli_poisson_le (p : unitInterval) (A : Set ℕ
     constructor
     · nlinarith [htailA0]
     · nlinarith [htailAle, htail, hr0]
+
+private theorem poissonBinomial_event_bound_aux :
+    ∀ n : ℕ, ∀ {ι : Type*} [Fintype ι] (p : ι → unitInterval),
+      Fintype.card ι = n → ∀ A : Set ℕ,
+        |(TauCeti.Probability.poissonBinomialMeasure p).real A -
+            (ProbabilityTheory.poissonMeasure
+              (∑ i, unitInterval.toNNReal (p i))).real A| ≤
+          ∑ i, (p i : ℝ) ^ 2 := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+      intro ι _ p hcard A
+      classical
+      by_cases hn0 : n = 0
+      · have hcard0 : Fintype.card ι = 0 := hcard.trans hn0
+        have hempty : IsEmpty ι := Fintype.card_eq_zero_iff.mp hcard0
+        have hPB := @TauCeti.Probability.poissonBinomialMeasure_of_isEmpty ι _ hempty p
+        have hmean : ∑ i : ι, unitInterval.toNNReal (p i) = 0 := by
+          apply Finset.sum_eq_zero
+          intro i hi
+          exact (hempty.false i).elim
+        have hsquare : ∑ i : ι, (p i : ℝ) ^ 2 = 0 := by
+          apply Finset.sum_eq_zero
+          intro i hi
+          exact (hempty.false i).elim
+        rw [hPB, hmean, TauCeti.Probability.poissonMeasure_zero, hsquare]
+        simp
+      · have hnpos : 0 < n := Nat.pos_of_ne_zero hn0
+        let j : ι := Classical.choice
+          (Fintype.card_pos_iff.mp (by rw [hcard]; exact hnpos))
+        let ι' := {i : ι // i ≠ j}
+        let p' : ι' → unitInterval := fun i => p i
+        have hsingle : Fintype.card {i : ι // i = j} = 1 := by simp
+        have hcompl := Fintype.card_subtype_compl (fun i : ι => i = j)
+        rw [hsingle] at hcompl
+        have hcard' : Fintype.card ι' + 1 = Fintype.card ι := by
+          change Fintype.card {i : ι // ¬ i = j} + 1 = Fintype.card ι
+          rw [hcompl]
+          have hcardpos : 0 < Fintype.card ι := Fintype.card_pos_iff.mpr ⟨j⟩
+          omega
+        have hlt : Fintype.card ι' < n := by omega
+        have hold := ih (Fintype.card ι') hlt (p := p') rfl
+        have hsumErase (f : ι → ℝ≥0) :
+            (∑ i : ι', f i) + f j = ∑ i : ι, f i := by
+          have hsub : (∑ i ∈ Finset.univ.erase j, f i) = ∑ i : ι', f i := by
+            exact Finset.sum_subtype (Finset.univ.erase j) (by intro i; simp) f
+          have herase := Finset.sum_erase_add Finset.univ f (Finset.mem_univ j)
+          rw [hsub] at herase
+          exact herase
+        have hmean :
+            (∑ i : ι', unitInterval.toNNReal (p i)) + unitInterval.toNNReal (p j) =
+              ∑ i : ι, unitInterval.toNNReal (p i) :=
+          hsumErase (fun i => unitInterval.toNNReal (p i))
+        have hsquare :
+            (∑ i : ι', (p i : ℝ) ^ 2) + (p j : ℝ) ^ 2 =
+              ∑ i : ι, (p i : ℝ) ^ 2 := by
+          have hsub : (∑ i ∈ Finset.univ.erase j, (p i : ℝ) ^ 2) =
+              ∑ i : ι', (p i : ℝ) ^ 2 := by
+            exact Finset.sum_subtype (Finset.univ.erase j) (by intro i; simp)
+              (fun i => (p i : ℝ) ^ 2)
+          have herase := Finset.sum_erase_add Finset.univ (fun i => (p i : ℝ) ^ 2)
+            (Finset.mem_univ j)
+          rw [hsub] at herase
+          exact herase
+        let r : ℝ≥0 := ∑ i : ι', unitInterval.toNNReal (p i)
+        let q : ℝ≥0 := unitInterval.toNNReal (p j)
+        let B : Measure ℕ := ProbabilityTheory.bernoulliMeasure 1 0 (p j)
+        have hrec : TauCeti.Probability.poissonBinomialMeasure p =
+            TauCeti.Probability.poissonBinomialMeasure p' ∗ B := by
+          simpa [p', B] using
+            TauCeti.Probability.poissonBinomialMeasure_eq_conv_bernoulliMeasure j p
+        have hfirst := abs_measureReal_conv_sub_le
+          (μ := TauCeti.Probability.poissonBinomialMeasure p')
+          (ν := ProbabilityTheory.poissonMeasure r) (κ := B) hold A
+        have hbase : ∀ C : Set ℕ,
+            |B.real C - (ProbabilityTheory.poissonMeasure q).real C| ≤ (p j : ℝ) ^ 2 := by
+          intro C
+          simpa [B, q] using abs_measureReal_sub_bernoulli_poisson_le (p j) C
+        have hsecond := abs_measureReal_conv_sub_le
+          (μ := B) (ν := ProbabilityTheory.poissonMeasure q)
+          (κ := ProbabilityTheory.poissonMeasure r) hbase A
+        have hsecond' :
+            |(ProbabilityTheory.poissonMeasure r ∗ B).real A -
+                (ProbabilityTheory.poissonMeasure r ∗ ProbabilityTheory.poissonMeasure q).real A| ≤
+              (p j : ℝ) ^ 2 := by
+          rw [Measure.conv_comm (ProbabilityTheory.poissonMeasure r) B,
+            Measure.conv_comm (ProbabilityTheory.poissonMeasure r)
+              (ProbabilityTheory.poissonMeasure q)]
+          exact hsecond
+        have hpoisson :
+            ProbabilityTheory.poissonMeasure r ∗ ProbabilityTheory.poissonMeasure q =
+              ProbabilityTheory.poissonMeasure
+                (∑ i : ι, unitInterval.toNNReal (p i)) := by
+          rw [ProbabilityTheory.poissonMeasure_conv_poissonMeasure, hmean]
+        calc
+          |(TauCeti.Probability.poissonBinomialMeasure p).real A -
+              (ProbabilityTheory.poissonMeasure
+                (∑ i : ι, unitInterval.toNNReal (p i))).real A| =
+              |(TauCeti.Probability.poissonBinomialMeasure p' ∗ B).real A -
+                (ProbabilityTheory.poissonMeasure r ∗
+                  ProbabilityTheory.poissonMeasure q).real A| := by
+            rw [hrec, ← hpoisson]
+          _ ≤ (∑ i : ι', (p i : ℝ) ^ 2) + (p j : ℝ) ^ 2 :=
+            (abs_sub_le _ _ _).trans (add_le_add hfirst hsecond')
+          _ = ∑ i : ι, (p i : ℝ) ^ 2 := hsquare
+
+/-- A finite sum of independent Bernoulli trials differs from the Poisson law with the same mean
+by at most the sum of their squared success probabilities, on every event. -/
+theorem abs_measureReal_sub_poissonBinomial_le {ι : Type*} [Fintype ι]
+    (p : ι → unitInterval) (A : Set ℕ) :
+    |(TauCeti.Probability.poissonBinomialMeasure p).real A -
+        (ProbabilityTheory.poissonMeasure
+          (∑ i, unitInterval.toNNReal (p i))).real A| ≤ ∑ i, (p i : ℝ) ^ 2 := by
+  classical
+  exact poissonBinomial_event_bound_aux (Fintype.card ι) p rfl A
 
 /-- If every eventwise probability difference is bounded by a sequence tending to zero, the
 differences tend uniformly to zero over all events. -/
