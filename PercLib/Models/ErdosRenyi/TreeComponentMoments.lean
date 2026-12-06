@@ -8,7 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Probability.Moments.Variance
-public import PercLib.Percolation.Bond.Basic
+public import PercLib.Models.ErdosRenyi.TreeComponentMoments.Defs
 
 import PercLib.Probability.Tags.ProductModel
 
@@ -32,6 +32,8 @@ open scoped ENNReal
 open PercLib.Percolation.Bond SimpleGraph
 
 namespace PercLib.Models
+
+open ErdosRenyiTreeComponentMoments
 
 open Classical in
 /-- If all off-diagonal coordinates have probability `p`, opening `F` and
@@ -350,18 +352,6 @@ private theorem erdosRenyi_closing_edge_not_diag {N : ℕ} (S : Finset (Fin N)) 
     exact fun h ↦ (Finset.mem_compl.mp hy) (h ▸ hx)
 
 open Classical in
-private noncomputable def erdosRenyiRequiredOpen {N : ℕ} (V : Finset (Fin N)) (G : SimpleGraph V) :
-    Finset (Sym2 (Fin N)) :=
-  (G.map (⟨Subtype.val, Subtype.val_injective⟩ : V ↪ Fin N)).edgeFinset
-
-open Classical in
-private noncomputable def erdosRenyiRequiredClosed {N : ℕ}
-    (V : Finset (Fin N)) (G : SimpleGraph V) : Finset (Sym2 (Fin N)) :=
-  ((⊤ : SimpleGraph V).map (⟨Subtype.val, Subtype.val_injective⟩ : V ↪ Fin N)).edgeFinset \
-    erdosRenyiRequiredOpen V G ∪
-    (V ×ˢ Vᶜ).image (fun a ↦ s(a.1, a.2))
-
-open Classical in
 private theorem erdosRenyi_disjoint_tree_cylinders {N : ℕ} (S U : Finset (Fin N))
     (T : SimpleGraph S) (R : SimpleGraph U) (hSU : Disjoint S U) :
     let F := @erdosRenyiRequiredOpen N
@@ -455,12 +445,6 @@ theorem erdosRenyi_fixed_tree_component_pair_mul {N : ℕ}
     erdosRenyi_card_shared_tree_closures S U hSU T R
   rw [hEvent S T, hEvent U R, ← hCard]
   exact hPair
-
-/-- The event that the given support is exactly one component and its induced
-open graph is a tree. -/
-def erdosRenyiTreeComponentEvent {N : ℕ} (S : Finset (Fin N)) : Set (Config (Fin N)) :=
-  {ω | ((openGraph ω).comap (⟨Subtype.val, Subtype.val_injective⟩ : S ↪ Fin N)).IsTree ∧
-    ∀ x ∈ S, ∀ y ∉ S, ¬ (openGraph ω).Adj x y}
 
 private theorem erdosRenyi_prescribed_tree_events {N : ℕ} (S : Finset (Fin N)) :
     let E (T : {G : SimpleGraph S // G.IsTree}) : Set (Config (Fin N)) :=
@@ -652,17 +636,6 @@ theorem erdosRenyi_tree_component_support_pair_mul {N : ℕ}
     hSum _ (fun R R' hne ↦ (hdu hne).mono Set.inter_subset_right Set.inter_subset_right)
   simp_rw [hInner, Finset.sum_mul, hTerm]
   rw [hSum _ hds, hSum _ hdu, Finset.sum_mul_sum]
-
-/-- The number of size-`j` tree components, counted by their vertex supports
-and viewed as a real-valued random variable. -/
-noncomputable def erdosRenyiTreeComponentCount {N : ℕ} (j : ℕ) (ω : Config (Fin N)) : ℝ :=
-  ∑ S ∈ (Finset.univ : Finset (Fin N)).powersetCard j,
-    (erdosRenyiTreeComponentEvent S).indicator 1 ω
-
-private noncomputable def erdosRenyiDistinctTreeComponentPairs {N : ℕ} (j k : ℕ)
-    (ω : Config (Fin N)) : ℝ :=
-  ∑ S ∈ (Finset.univ : Finset (Fin N)).powersetCard j, ∑ U ∈ Sᶜ.powersetCard k,
-    (erdosRenyiTreeComponentEvent S ∩ erdosRenyiTreeComponentEvent U).indicator 1 ω
 
 private theorem erdosRenyi_supports_disjoint_of_ne {N : ℕ} {ω : Config (Fin N)}
     {S U : Finset (Fin N)} (hS : ω ∈ erdosRenyiTreeComponentEvent S)

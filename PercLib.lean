@@ -138,6 +138,7 @@ public import PercLib.Models.DirectionalDecay
 public import PercLib.Models.ErdosRenyi
 public import PercLib.Models.ErdosRenyi.Defs
 public import PercLib.Models.ErdosRenyi.TreeComponentMoments
+public import PercLib.Models.ErdosRenyi.TreeComponentMoments.Defs
 public import PercLib.Models.FiniteGraph
 public import PercLib.Models.FiniteRangeDecay
 public import PercLib.Models.FreeGroupTree
