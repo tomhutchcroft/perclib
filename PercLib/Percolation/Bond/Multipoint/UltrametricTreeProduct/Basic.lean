@@ -268,6 +268,62 @@ private def ultrametricStrictThresholdSetoid {X : Type*} [MetricSpace X]
   ⟨fun x y => dist (x : X) y < t,
     dist_lt_equivalence_of_ultrametric_on_finset A hUltra t ht⟩
 
+private theorem exists_pair_dist_eq_diam {X : Type*} [MetricSpace X] [DecidableEq X]
+    (A : Finset X) (hA : 2 ≤ A.card) :
+    ∃ x y : A, dist (x : X) y = Metric.diam (A : Set X) := by
+  classical
+  let D : Finset ℝ := Finset.univ.image fun p : A × A => dist (p.1 : X) p.2
+  have hD : D.Nonempty := by
+    obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < A.card)
+    exact ⟨dist (⟨x, hx⟩ : A) (⟨x, hx⟩ : A), Finset.mem_image.mpr
+      ⟨(⟨x, hx⟩, ⟨x, hx⟩), Finset.mem_univ _, rfl⟩⟩
+  let M := D.max' hD
+  have hMnonneg : 0 ≤ M := by
+    change 0 ≤ D.max' hD
+    obtain ⟨p, hp⟩ := Finset.mem_image.mp (Finset.max'_mem D hD)
+    rw [← hp.2]
+    exact dist_nonneg
+  have hdiam_le : Metric.diam (A : Set X) ≤ M := by
+    apply Metric.diam_le_of_forall_dist_le hMnonneg
+    intro x hx y hy
+    apply Finset.le_max'
+    exact Finset.mem_image.mpr ⟨(⟨x, hx⟩, ⟨y, hy⟩), Finset.mem_univ _, rfl⟩
+  have hM_le : M ≤ Metric.diam (A : Set X) := by
+    apply Finset.max'_le
+    intro d hd
+    obtain ⟨p, -, rfl⟩ := Finset.mem_image.mp hd
+    exact Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) p.1.property p.2.property
+  have heq : Metric.diam (A : Set X) = M := le_antisymm hdiam_le hM_le
+  obtain ⟨p, -, hp⟩ := Finset.mem_image.mp (Finset.max'_mem D hD)
+  exact ⟨p.1, p.2, hp.trans heq.symm⟩
+
+private theorem strict_diameter_quotient_card_ge_two {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hA : 2 ≤ A.card)
+    (hDpos : 0 < Metric.diam (A : Set X))
+    [Fintype (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))] :
+    2 ≤ Fintype.card (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) := by
+  classical
+  obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < A.card)
+  obtain ⟨xD, yD, hdist⟩ := exists_pair_dist_eq_diam A hA
+  let S := ultrametricStrictThresholdSetoid A hUltra (Metric.diam (A : Set X)) hDpos
+  have hne : Nonempty (Quotient S) := ⟨Quotient.mk S xD⟩
+  have hpos : 0 < Fintype.card (Quotient S) := Fintype.card_pos_iff.mpr hne
+  have hneOne : Fintype.card (Quotient S) ≠ 1 := by
+    intro hone
+    have hsub : Subsingleton (Quotient S) := by
+      rcases Fintype.card_eq_one_iff_nonempty_unique.mp hone with ⟨u⟩
+      exact ⟨fun a b => (u.uniq a).trans (u.uniq b).symm⟩
+    have hquot : Quotient.mk S xD = Quotient.mk S yD := Subsingleton.elim _ _
+    have hrel := Quotient.exact hquot
+    change dist (xD : X) yD < Metric.diam (A : Set X) at hrel
+    rw [hdist] at hrel
+    exact (lt_irrefl _) hrel
+  have hcard : 2 ≤ Fintype.card (Quotient S) := by omega
+  simpa [S] using hcard
+
 /-- For three subsets covering a finite type, the sum of their three pairwise-union cardinalities
 is at least twice the cardinality of the whole type. -/
 theorem pairwise_union_card_bound {Q : Type*} [Fintype Q] [DecidableEq Q]
