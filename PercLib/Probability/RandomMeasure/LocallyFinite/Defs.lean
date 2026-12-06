@@ -1,6 +1,8 @@
 /-
 Copyright (c) 2026 The PercLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Ported from google-deepmind/formal-papers (PaperLib), Apache-2.0,
+PaperLib/Probability/RandomMeasure/VagueConvergence.lean@642cfe616ff9cac7357068d0bb3f4043ef4a7be6
 -/
 module
 
@@ -8,8 +10,6 @@ public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.Constructions
-
-set_option linter.style.haveILetI false
 
 /-!
 # Locally finite measures with the vague topology
