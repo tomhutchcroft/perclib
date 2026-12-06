@@ -1,6 +1,10 @@
 /-
 Copyright (c) 2026 PercLib contributors. All rights reserved.
 -/
+/-
+New proofs, written on 2026-12-06, from the finite ultrametric argument for the ESZG assertion in
+the wiki article `multipoint-trees`. No upstream proof is copied.
+-/
 module
 
 public import PercLib.Percolation.Bond.Multipoint.Ultrametric
@@ -13,6 +17,8 @@ public import PercLib.Percolation.Bond.Multipoint.Ultrametric
 * `dist_le_equivalence_of_ultrametric_on_finset`: distance thresholds define equivalence
   relations on finite subsets of an ultrametric space.
 * `pairwise_union_card_bound`: three pairwise-union counts dominate twice the total count.
+* `pairwise_union_quotient_class_count_bound`: the adjusted pairwise class counts obey the same
+  bound, including when one pair has only one class.
 -/
 
 @[expose] public section
@@ -192,5 +198,38 @@ theorem pairwise_union_adjusted_count_bound {Q : Type*} [Fintype Q] [DecidableEq
           have hp : 0 < (s₃ ∪ s₁).card := Finset.card_pos.mpr h₃.inl
           omega
         simpa [h12, h23, h31] using hraw
+
+/-- Applying the finite class-count inequality to equivalence classes of a finite type. Each
+pairwise union is first mapped to the quotient, so its cardinality is its number of classes. -/
+theorem pairwise_union_quotient_class_count_bound {α : Type*} [Fintype α] [DecidableEq α]
+    (S : Setoid α) [Fintype (Quotient S)] [DecidableEq (Quotient S)]
+    (s₁ s₂ s₃ : Finset α) (hcover : s₁ ∪ s₂ ∪ s₃ = Finset.univ)
+    (h₁ : s₁.Nonempty) (h₂ : s₂.Nonempty) (h₃ : s₃.Nonempty)
+    (hcard : 2 ≤ Fintype.card (Quotient S)) :
+    (if ((s₁ ∪ s₂).image (Quotient.mk S)).card = 1 then 0
+      else ((s₁ ∪ s₂).image (Quotient.mk S)).card) +
+      (if ((s₂ ∪ s₃).image (Quotient.mk S)).card = 1 then 0
+        else ((s₂ ∪ s₃).image (Quotient.mk S)).card) +
+      (if ((s₃ ∪ s₁).image (Quotient.mk S)).card = 1 then 0
+        else ((s₃ ∪ s₁).image (Quotient.mk S)).card) ≥
+      2 * Fintype.card (Quotient S) := by
+  classical
+  let q : α → Quotient S := Quotient.mk S
+  have himage : (s₁ ∪ s₂ ∪ s₃).image q = Finset.univ := by
+    ext z
+    constructor
+    · intro _
+      simp
+    · intro _
+      rw [hcover]
+      simpa [q] using (Quotient.mk_surjective z)
+  have hcoverQ : s₁.image q ∪ s₂.image q ∪ s₃.image q = Finset.univ := by
+    simpa [Finset.image_union] using himage
+  have h₁Q : (s₁.image q).Nonempty := h₁.image q
+  have h₂Q : (s₂.image q).Nonempty := h₂.image q
+  have h₃Q : (s₃.image q).Nonempty := h₃.image q
+  have hbound := pairwise_union_adjusted_count_bound
+    (s₁.image q) (s₂.image q) (s₃.image q) hcoverQ h₁Q h₂Q h₃Q hcard
+  simpa [Finset.image_union, q] using hbound
 
 end PercLib.Percolation.Bond
