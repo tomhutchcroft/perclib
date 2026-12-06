@@ -3850,4 +3850,251 @@ private theorem pairwise_union_tree_factor_product_lower_bound_of_partition
     (mul_pos hDpos hpA)
   simpa only [U12, U23, U31, r12, r23, r31, rA, p12, p23, p31, pA] using hbound
 
+private theorem threePartDistance_eq_diam_mul_minTreeProduct
+    {X : Type*} [MetricSpace X] [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hAcard : 2 ≤ A.card) {T : SimpleGraph A} [Fintype T.edgeSet]
+    (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A)) :
+    threePartDistance A = Metric.diam (A : Set X) *
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) := by
+  classical
+  suffices hrec : ∀ n (B : Finset X), B.card = n → 2 ≤ B.card →
+      (hB : ∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B,
+        dist x z ≤ max (dist x y) (dist y z)) →
+      ∀ {G : SimpleGraph B} [Fintype G.edgeSet], G.IsTree →
+        (∀ (G' : SimpleGraph B) [Fintype G'.edgeSet], G'.IsTree →
+          ∏ e ∈ G.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) ≤
+          ∏ e ∈ G'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B)) →
+        threePartDistance B = Metric.diam (B : Set X) *
+          ∏ e ∈ G.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) by
+    exact hrec A.card A rfl hAcard hUltra hT hmin
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    intro B hBn hBcard hB G hGfin hG hminG
+    by_cases hB3 : 3 ≤ B.card
+    · have hDpos : 0 < Metric.diam (B : Set X) := by
+        obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < B.card)
+        exact lt_of_lt_of_le (dist_pos.mpr hxy)
+          (Metric.dist_le_diam_of_mem (B.finite_toSet.isBounded) hx hy)
+      let : Fintype (Quotient (ultrametricStrictThresholdSetoid B hB
+          (Metric.diam (B : Set X)) hDpos)) := Fintype.ofFinite _
+      have hquot := strict_diameter_quotient_card_ge_two B hB hBcard hDpos
+      obtain ⟨P, Q, R, hPA, hQA, hRA, hcover, hPQ, hQR, hRP, hP, hQ, hR,
+          hclassEq⟩ := exists_pairwise_adjusted_class_count_eq_at_all_indices
+            B hB hB3 hDpos hquot
+      let U12 : Finset X := P ∪ Q
+      let U23 : Finset X := Q ∪ R
+      let U31 : Finset X := R ∪ P
+      have hU12A : U12 ⊆ B := Finset.union_subset hPA hQA
+      have hU23A : U23 ⊆ B := Finset.union_subset hQA hRA
+      have hU31A : U31 ⊆ B := Finset.union_subset hRA hPA
+      let hUltra12 : ∀ x ∈ U12, ∀ y ∈ U12, ∀ z ∈ U12,
+          dist x z ≤ max (dist x y) (dist y z) :=
+        fun x hx y hy z hz => hB x (hU12A hx) y (hU12A hy) z (hU12A hz)
+      let hUltra23 : ∀ x ∈ U23, ∀ y ∈ U23, ∀ z ∈ U23,
+          dist x z ≤ max (dist x y) (dist y z) :=
+        fun x hx y hy z hz => hB x (hU23A hx) y (hU23A hy) z (hU23A hz)
+      let hUltra31 : ∀ x ∈ U31, ∀ y ∈ U31, ∀ z ∈ U31,
+          dist x z ≤ max (dist x y) (dist y z) :=
+        fun x hx y hy z hz => hB x (hU31A hx) y (hU31A hy) z (hU31A hz)
+      have hU12card : 2 ≤ U12.card := by
+        rw [Finset.card_union_of_disjoint hPQ]
+        exact Nat.add_le_add (Finset.card_pos.mpr hP) (Finset.card_pos.mpr hQ) |>.trans (by omega)
+      have hU23card : 2 ≤ U23.card := by
+        rw [Finset.card_union_of_disjoint hQR]
+        exact Nat.add_le_add (Finset.card_pos.mpr hQ) (Finset.card_pos.mpr hR) |>.trans (by omega)
+      have hU31card : 2 ≤ U31.card := by
+        rw [Finset.card_union_of_disjoint hRP]
+        exact Nat.add_le_add (Finset.card_pos.mpr hR) (Finset.card_pos.mpr hP) |>.trans (by omega)
+      have hRcomp12 : (B \ U12).Nonempty := by
+        rcases hR with ⟨r, hr⟩
+        refine ⟨r, Finset.mem_sdiff.mpr ⟨hRA hr, ?_⟩⟩
+        intro hpq
+        rcases Finset.mem_union.mp hpq with hp | hq
+        · exact Finset.disjoint_left.mp hRP hr hp
+        · exact Finset.disjoint_left.mp hQR hq hr
+      have hRcomp23 : (B \ U23).Nonempty := by
+        rcases hP with ⟨p, hp⟩
+        refine ⟨p, Finset.mem_sdiff.mpr ⟨hPA hp, ?_⟩⟩
+        intro hqr
+        rcases Finset.mem_union.mp hqr with hq | hr
+        · exact Finset.disjoint_left.mp hPQ hp hq
+        · exact Finset.disjoint_left.mp hRP.symm hp hr
+      have hRcomp31 : (B \ U31).Nonempty := by
+        rcases hQ with ⟨q, hq⟩
+        refine ⟨q, Finset.mem_sdiff.mpr ⟨hQA hq, ?_⟩⟩
+        intro hrp
+        rcases Finset.mem_union.mp hrp with hr | hp
+        · exact Finset.disjoint_left.mp hQR hq hr
+        · exact Finset.disjoint_left.mp hPQ.symm hq hp
+      have hU12lt : U12.card < n := by
+        rw [← hBn]
+        exact card_union_lt hPA hQA hRcomp12
+      have hU23lt : U23.card < n := by
+        rw [← hBn]
+        exact card_union_lt hQA hRA hRcomp23
+      have hU31lt : U31.card < n := by
+        rw [← hBn]
+        exact card_union_lt hRA hPA hRcomp31
+      have getChildIdentity (C : Finset X) (hCn : C.card < n)
+          (hCUltra : ∀ x ∈ C, ∀ y ∈ C, ∀ z ∈ C,
+            dist x z ≤ max (dist x y) (dist y z)) (hCcard : 2 ≤ C.card) :
+          ∃ S : SimpleGraph C, S.IsTree ∧
+            (∀ (S' : SimpleGraph C) [Fintype S'.edgeSet], S'.IsTree →
+              ∏ e ∈ S.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 C) ≤
+              ∏ e ∈ S'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 C)) ∧
+            threePartDistance C = Metric.diam (C : Set X) *
+              ∏ e ∈ S.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 C) := by
+        have hCne : C.Nonempty := Finset.card_pos.mp (by omega : 0 < C.card)
+        obtain ⟨S, hS, hSmin⟩ := exists_isTree_forall_prod_le hCne
+        have hSmin' : ∀ (S' : SimpleGraph C) [Fintype S'.edgeSet], S'.IsTree →
+            ∏ e ∈ S.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 C) ≤
+            ∏ e ∈ S'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 C) := by
+          intro S' inst htree
+          have hraw := hSmin S' htree
+          convert hraw using 1
+          · rfl
+          · congr 1
+            ext e
+            simp [SimpleGraph.edgeFinset, Set.toFinset]
+        have hSeq := ih C.card hCn C rfl hCcard hCUltra hS hSmin'
+        exact ⟨S, hS, hSmin', hSeq⟩
+      obtain ⟨T12, hT12, hmin12, hRec12⟩ :=
+        getChildIdentity U12 hU12lt hUltra12 hU12card
+      obtain ⟨T23, hT23, hmin23, hRec23⟩ :=
+        getChildIdentity U23 hU23lt hUltra23 hU23card
+      obtain ⟨T31, hT31, hmin31, hRec31⟩ :=
+        getChildIdentity U31 hU31lt hUltra31 hU31card
+      have hfactor := pairwise_union_tree_factor_log_deficit_eq P Q R
+        (T := G) (T12 := T12) (T23 := T23) (T31 := T31)
+        hPA hQA hRA hcover hPQ hQR hRP hP hQ hR hBcard hG hT12 hT23 hT31
+        hminG hmin12 hmin23 hmin31 hB hclassEq
+      have hprodEq := hfactor.2
+      have hrootPos : 0 < Metric.diam (B : Set X) *
+          ∏ e ∈ G.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) := by
+        apply mul_pos hDpos
+        apply Finset.prod_pos
+        intro e he
+        exact ultrametricTreeEdgeLength_pos_of_mem ⟨e, SimpleGraph.mem_edgeFinset.mp he⟩
+      have hUpper := threePartDistance_le_of_pairwise_product_identity
+        hB3 hPA hQA hRA hcover hPQ hQR hRP hP hQ hR
+        (Metric.diam (U12 : Set X) *
+          ∏ e ∈ T12.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 U12))
+        (Metric.diam (U23 : Set X) *
+          ∏ e ∈ T23.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 U23))
+        (Metric.diam (U31 : Set X) *
+          ∏ e ∈ T31.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 U31))
+        (Metric.diam (B : Set X) *
+          ∏ e ∈ G.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B))
+        hRec12 hRec23 hRec31 hprodEq hrootPos.le
+      obtain ⟨p₁, p₂, hp₁, hp₂, hdisj, hne₁, hne₂, hne₃, hminEq⟩ :=
+        exists_threePartDistance_eq (A := B) hB3
+      let p₃ : Finset X := B \ (p₁ ∪ p₂)
+      have hp₃ : p₃ ⊆ B := Finset.sdiff_subset
+      have hp12 : Disjoint p₁ p₂ := hdisj
+      have hp23 : Disjoint p₂ p₃ := by
+        rw [Finset.disjoint_left]
+        intro x hx₂ hx₃
+        exact (Finset.mem_sdiff.mp hx₃).2 (Finset.mem_union_right _ hx₂)
+      have hp31 : Disjoint p₃ p₁ := by
+        rw [Finset.disjoint_left]
+        intro x hx₃ hx₁
+        exact (Finset.mem_sdiff.mp hx₃).2 (Finset.mem_union_left _ hx₁)
+      have hpcover : (p₁ ∪ p₂) ∪ p₃ = B := by
+        ext x
+        constructor
+        · intro hx
+          rcases Finset.mem_union.mp hx with hleft | hright
+          · rcases Finset.mem_union.mp hleft with h₁ | h₂
+            · exact hp₁ h₁
+            · exact hp₂ h₂
+          · exact (Finset.mem_sdiff.mp hright).1
+        · intro hx
+          by_cases hleft : x ∈ p₁ ∪ p₂
+          · exact Finset.mem_union.mpr (Or.inl hleft)
+          · exact Finset.mem_union.mpr (Or.inr (Finset.mem_sdiff.mpr ⟨hx, hleft⟩))
+      have hp₁₂card : 2 ≤ (p₁ ∪ p₂).card := by
+        rw [Finset.card_union_of_disjoint hp12]
+        have h1 : 1 ≤ p₁.card := Finset.card_pos.mpr hne₁
+        have h2 : 1 ≤ p₂.card := Finset.card_pos.mpr hne₂
+        omega
+      have hp₂₃card : 2 ≤ (p₂ ∪ p₃).card := by
+        rw [Finset.card_union_of_disjoint hp23]
+        have h2 : 1 ≤ p₂.card := Finset.card_pos.mpr hne₂
+        have h3 : 1 ≤ p₃.card := Finset.card_pos.mpr hne₃
+        omega
+      have hp₃₁card : 2 ≤ (p₃ ∪ p₁).card := by
+        rw [Finset.card_union_of_disjoint hp31]
+        have h3 : 1 ≤ p₃.card := Finset.card_pos.mpr hne₃
+        have h1 : 1 ≤ p₁.card := Finset.card_pos.mpr hne₁
+        omega
+      let hUltra₁₂ : ∀ x ∈ p₁ ∪ p₂, ∀ y ∈ p₁ ∪ p₂, ∀ z ∈ p₁ ∪ p₂,
+          dist x z ≤ max (dist x y) (dist y z) :=
+        fun x hx y hy z hz => hB x (Finset.union_subset hp₁ hp₂ hx)
+          y (Finset.union_subset hp₁ hp₂ hy) z (Finset.union_subset hp₁ hp₂ hz)
+      let hUltra₂₃ : ∀ x ∈ p₂ ∪ p₃, ∀ y ∈ p₂ ∪ p₃, ∀ z ∈ p₂ ∪ p₃,
+          dist x z ≤ max (dist x y) (dist y z) :=
+        fun x hx y hy z hz => hB x (Finset.union_subset hp₂ hp₃ hx)
+          y (Finset.union_subset hp₂ hp₃ hy) z (Finset.union_subset hp₂ hp₃ hz)
+      let hUltra₃₁ : ∀ x ∈ p₃ ∪ p₁, ∀ y ∈ p₃ ∪ p₁, ∀ z ∈ p₃ ∪ p₁,
+          dist x z ≤ max (dist x y) (dist y z) :=
+        fun x hx y hy z hz => hB x (Finset.union_subset hp₃ hp₁ hx)
+          y (Finset.union_subset hp₃ hp₁ hy) z (Finset.union_subset hp₃ hp₁ hz)
+      have hp₁₂lt : (p₁ ∪ p₂).card < n := by
+        have hlt := card_union_lt hp₁ hp₂ hne₃
+        simpa [hBn] using hlt
+      have hp₂₃lt : (p₂ ∪ p₃).card < n := by
+        have hmiss : (B \ (p₂ ∪ p₃)).Nonempty := by
+          rcases hne₁ with ⟨x, hx⟩
+          refine ⟨x, Finset.mem_sdiff.mpr ⟨hp₁ hx, ?_⟩⟩
+          intro h
+          rcases Finset.mem_union.mp h with hp₂' | hp₃'
+          · exact Finset.disjoint_left.mp hp12 hx hp₂'
+          · exact (Finset.mem_sdiff.mp hp₃').2 (Finset.mem_union_left _ hx)
+        have hlt := card_union_lt hp₂ hp₃ hmiss
+        simpa [hBn] using hlt
+      have hp₃₁lt : (p₃ ∪ p₁).card < n := by
+        have hmiss : (B \ (p₃ ∪ p₁)).Nonempty := by
+          rcases hne₂ with ⟨x, hx⟩
+          refine ⟨x, Finset.mem_sdiff.mpr ⟨hp₂ hx, ?_⟩⟩
+          intro h
+          rcases Finset.mem_union.mp h with hp₃' | hp₁'
+          · exact (Finset.mem_sdiff.mp hp₃').2 (Finset.mem_union_right _ hx)
+          · exact Finset.disjoint_left.mp hp12 hp₁' hx
+        have hlt := card_union_lt hp₃ hp₁ hmiss
+        simpa [hBn] using hlt
+      obtain ⟨S12, hS12, hSmin12, hS12eq⟩ :=
+        getChildIdentity (p₁ ∪ p₂) hp₁₂lt hUltra₁₂ hp₁₂card
+      obtain ⟨S23, hS23, hSmin23, hS23eq⟩ :=
+        getChildIdentity (p₂ ∪ p₃) hp₂₃lt hUltra₂₃ hp₂₃card
+      obtain ⟨S31, hS31, hSmin31, hS31eq⟩ :=
+        getChildIdentity (p₃ ∪ p₁) hp₃₁lt hUltra₃₁ hp₃₁card
+      have hproductLower := pairwise_union_tree_factor_product_lower_bound_of_partition
+        p₁ p₂ p₃ (T := G) (T12 := S12) (T23 := S23) (T31 := S31)
+        hp₁ hp₂ hp₃ hpcover hp12 hp23 hp31 hne₁ hne₂ hne₃ hBcard
+        hG hS12 hS23 hS31 hminG hSmin12 hSmin23 hSmin31 hB
+      let hrootFactor := Metric.diam (B : Set X) *
+        ∏ e ∈ G.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B)
+      have hlower : hrootFactor ≤ threePartDistance B := by
+        rw [hminEq]
+        apply Real.le_sqrt_of_sq_le
+        have hrootSq : hrootFactor ^ 2 ≤
+            threePartDistance (p₁ ∪ p₂) * threePartDistance (p₂ ∪ p₃) *
+              threePartDistance (p₃ ∪ p₁) := by
+          simpa only [hS12eq, hS23eq, hS31eq] using hproductLower
+        nlinarith [hrootPos]
+      exact le_antisymm hUpper (by simpa [hrootFactor] using hlower)
+    · have hAeq : B.card = 2 := by omega
+      have hTreeProd := tree_edge_product_eq_diam_of_card_eq_two hAeq hG
+      have hS : threePartDistance B = Metric.diam (B : Set X) ^ 2 := by
+        rw [threePartDistance]
+        simp [hAeq]
+      rw [hS, hTreeProd]
+      ring
+
 end PercLib.Percolation.Bond
