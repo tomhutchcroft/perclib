@@ -37,7 +37,11 @@ Licensing of this repository (DECISIONS.md, R-2, answered 12 and 21 November 202
    (Apache-2.0), google-deepmind/formal-papers revision
    642cfe616ff9cac7357068d0bb3f4043ef4a7be6, file
    PaperLib/Probability/CentralLimitTheorem/CharFunApproximation.lean.
-7. PercLib/Percolation/Bond/QuasiTransitiveBoundaryFlux.lean adapts the
+7. PercLib/Probability/ProkhorovSubsequence.lean adapts material from
+   google-deepmind/formal-papers (PaperLib), Apache-2.0,
+   PaperLib/Probability/FunctionalLimit/ContinuousMapping.lean
+   at 642cfe616ff9cac7357068d0bb3f4043ef4a7be6, section SubseqCriterion.
+8. PercLib/Percolation/Bond/QuasiTransitiveBoundaryFlux.lean adapts the
    finite-orbit contraction argument from google-deepmind/formal-papers
    (PaperLib), Apache-2.0, at:
    PaperLib/Probability/Percolation/QuasiTransitiveSharpness.lean@642cfe616ff9cac7357068d0bb3f4043ef4a7be6
