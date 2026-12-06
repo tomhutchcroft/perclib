@@ -3522,4 +3522,332 @@ private theorem threePartDistance_le_of_pairwise_product_identity
   rw [h12, h23, h31, hprod, Real.sqrt_sq hrA] at hrec
   exact hrec
 
+private theorem tree_edge_product_eq_diam_of_card_eq_two {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} (hA : A.card = 2) {T : SimpleGraph A}
+    [Fintype T.edgeSet] (hT : T.IsTree) :
+    ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) = Metric.diam (A : Set X) := by
+  classical
+  have hEcard : T.edgeFinset.card = 1 := by
+    have h : T.edgeFinset.card + 1 = A.card := by
+      simpa only [Fintype.card_coe] using hT.card_edgeFinset
+    rw [hA] at h
+    omega
+  obtain ⟨e, he⟩ := Finset.card_eq_one.mp hEcard
+  have hprod : ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) =
+      ultrametricTreeEdgeLength e := by
+    simp [he]
+  have heMem : e ∈ T.edgeSet := SimpleGraph.mem_edgeFinset.mp (by simp [he])
+  have hlen : ultrametricTreeEdgeLength e = Metric.diam (A : Set X) := by
+    obtain ⟨a, b, hab, hAeq⟩ := Finset.card_eq_two.mp hA
+    have hdiam : Metric.diam (A : Set X) = dist a b := by
+      simp [hAeq, Metric.diam_pair]
+    refine Sym2.inductionOn (f := fun e => e ∈ T.edgeSet →
+      ultrametricTreeEdgeLength e = Metric.diam (A : Set X)) e ?_ heMem
+    intro x y he
+    have hnotdiag := T.not_isDiag_of_mem_edgeSet he
+    have hxy : x ≠ y := by
+      intro h
+      exact hnotdiag (Sym2.mk_isDiag_iff.mpr h)
+    have hxa : (x : X) = a ∨ (x : X) = b := by simpa [hAeq] using x.property
+    have hyb : (y : X) = a ∨ (y : X) = b := by simpa [hAeq] using y.property
+    have hdist : dist (x : X) y = dist a b := by
+      rcases hxa with hxa | hxb <;> rcases hyb with hya | hyb
+      · exfalso
+        apply hxy
+        exact Subtype.ext (hxa.trans hya.symm)
+      · rw [hxa, hyb]
+      · rw [hxb, hya, dist_comm]
+      · exfalso
+        apply hxy
+        exact Subtype.ext (hxb.trans hyb.symm)
+    calc
+      ultrametricTreeEdgeLength (Sym2.mk x y) = dist (x : X) y := by
+        simp [ultrametricTreeEdgeLength]
+      _ = dist a b := hdist
+      _ = Metric.diam (A : Set X) := hdiam.symm
+  rw [hprod, hlen]
+
+private theorem pairwise_union_tree_factor_product_lower_bound_of_partition
+    {X : Type*} [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (P Q R : Finset X)
+    {T : SimpleGraph A} {T12 : SimpleGraph (P ∪ Q : Finset X)}
+    {T23 : SimpleGraph (Q ∪ R : Finset X)} {T31 : SimpleGraph (R ∪ P : Finset X)}
+    [Fintype T.edgeSet] [Fintype T12.edgeSet] [Fintype T23.edgeSet] [Fintype T31.edgeSet]
+    (hPA : P ⊆ A) (hQA : Q ⊆ A) (hRA : R ⊆ A)
+    (hcover : (P ∪ Q) ∪ R = A)
+    (hPQ : Disjoint P Q) (hQR : Disjoint Q R) (hRP : Disjoint R P)
+    (hP : P.Nonempty) (hQ : Q.Nonempty) (hR : R.Nonempty)
+    (hAcard : 2 ≤ A.card)
+    (hT : T.IsTree) (hT12 : T12.IsTree) (hT23 : T23.IsTree) (hT31 : T31.IsTree)
+    (hminA : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A))
+    (hmin12 : ∀ (T' : SimpleGraph (P ∪ Q : Finset X)) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T12.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 (P ∪ Q : Finset X)) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 (P ∪ Q : Finset X)))
+    (hmin23 : ∀ (T' : SimpleGraph (Q ∪ R : Finset X)) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T23.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 (Q ∪ R : Finset X)) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 (Q ∪ R : Finset X)))
+    (hmin31 : ∀ (T' : SimpleGraph (R ∪ P : Finset X)) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T31.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 (R ∪ P : Finset X)) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 (R ∪ P : Finset X)))
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) :
+    (Metric.diam ((P ∪ Q : Finset X) : Set X) *
+        ∏ e ∈ T12.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 (P ∪ Q : Finset X))) *
+      (Metric.diam ((Q ∪ R : Finset X) : Set X) *
+        ∏ e ∈ T23.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 (Q ∪ R : Finset X))) *
+      (Metric.diam ((R ∪ P : Finset X) : Set X) *
+        ∏ e ∈ T31.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 (R ∪ P : Finset X))) ≥
+    (Metric.diam (A : Set X) *
+        ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A)) ^ 2 := by
+  classical
+  let U12 : Finset X := P ∪ Q
+  let U23 : Finset X := Q ∪ R
+  let U31 : Finset X := R ∪ P
+  have hU12A : U12 ⊆ A := Finset.union_subset hPA hQA
+  have hU23A : U23 ⊆ A := Finset.union_subset hQA hRA
+  have hU31A : U31 ⊆ A := Finset.union_subset hRA hPA
+  let hUltra12 : ∀ x ∈ U12, ∀ y ∈ U12, ∀ z ∈ U12,
+      dist x z ≤ max (dist x y) (dist y z) :=
+    fun x hx y hy z hz => hUltra x (hU12A hx) y (hU12A hy) z (hU12A hz)
+  let hUltra23 : ∀ x ∈ U23, ∀ y ∈ U23, ∀ z ∈ U23,
+      dist x z ≤ max (dist x y) (dist y z) :=
+    fun x hx y hy z hz => hUltra x (hU23A hx) y (hU23A hy) z (hU23A hz)
+  let hUltra31 : ∀ x ∈ U31, ∀ y ∈ U31, ∀ z ∈ U31,
+      dist x z ≤ max (dist x y) (dist y z) :=
+    fun x hx y hy z hz => hUltra x (hU31A hx) y (hU31A hy) z (hU31A hz)
+  have hU12card : 2 ≤ U12.card := by
+    rw [Finset.card_union_of_disjoint hPQ]
+    exact Nat.add_le_add (Finset.card_pos.mpr hP) (Finset.card_pos.mpr hQ) |>.trans (by omega)
+  have hU23card : 2 ≤ U23.card := by
+    rw [Finset.card_union_of_disjoint hQR]
+    exact Nat.add_le_add (Finset.card_pos.mpr hQ) (Finset.card_pos.mpr hR) |>.trans (by omega)
+  have hU31card : 2 ≤ U31.card := by
+    rw [Finset.card_union_of_disjoint hRP]
+    exact Nat.add_le_add (Finset.card_pos.mpr hR) (Finset.card_pos.mpr hP) |>.trans (by omega)
+  let c12 : ℕ → ℝ := fun i => (U12.card : ℝ) -
+    (ultrametricAdjustedClassCardAt A U12 hUltra12 i : ℝ)
+  let c23 : ℕ → ℝ := fun i => (U23.card : ℝ) -
+    (ultrametricAdjustedClassCardAt A U23 hUltra23 i : ℝ)
+  let c31 : ℕ → ℝ := fun i => (U31.card : ℝ) -
+    (ultrametricAdjustedClassCardAt A U31 hUltra31 i : ℝ)
+  let cA : ℕ → ℝ := fun i => (A.card : ℝ) -
+    (ultrametricAdjustedClassCardAt A A hUltra i : ℝ)
+  let g : ℕ → ℝ := fun i =>
+    Real.log ((ultrametricThresholdList A).getD (i + 1) (Metric.diam (A : Set X))) -
+      Real.log ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X)))
+  have hcoeff : ∀ i ∈ Finset.Ico 0 (ultrametricThresholdList A).length,
+      c12 i + c23 i + c31 i ≤ 2 * cA i := by
+    intro i hi
+    have h := pairwise_union_adjusted_class_deficit_bound_at A hUltra P Q R
+      hPA hQA hRA hcover hPQ hQR hRP hP hQ hR i
+    simpa [c12, c23, c31, cA, U12, U23, U31, hUltra12, hUltra23, hUltra31] using h
+  have hAne : A.Nonempty := Finset.card_pos.mp (by omega : 0 < A.card)
+  have hzero12 := ultrametricAdjustedClassCardAt_zero_eq_card (A := A) (B := U12)
+    hAne hUltra12 hU12card
+  have hzero23 := ultrametricAdjustedClassCardAt_zero_eq_card (A := A) (B := U23)
+    hAne hUltra23 hU23card
+  have hzero31 := ultrametricAdjustedClassCardAt_zero_eq_card (A := A) (B := U31)
+    hAne hUltra31 hU31card
+  have hzeroA := ultrametricAdjustedClassCardAt_zero_eq_card (A := A) (B := A)
+    hAne hUltra hAcard
+  have hzero : c12 0 + c23 0 + c31 0 = 2 * cA 0 := by
+    simp [c12, c23, c31, cA, hzero12, hzero23, hzero31, hzeroA]
+  have hloggap : ∀ i ∈ Finset.Ico 0 (ultrametricThresholdList A).length,
+      0 < i → 0 ≤ g i := by
+    intro i _ hi
+    exact ultrametricThresholdList_log_gap_nonneg hAcard hi
+  have hweighted := sum_three_weighted_coefficients_le c12 c23 c31 cA g
+    (K := (ultrametricThresholdList A).length) hcoeff hzero hloggap
+  have hFactorA := tree_factor_log_gap_eq_adjusted_class_sum_on_subset
+    (A := A) (B := A) (T := T) (Finset.Subset.rfl) hAcard hT hminA hUltra
+  have hFactor12 := tree_factor_log_gap_eq_adjusted_class_sum_on_subset
+    (A := A) (B := U12) (T := T12) hU12A hU12card hT12 hmin12 hUltra12
+  have hFactor23 := tree_factor_log_gap_eq_adjusted_class_sum_on_subset
+    (A := A) (B := U23) (T := T23) hU23A hU23card hT23 hmin23 hUltra23
+  have hFactor31 := tree_factor_log_gap_eq_adjusted_class_sum_on_subset
+    (A := A) (B := U31) (T := T31) hU31A hU31card hT31 hmin31 hUltra31
+  have hF12 : Finset.sum Finset.univ (fun f : Option T12.edgeSet =>
+      Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) =
+      Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length) (fun i => c12 i * g i) := by
+    simpa [c12, g, U12] using hFactor12
+  have hF23 : Finset.sum Finset.univ (fun f : Option T23.edgeSet =>
+      Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) =
+      Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length) (fun i => c23 i * g i) := by
+    simpa [c23, g, U23] using hFactor23
+  have hF31 : Finset.sum Finset.univ (fun f : Option T31.edgeSet =>
+      Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) =
+      Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length) (fun i => c31 i * g i) := by
+    simpa [c31, g, U31] using hFactor31
+  have hFA : Finset.sum Finset.univ (fun f : Option T.edgeSet =>
+      Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) =
+      Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length) (fun i => cA i * g i) := by
+    simpa [cA, g] using hFactorA
+  have hsplit : Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length)
+      (fun i => (c12 i + c23 i + c31 i) * g i) =
+      Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length) (fun i => c12 i * g i) +
+      Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length) (fun i => c23 i * g i) +
+      Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length) (fun i => c31 i * g i) := by
+    calc
+      _ = Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length)
+          (fun i => (c12 i * g i + c23 i * g i) + c31 i * g i) := by
+        apply Finset.sum_congr rfl
+        intro i hi
+        ring
+      _ = _ := by rw [Finset.sum_add_distrib, Finset.sum_add_distrib]
+  have hgap : (Finset.sum Finset.univ (fun f : Option T12.edgeSet =>
+        Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) +
+      Finset.sum Finset.univ (fun f : Option T23.edgeSet =>
+        Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) +
+      Finset.sum Finset.univ (fun f : Option T31.edgeSet =>
+        Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f))) ≤
+      2 * Finset.sum Finset.univ (fun f : Option T.edgeSet =>
+        Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) := by
+    calc
+      _ = Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length)
+            (fun i => c12 i * g i) +
+          Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length)
+            (fun i => c23 i * g i) +
+          Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length)
+            (fun i => c31 i * g i) := by rw [hF12, hF23, hF31]
+      _ = Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length)
+            (fun i => (c12 i + c23 i + c31 i) * g i) := hsplit.symm
+      _ ≤ 2 * Finset.sum (Finset.Ico 0 (ultrametricThresholdList A).length)
+            (fun i => cA i * g i) := hweighted
+      _ = 2 * Finset.sum Finset.univ (fun f : Option T.edgeSet =>
+            Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) := by
+        rw [← hFA]
+  have hcount := pairwise_union_card_sum_eq_of_partition A P Q R hcover hPQ hQR hRP
+  have hDpos : 0 < Metric.diam (A : Set X) := by
+    obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < A.card)
+    exact lt_of_lt_of_le (dist_pos.mpr hxy)
+      (Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) hx hy)
+  let p12 := ∏ e ∈ T12.edgeFinset,
+    ultrametricTreeEdgeLength (e : Sym2 (P ∪ Q : Finset X))
+  let p23 := ∏ e ∈ T23.edgeFinset,
+    ultrametricTreeEdgeLength (e : Sym2 (Q ∪ R : Finset X))
+  let p31 := ∏ e ∈ T31.edgeFinset,
+    ultrametricTreeEdgeLength (e : Sym2 (R ∪ P : Finset X))
+  let pA := ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A)
+  have hp12 : 0 < p12 := by
+    apply Finset.prod_pos
+    intro e he
+    exact ultrametricTreeEdgeLength_pos_of_mem ⟨e, SimpleGraph.mem_edgeFinset.mp he⟩
+  have hp23 : 0 < p23 := by
+    apply Finset.prod_pos
+    intro e he
+    exact ultrametricTreeEdgeLength_pos_of_mem ⟨e, SimpleGraph.mem_edgeFinset.mp he⟩
+  have hp31 : 0 < p31 := by
+    apply Finset.prod_pos
+    intro e he
+    exact ultrametricTreeEdgeLength_pos_of_mem ⟨e, SimpleGraph.mem_edgeFinset.mp he⟩
+  have hpA : 0 < pA := by
+    apply Finset.prod_pos
+    intro e he
+    exact ultrametricTreeEdgeLength_pos_of_mem ⟨e, SimpleGraph.mem_edgeFinset.mp he⟩
+  let r12 := Metric.diam (U12 : Set X) * p12
+  let r23 := Metric.diam (U23 : Set X) * p23
+  let r31 := Metric.diam (U31 : Set X) * p31
+  let rA := Metric.diam (A : Set X) * pA
+  have hweight12 := sum_log_option_tree_factor_weight_eq hT12 hU12card
+  have hweight23 := sum_log_option_tree_factor_weight_eq hT23 hU23card
+  have hweight31 := sum_log_option_tree_factor_weight_eq hT31 hU31card
+  have hweightA := sum_log_option_tree_factor_weight_eq hT hAcard
+  have hconst12 : Finset.sum Finset.univ
+      (fun _ : Option T12.edgeSet => Real.log (Metric.diam (A : Set X))) =
+      (U12.card : ℝ) * Real.log (Metric.diam (A : Set X)) := by
+    have hcard : Fintype.card (Option T12.edgeSet) = Fintype.card U12 := by
+      rw [Fintype.card_option, SimpleGraph.card_edgeSet]
+      exact_mod_cast hT12.card_edgeFinset
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard]
+    simp only [Fintype.card_coe]
+  have hconst23 : Finset.sum Finset.univ
+      (fun _ : Option T23.edgeSet => Real.log (Metric.diam (A : Set X))) =
+      (U23.card : ℝ) * Real.log (Metric.diam (A : Set X)) := by
+    have hcard : Fintype.card (Option T23.edgeSet) = Fintype.card U23 := by
+      rw [Fintype.card_option, SimpleGraph.card_edgeSet]
+      exact_mod_cast hT23.card_edgeFinset
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard]
+    simp only [Fintype.card_coe]
+  have hconst31 : Finset.sum Finset.univ
+      (fun _ : Option T31.edgeSet => Real.log (Metric.diam (A : Set X))) =
+      (U31.card : ℝ) * Real.log (Metric.diam (A : Set X)) := by
+    have hcard : Fintype.card (Option T31.edgeSet) = Fintype.card U31 := by
+      rw [Fintype.card_option, SimpleGraph.card_edgeSet]
+      exact_mod_cast hT31.card_edgeFinset
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard]
+    simp only [Fintype.card_coe]
+  have hconstA : Finset.sum Finset.univ
+      (fun _ : Option T.edgeSet => Real.log (Metric.diam (A : Set X))) =
+      (A.card : ℝ) * Real.log (Metric.diam (A : Set X)) := by
+    have hcard : Fintype.card (Option T.edgeSet) = Fintype.card A := by
+      rw [Fintype.card_option, SimpleGraph.card_edgeSet]
+      exact_mod_cast hT.card_edgeFinset
+    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcard]
+    simp only [Fintype.card_coe]
+  have h12 : Finset.sum Finset.univ (fun f : Option T12.edgeSet =>
+      Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) =
+      (Fintype.card U12 : ℝ) * Real.log (Metric.diam (A : Set X)) - Real.log r12 := by
+    rw [Finset.sum_sub_distrib, hconst12, hweight12]
+    simp only [Fintype.card_coe, r12, p12, U12]
+  have h23 : Finset.sum Finset.univ (fun f : Option T23.edgeSet =>
+      Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) =
+      (Fintype.card U23 : ℝ) * Real.log (Metric.diam (A : Set X)) - Real.log r23 := by
+    rw [Finset.sum_sub_distrib, hconst23, hweight23]
+    simp only [Fintype.card_coe, r23, p23, U23]
+  have h31 : Finset.sum Finset.univ (fun f : Option T31.edgeSet =>
+      Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) =
+      (Fintype.card U31 : ℝ) * Real.log (Metric.diam (A : Set X)) - Real.log r31 := by
+    rw [Finset.sum_sub_distrib, hconst31, hweight31]
+    simp only [Fintype.card_coe, r31, p31, U31]
+  have hA : Finset.sum Finset.univ (fun f : Option T.edgeSet =>
+      Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) =
+      (Fintype.card A : ℝ) * Real.log (Metric.diam (A : Set X)) - Real.log rA := by
+    rw [Finset.sum_sub_distrib, hconstA, hweightA]
+    simp only [Fintype.card_coe, rA, pA]
+  have hdiam12 : 0 < Metric.diam (U12 : Set X) := by
+    obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < U12.card)
+    exact lt_of_lt_of_le (dist_pos.mpr hxy)
+      (Metric.dist_le_diam_of_mem (U12.finite_toSet.isBounded) hx hy)
+  have hdiam23 : 0 < Metric.diam (U23 : Set X) := by
+    obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < U23.card)
+    exact lt_of_lt_of_le (dist_pos.mpr hxy)
+      (Metric.dist_le_diam_of_mem (U23.finite_toSet.isBounded) hx hy)
+  have hdiam31 : 0 < Metric.diam (U31 : Set X) := by
+    obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < U31.card)
+    exact lt_of_lt_of_le (dist_pos.mpr hxy)
+      (Metric.dist_le_diam_of_mem (U31.finite_toSet.isBounded) hx hy)
+  have hnum12 : Fintype.card (Option T12.edgeSet) = Fintype.card U12 := by
+    rw [Fintype.card_option, SimpleGraph.card_edgeSet]
+    exact_mod_cast hT12.card_edgeFinset
+  have hnum23 : Fintype.card (Option T23.edgeSet) = Fintype.card U23 := by
+    rw [Fintype.card_option, SimpleGraph.card_edgeSet]
+    exact_mod_cast hT23.card_edgeFinset
+  have hnum31 : Fintype.card (Option T31.edgeSet) = Fintype.card U31 := by
+    rw [Fintype.card_option, SimpleGraph.card_edgeSet]
+    exact_mod_cast hT31.card_edgeFinset
+  have hnumA : Fintype.card (Option T.edgeSet) = Fintype.card A := by
+    rw [Fintype.card_option, SimpleGraph.card_edgeSet]
+    exact_mod_cast hT.card_edgeFinset
+  have hcountOpt : Fintype.card (Option T12.edgeSet) +
+      Fintype.card (Option T23.edgeSet) + Fintype.card (Option T31.edgeSet) =
+      2 * Fintype.card (Option T.edgeSet) := by
+    rw [hnum12, hnum23, hnum31, hnumA]
+    simpa only [Fintype.card_coe] using hcount
+  have h12' := h12
+  have h23' := h23
+  have h31' := h31
+  have hA' := hA
+  rw [← hnum12] at h12'
+  rw [← hnum23] at h23'
+  rw [← hnum31] at h31'
+  rw [← hnumA] at hA'
+  have hbound := product_lower_bound_of_factor_log_identities (Metric.diam (A : Set X))
+    r12 r23 r31 rA (ultrametricTreeFactorWeight) (ultrametricTreeFactorWeight)
+    (ultrametricTreeFactorWeight) (ultrametricTreeFactorWeight) hcountOpt hgap h12' h23' h31' hA'
+    (mul_pos hdiam12 hp12) (mul_pos hdiam23 hp23) (mul_pos hdiam31 hp31)
+    (mul_pos hDpos hpA)
+  simpa only [U12, U23, U31, r12, r23, r31, rA, p12, p23, p31, pA] using hbound
+
 end PercLib.Percolation.Bond
