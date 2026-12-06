@@ -55,7 +55,7 @@ theorem fairBitEvent_uniformOn_univ_ne_one_third {I : Type*} [Fintype I]
   intro h
   have hreal : ((E.card : ℝ≥0∞) / 2 ^ Fintype.card I).toReal =
       ((1 : ℝ≥0∞) / 3).toReal := congrArg ENNReal.toReal h
-  rw [ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_ofNat] at hreal
+  rw [ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_pow,\n    ENNReal.toReal_ofNat] at hreal
   have hnat : 3 * E.card = 2 ^ Fintype.card I := by
     have := congrArg (fun x : ℝ => x * (3 * (2 ^ Fintype.card I : ℕ))) hreal
     norm_num at this
