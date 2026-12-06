@@ -666,6 +666,26 @@ theorem threshold_subtree_edge_count_add_class_count {X : Type*} [MetricSpace X]
   rw [threshold_subtree_component_card_eq_quotient_card hT hmin hUltra t ht S hS] at hforest
   simpa [H] using hforest
 
+/-- The logarithm of the diameter times a positive tree-edge product is the sum of the
+logarithms of its factors. -/
+theorem log_diam_mul_tree_edge_product {X : Type*} [MetricSpace X]
+    {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet]
+    (hDiam : 0 < Metric.diam (A : Set X))
+    (hEdge : ∀ e ∈ T.edgeFinset, 0 <
+      Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e) :
+    Real.log (Metric.diam (A : Set X) *
+      ∏ e ∈ T.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e) =
+      Real.log (Metric.diam (A : Set X)) +
+        ∑ e ∈ T.edgeFinset,
+          Real.log (Sym2.lift
+            ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e) := by
+  have hprod : (∏ e ∈ T.edgeFinset,
+      Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e) ≠ 0 :=
+    Finset.prod_ne_zero_iff.mpr fun e he => (hEdge e he).ne'
+  rw [Real.log_mul hDiam.ne' hprod]
+  rw [Real.log_prod fun e he => (hEdge e he).ne']
+
 /-- The retained tree-edge factors and the diameter factor, together with the number of
 threshold classes, give the layer-cake coefficient at any threshold. -/
 private theorem threshold_factor_card_add_class_card {X : Type*} [MetricSpace X]
