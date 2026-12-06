@@ -486,6 +486,7 @@ public import PercLib.Percolation.Bond.PowerLawHighTemp.Tail
 public import PercLib.Percolation.Bond.PowerLawHighTemp.TailSums
 public import PercLib.Percolation.Bond.PowerLawHighTemp.Threshold
 public import PercLib.Percolation.Bond.ProfileRegularity
+public import PercLib.Percolation.Bond.QuasiTransitiveBoundaryFlux
 public import PercLib.Percolation.Bond.RestorationFibreMajorant
 public import PercLib.Percolation.Bond.RestorationWindow
 public import PercLib.Percolation.Bond.RestorationWindow.Defs
