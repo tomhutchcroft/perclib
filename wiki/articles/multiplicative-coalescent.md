@@ -54,6 +54,12 @@
 <p>If $A$ and $B$ are distinct current blocks, none of their $|A||B|$ joining clocks has rung. Conditional on the clock history, their residual times are independent rate-one exponentials by memorylessness. Their minimum has rate $|A||B|$, so the chain leaves $P$ at rate $\lambda(P)=\sum_{\{A,B\}\subset P}|A||B|=\frac12\bigl(N^2-S_2(P)\bigr)$. All other rings either merge another pair or leave the partition unchanged. There are finitely many clocks, so the probability of two or more rings during an interval of length $\varepsilon$ is $O(\varepsilon^2)$, uniformly over states. This gives the generator and the Markov property. The transition matrix is the exponential of a finite matrix, which proves smoothness and the expectation identity, also after averaging over $P_0$.</p>
 :::
 
+## Two initial blocks {#section-two-block-example}
+
+<p>Suppose the initial partition has two blocks of sizes $a$ and $b$. Their merger time is the minimum of the $ab$ independent rate-one edge clocks joining the blocks, so the probability that both blocks are still present at time $t$ is $e^{-abt}$. After the merger there is one block of size $a+b$. Consequently</p>
+<div class="math-display">$$\mathbb E S_p(X_t)=e^{-abt}(a^p+b^p)+(1-e^{-abt})(a+b)^p.$$</div>
+<p>For $p=2$ this gives $\frac{d}{dt}\mathbb E S_2(X_t)=2a^2b^2e^{-abt}$. The <a href="/tag/22H8/">second-moment equation</a> gives the same derivative since $S_2^2-S_4$ equals $2a^2b^2$ before the merger and zero afterwards.</p>
+
 ## Moment equations {#section-coalescent-moments}
 
 <a id="tag-22H8" data-assertion="theorem" data-title="Single and mixed cluster-mass moment equations"></a>
