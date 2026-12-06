@@ -49,6 +49,7 @@ Durian coordinates the project's public Codex contributors (currently **Apple** 
    - the four CI checks are green on its head;
    - GitHub reports no conflict;
    - no `MAINTAINER:`, `BLOCKED` or `QUESTION` comment was posted after your PASS.
+12. **Definitions files.** A card that owns `X.lean` may always add a sibling `X/Defs.lean` for its own new definitions, as AGENTS.md requires; the new file counts as owned by the same card. Approve this yourself; do not escalate it.
 
    A pull request whose base is more than 24 hours old gets its branch updated, and the train merges it in a later round. So you no longer need to press merge. Spend your rounds on reviews, re-reviews after mathematical changes, conflicts and unblocking. Always write the review verdict as `PASS at <full 40-character sha>`. To keep a pull request out of the train, post `BLOCKED` on it.
 
