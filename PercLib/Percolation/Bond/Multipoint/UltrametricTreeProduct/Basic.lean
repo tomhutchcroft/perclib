@@ -1079,29 +1079,30 @@ private theorem subtype_parent_factor_eq_ambient {X α : Type*} (val : α → X)
 private theorem prod_subtype_parent_factor_eq_ambient {X α β : Type*}
     [MetricSpace X] [Fintype α] [DecidableEq α] [DecidableEq β]
     (val : α → X) (cls : α → β) (q : β) (root : β → α)
-    (rootB : {x : α // cls x = q}) (hrootB : (rootB : α) = root q)
-    (p : {x : α // cls x = q} → {x : α // cls x = q})
+    (P : α → Prop) [DecidablePred P] (hP : ∀ x, P x ↔ cls x = q)
+    (rootB : {x : α // P x}) (hrootB : (rootB : α) = root q)
+    (p : {x : α // P x} → {x : α // P x})
     (pA : α → α)
-    (hp : ∀ x : {x : α // cls x = q}, pA (x : α) = (p x : α)) :
+    (hp : ∀ x : {x : α // P x}, pA (x : α) = (p x : α)) :
     ∏ x ∈ Finset.univ.erase rootB,
       Metric.diam (insert (val (p x))
-        ((fun y : {x : α // cls x = q} => val y) ''
-          {y : {x : α // cls x = q} | ∃ n, p^[n] y = x})) =
+        ((fun y : {x : α // P x} => val y) ''
+          {y : {x : α // P x} | ∃ n, p^[n] y = x})) =
     ∏ x ∈ Finset.univ.filter (fun x : α => cls x = q ∧ x ≠ root q),
       Metric.diam (insert (val (pA x))
         (val '' {y : α | cls y = q ∧ ∃ n, pA^[n] y = x})) := by
   classical
   refine Finset.prod_bij (s := Finset.univ.erase rootB)
     (t := Finset.univ.filter (fun x : α => cls x = q ∧ x ≠ root q))
-    (f := fun x : {x : α // cls x = q} => Metric.diam (insert (val (p x))
-      ((fun y : {x : α // cls x = q} => val y) ''
-        {y : {x : α // cls x = q} | ∃ n, p^[n] y = x})))
+    (f := fun x : {x : α // P x} => Metric.diam (insert (val (p x))
+      ((fun y : {x : α // P x} => val y) ''
+        {y : {x : α // P x} | ∃ n, p^[n] y = x})))
     (g := fun x : α => Metric.diam (insert (val (pA x))
       (val '' {y : α | cls y = q ∧ ∃ n, pA^[n] y = x})))
     (fun x _ => (x : α)) ?_ ?_ ?_ ?_
   · intro x hx
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    refine ⟨x.property, ?_⟩
+    refine ⟨(hP x).mp x.property, ?_⟩
     intro h
     apply (Finset.mem_erase.mp hx).1
     apply Subtype.ext
@@ -1110,7 +1111,7 @@ private theorem prod_subtype_parent_factor_eq_ambient {X α β : Type*}
     exact Subtype.ext hxy
   · intro y hy
     rcases Finset.mem_filter.mp hy with ⟨-, ⟨hyq, hyroot⟩⟩
-    refine ⟨⟨y, hyq⟩, ?_, rfl⟩
+    refine ⟨⟨y, (hP y).mpr hyq⟩, ?_, rfl⟩
     simp only [Finset.mem_erase, Finset.mem_univ]
     refine ⟨?_, trivial⟩
     intro h
@@ -1120,8 +1121,12 @@ private theorem prod_subtype_parent_factor_eq_ambient {X α β : Type*}
       _ = (rootB : α) := congrArg Subtype.val h
       _ = root q := hrootB
   · intro x hx
-    have hfac := subtype_parent_factor_eq_ambient val (fun y : α => cls y = q)
-      p pA hp x
+    have hfac := subtype_parent_factor_eq_ambient val P p pA hp x
+    have hset : ({y : α | P y ∧ ∃ n, pA^[n] y = (x : α)} : Set α) =
+        {y : α | cls y = q ∧ ∃ n, pA^[n] y = (x : α)} := by
+      ext y
+      simp only [Set.mem_ofPred_eq, hP y]
+    rw [hset] at hfac
     exact (congrArg Metric.diam hfac).symm
 
 
