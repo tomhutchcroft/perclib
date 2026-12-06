@@ -540,4 +540,3 @@ theorem tendsto_poissonBinomial_error_bound {ι : ℕ → Type*} [∀ n, Fintype
     simpa [Function.comp_def] using
       continuous_abs.continuousAt.tendsto.comp hdiff
   simpa using habs.add hsquare
-
