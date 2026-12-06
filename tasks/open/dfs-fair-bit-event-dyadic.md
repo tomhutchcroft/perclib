@@ -22,7 +22,7 @@ Deduce that this probability is never 1/3, for every N including zero.
 
 ## Owned files
 
-- `PercLib/Combinatorics/FairBitEventDyadic.lean`
+- New `PercLib/Combinatorics/FairBitEventDyadic.lean`
 - The alphabetical root import and this card's move to `tasks/done/`.
 
 ## Allowed inputs

@@ -22,7 +22,7 @@ the empty and full subsets without additional hypotheses.
 
 ## Owned files
 
-- `PercLib/Combinatorics/FairBitRestrictionCount.lean`
+- New `PercLib/Combinatorics/FairBitRestrictionCount.lean`
 - The alphabetical root import and this card's move to `tasks/done/`.
 
 ## Allowed inputs
