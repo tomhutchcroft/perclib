@@ -8,6 +8,8 @@ the wiki article `multipoint-trees`. No upstream proof is copied.
 module
 
 public import PercLib.Percolation.Bond.Multipoint.Ultrametric
+public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Recursive and sweep products on finite ultrametric spaces
@@ -23,11 +25,59 @@ public import PercLib.Percolation.Bond.Multipoint.Ultrametric
   along paths in a minimum-product tree.
 * `threshold_subtree_edge_count_add_class_count`: the retained edge count plus the number of
   threshold classes equals the number of vertices.
+* `log_factor_sum_eq_threshold_increment_sum`: finite logarithmic factor sums can be counted by
+  the thresholds crossed by each factor.
 -/
 
 @[expose] public section
 
 namespace PercLib.Percolation.Bond
+
+open scoped BigOperators
+
+/-- A finite sum of logarithmic factor gaps can be rearranged as a sum over adjacent thresholds.
+The coefficient at threshold `i` is the number of factor indices at most `i`. -/
+theorem log_factor_sum_eq_threshold_increment_sum (K : ℕ) (J : Finset ℕ)
+    (hJ : ∀ j ∈ J, j ≤ K) (r : ℕ → ℝ) :
+    Finset.sum J (fun j => Real.log (r K) - Real.log (r j)) =
+      Finset.sum (Finset.Ico 0 K) (fun i =>
+        ((J.filter (fun j => j ≤ i)).card : ℝ) *
+          (Real.log (r (i + 1)) - Real.log (r i))) := by
+  classical
+  have htelescope (j : ℕ) (hj : j ∈ J) :
+      Finset.sum (Finset.Ico j K) (fun i =>
+        Real.log (r (i + 1)) - Real.log (r i)) =
+        Real.log (r K) - Real.log (r j) := by
+    exact Finset.sum_Ico_sub (fun i => Real.log (r i)) (hJ j hj)
+  calc
+    Finset.sum J (fun j => Real.log (r K) - Real.log (r j)) =
+        Finset.sum J (fun j => Finset.sum (Finset.Ico j K) (fun i =>
+          Real.log (r (i + 1)) - Real.log (r i))) := by
+      apply Finset.sum_congr rfl
+      intro j hj
+      exact (htelescope j hj).symm
+    _ = Finset.sum J (fun j => Finset.sum (Finset.Ico 0 K) (fun i =>
+          if j ≤ i then Real.log (r (i + 1)) - Real.log (r i) else 0)) := by
+      apply Finset.sum_congr rfl
+      intro j hj
+      have hset : Finset.Ico j K = (Finset.Ico 0 K).filter (fun i => j ≤ i) := by
+        ext i
+        simp [Finset.mem_Ico, and_comm]
+      rw [hset, Finset.sum_filter]
+    _ = Finset.sum (Finset.Ico 0 K) (fun i => Finset.sum J (fun j =>
+          if j ≤ i then Real.log (r (i + 1)) - Real.log (r i) else 0)) := by
+      rw [Finset.sum_comm]
+    _ = Finset.sum (Finset.Ico 0 K) (fun i =>
+          ((J.filter (fun j => j ≤ i)).card : ℝ) *
+            (Real.log (r (i + 1)) - Real.log (r i))) := by
+      apply Finset.sum_congr rfl
+      intro i hi
+      let z := Real.log (r (i + 1)) - Real.log (r i)
+      have hsum : Finset.sum J (fun j => if j ≤ i then z else 0) =
+          ((J.filter (fun j => j ≤ i)).card : ℝ) * z := by
+        rw [← Finset.sum_filter]
+        simp
+      simpa only [z] using hsum
 
 /-- On a finite subset satisfying the ultrametric inequality, being at distance at most a
 nonnegative threshold is an equivalence relation. -/
