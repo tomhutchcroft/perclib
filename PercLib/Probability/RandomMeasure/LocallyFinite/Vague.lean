@@ -1,9 +1,8 @@
 /-
 Copyright (c) 2026 The PercLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-
-Adapted from PaperLib/Probability/RandomMeasure/VagueConvergence.lean at
-642cfe616ff9cac7357068d0bb3f4043ef4a7be6 (Apache-2.0).
+Ported from google-deepmind/formal-papers (PaperLib), Apache-2.0,
+PaperLib/Probability/RandomMeasure/VagueConvergence.lean@642cfe616ff9cac7357068d0bb3f4043ef4a7be6
 -/
 module
 
@@ -241,11 +240,6 @@ instance instMetrizableSpace : MetrizableSpace (LocallyFiniteMeasure X) :=
   let ⟨_, h⟩ := exists_isEmbedding_pi_nat_prod (X := X)
   h.metrizableSpace
 
-noncomputable instance instMeasurableSpace {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] :
-    MeasurableSpace (LocallyFiniteMeasure Y) := borel (LocallyFiniteMeasure Y)
-
-instance instBorelSpace {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] :
-    BorelSpace (LocallyFiniteMeasure Y) := ⟨rfl⟩
 /-- The vague Borel structure is the Giry measurable structure pulled back along the coercion. -/
 theorem borel_eq_comap_toMeasure :
     borel (LocallyFiniteMeasure X) =

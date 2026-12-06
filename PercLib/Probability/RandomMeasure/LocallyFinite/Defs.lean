@@ -115,5 +115,11 @@ theorem tendsto_iff_forall_integral_tendsto {ι : Type*} {l : Filter ι}
   simpa [testIntegral] using tendsto_iff_forall_testIntegral_tendsto (X := X)
     (μs := μs) (μ := μ)
 
+noncomputable instance instMeasurableSpace {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] :
+    MeasurableSpace (LocallyFiniteMeasure Y) := borel (LocallyFiniteMeasure Y)
+
+instance instBorelSpace {Y : Type*} [TopologicalSpace Y] [MeasurableSpace Y] :
+    BorelSpace (LocallyFiniteMeasure Y) := ⟨rfl⟩
+
 end LocallyFiniteMeasure
 end PercLib.Probability.RandomMeasure
