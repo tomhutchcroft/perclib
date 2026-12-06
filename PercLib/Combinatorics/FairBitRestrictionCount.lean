@@ -12,6 +12,8 @@ module
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Rat.Defs
 public import Mathlib.Algebra.Field.Rat
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Push
 
 /-! # Finite fair-bit coordinate restrictions
 
