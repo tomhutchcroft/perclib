@@ -10,6 +10,7 @@ module
 public import PercLib.Percolation.Bond.Multipoint.Ultrametric
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.List.GetD
 
 /-!
@@ -311,10 +312,26 @@ private theorem inducedStrictDiameterBlockEdgeFinset_mem_iff {X : Type*}
         (Function.Embedding.subtype (· ∈ {x : A | Quotient.mk _ x = q})).sym2Map ↔
       e ∈ T.edgeFinset ∧ ∀ x ∈ e.toFinset, Quotient.mk _ x = q := by
   classical
-  rw [SimpleGraph.map_edgeFinset_induce (G := T)
-    (s := {x : A | Quotient.mk _ x = q})]
-  simp only [Finset.mem_inter, Finset.mem_sym2_iff, Set.mem_toFinset,
-    Sym2.mem_toFinset, Set.mem_ofPred_eq]
+  rw [Finset.mem_map]
+  constructor
+  · rintro ⟨localEdge, hlocal, rfl⟩
+    rw [SimpleGraph.mem_edgeFinset, SimpleGraph.edgeSet_induce] at hlocal
+    refine ⟨SimpleGraph.mem_edgeFinset.mpr hlocal, ?_⟩
+    intro x hx
+    have hx' : x ∈ Sym2.map Subtype.val localEdge := Sym2.mem_toFinset.mp hx
+    obtain ⟨y, _, rfl⟩ := Sym2.mem_map.mp hx'
+    exact y.property
+  · induction e using Sym2.inductionOn with
+    | _ x y =>
+      rintro ⟨hT, hS⟩
+      have hxmem : x ∈ (s(x, y)).toFinset := by simp
+      have hymem : y ∈ (s(x, y)).toFinset := by simp
+      have hx := hS x hxmem
+      have hy := hS y hymem
+      refine ⟨s(⟨x, hx⟩, ⟨y, hy⟩), ?_, rfl⟩
+      rw [SimpleGraph.mem_edgeFinset, SimpleGraph.edgeSet_induce]
+      change Sym2.map Subtype.val (s(⟨x, hx⟩, ⟨y, hy⟩)) ∈ T.edgeSet
+      simpa using (SimpleGraph.mem_edgeFinset.mp hT)
 
 private noncomputable def inducedStrictDiameterBlockEdgeFinset {X : Type*}
     [MetricSpace X] [DecidableEq X] {A : Finset X} (hUltra : ∀ x ∈ A, ∀ y ∈ A,
