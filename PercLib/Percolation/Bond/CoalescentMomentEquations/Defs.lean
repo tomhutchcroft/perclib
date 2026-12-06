@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Setoid.Basic
+public import PercLib.Percolation.Bond.Basic
 
 /-! # Finite coalescent moment definitions
 
@@ -19,6 +20,8 @@ equations.
 @[expose] public section
 
 noncomputable section
+
+open Finset SimpleGraph
 
 namespace PercLib.Percolation.Bond
 
@@ -40,6 +43,37 @@ open Classical in
 theorem coalescentBlockSize_eq_card_fiber [Fintype V] (P : Setoid V) (A : Quotient P) :
     coalescentBlockSize P A =
       ((Finset.univ.filter fun v : V => Quotient.mk P v = A).card : ℝ) := rfl
+
+/-- The power sum unfolds to the sum of powers over the canonical quotient enumeration. -/
+theorem coalescentPowerSum_eq_sum [Fintype V] (P : Setoid V) (p : ℕ) :
+    coalescentPowerSum P p =
+      letI := Fintype.ofFinite (Quotient P)
+      ∑ A : Quotient P, coalescentBlockSize P A ^ p := rfl
+
+open Classical in
+/-- The unordered block-pair generator of the finite edge-clock coalescent. -/
+noncomputable def coalescentGenerator {V : Type*} [Fintype V] (P : Setoid V)
+    (F : Setoid V → ℝ) : ℝ :=
+  letI := Fintype.ofFinite (Quotient P)
+  let d := coalescentBlockSize P
+  let rate := Sym2.lift ⟨fun A B => d A * d B, fun A B => mul_comm (d A) (d B)⟩
+  let representative := Sym2.map (fun A : Quotient P => A.out)
+  ∑ AB ∈ univ.filter (fun AB : Sym2 (Quotient P) => ¬ AB.IsDiag),
+    rate AB * (F (P ⊔ (openGraph {representative AB}).reachableSetoid) - F P)
+
+open Classical in
+/-- The drift polynomial for a product of power sums indexed by a finite label type.
+The subset selects the factors changed by a merger, and the inner family selects
+an internal binomial term from each of those factors. -/
+noncomputable def coalescentMixedPowerSumDrift {V ι : Type*} [Fintype V] [Fintype ι]
+    (P : Setoid V) (p : ι → ℕ) : ℝ :=
+  (1 / 2 : ℝ) * ∑ J ∈ (univ : Finset ι).powerset.erase ∅,
+    (∏ i ∈ univ \ J, coalescentPowerSum P (p i)) *
+      ∑ k ∈ Fintype.piFinset (fun i : J => Ico 1 (p i)),
+        (∏ i : J, ((p i).choose (k i) : ℝ)) *
+          (coalescentPowerSum P ((∑ i : J, k i) + 1) *
+            coalescentPowerSum P ((∑ i : J, p i) - (∑ i : J, k i) + 1) -
+            coalescentPowerSum P ((∑ i : J, p i) + 2))
 
 end PercLib.Percolation.Bond
 
