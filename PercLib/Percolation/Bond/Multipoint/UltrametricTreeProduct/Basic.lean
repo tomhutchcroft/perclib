@@ -1457,6 +1457,39 @@ private theorem pairwise_union_card_sum_eq_of_partition {X : Type*} [DecidableEq
   have h31 := Finset.card_union_of_disjoint hRP
   omega
 
+/-- If three disjoint nonempty blocks partition a finite set, then their adjusted
+pairwise-union counts have no singleton correction and sum to twice the total count. -/
+private theorem pairwise_union_adjusted_count_eq_of_partition {Q : Type*} [Fintype Q]
+    [DecidableEq Q] (s₁ s₂ s₃ : Finset Q)
+    (hcover : s₁ ∪ s₂ ∪ s₃ = Finset.univ)
+    (h₁₂ : Disjoint s₁ s₂) (h₂₃ : Disjoint s₂ s₃) (h₃₁ : Disjoint s₃ s₁)
+    (h₁ : s₁.Nonempty) (h₂ : s₂.Nonempty) (h₃ : s₃.Nonempty) :
+    (if (s₁ ∪ s₂).card = 1 then 0 else (s₁ ∪ s₂).card) +
+      (if (s₂ ∪ s₃).card = 1 then 0 else (s₂ ∪ s₃).card) +
+      (if (s₃ ∪ s₁).card = 1 then 0 else (s₃ ∪ s₁).card) =
+      2 * (Finset.univ : Finset Q).card := by
+  have hcard₁₂ : 2 ≤ (s₁ ∪ s₂).card := by
+    rw [Finset.card_union_of_disjoint h₁₂]
+    have h₁pos : 0 < s₁.card := Finset.card_pos.mpr h₁
+    have h₂pos : 0 < s₂.card := Finset.card_pos.mpr h₂
+    omega
+  have hcard₂₃ : 2 ≤ (s₂ ∪ s₃).card := by
+    rw [Finset.card_union_of_disjoint h₂₃]
+    have h₂pos : 0 < s₂.card := Finset.card_pos.mpr h₂
+    have h₃pos : 0 < s₃.card := Finset.card_pos.mpr h₃
+    omega
+  have hcard₃₁ : 2 ≤ (s₃ ∪ s₁).card := by
+    rw [Finset.card_union_of_disjoint h₃₁]
+    have h₃pos : 0 < s₃.card := Finset.card_pos.mpr h₃
+    have h₁pos : 0 < s₁.card := Finset.card_pos.mpr h₁
+    omega
+  have hcards := pairwise_union_card_sum_eq_of_partition Finset.univ s₁ s₂ s₃
+    (by simpa using hcover) h₁₂ h₂₃ h₃₁
+  simp only [ite_eq_right (by omega : (s₁ ∪ s₂).card ≠ 1),
+    ite_eq_right (by omega : (s₂ ∪ s₃).card ≠ 1),
+    ite_eq_right (by omega : (s₃ ∪ s₁).card ≠ 1)]
+  exact hcards
+
 private theorem sum_three_weighted_coefficients_le {K : ℕ} (c₁ c₂ c₃ c g : ℕ → ℝ)
     (hcoeff : ∀ i ∈ Finset.Ico 0 K, c₁ i + c₂ i + c₃ i ≤ 2 * c i)
     (hzero : c₁ 0 + c₂ 0 + c₃ 0 = 2 * c 0)
