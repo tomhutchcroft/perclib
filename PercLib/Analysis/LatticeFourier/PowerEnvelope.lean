@@ -55,7 +55,7 @@ theorem norm_latticeConvolutionPow_le_gaussian_add_geometric {d : ℕ}
     {f : (Fin d → ℤ) → ℂ} (hf : Summable fun x => ‖f x‖)
     {U : Set (Fin d → ℝ)} (hU : MeasurableSet U)
     (hUB : U ⊆ Set.pi Set.univ (fun _ => Set.Icc (-Real.pi) Real.pi))
-    {c ρ : ℝ} (hc : 0 < c) (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ < 1)
+    {c ρ : ℝ} (hc : 0 < c) (hρ₀ : 0 ≤ ρ) (_hρ₁ : ρ < 1)
     (hnear : ∀ k ∈ U,
       ‖latticeFourierRadians f k‖ ≤ Real.exp (-c * ∑ i, k i ^ 2))
     (hfar : ∀ k ∈ Set.pi Set.univ (fun _ => Set.Icc (-Real.pi) Real.pi) \ U,
@@ -98,7 +98,6 @@ theorem norm_latticeConvolutionPow_le_gaussian_add_geometric {d : ℕ}
             rw [← Real.exp_nat_mul]
             congr 1
             dsimp [G, b]
-            push_cast
             ring
       _ ≤ ∫ k, G k := setIntegral_le_integral hG
         (Filter.Eventually.of_forall fun k => (Real.exp_pos _).le)
@@ -107,7 +106,7 @@ theorem norm_latticeConvolutionPow_le_gaussian_add_geometric {d : ℕ}
     dsimp [N]
     positivity
   have hBU : MeasurableSet (B \ U) := hB.measurableSet.diff hU
-  have hdiff : B \ U ⊆ B := Set.diff_subset
+  have hdiff : B \ U ⊆ B := Set.sdiff_subset
   have hC : IntegrableOn (fun _ : Fin d → ℝ => ρ ^ n) B :=
     continuous_const.continuousOn.integrableOn_compact hB
   have hfarIntegral : (∫ k in B \ U, F k ^ n) ≤ ∫ k in B, ρ ^ n := by
@@ -135,7 +134,7 @@ theorem norm_latticeConvolutionPow_le_gaussian_add_geometric {d : ℕ}
         mul_le_mul_of_nonneg_left hfarIntegral hN
       _ = ρ ^ n * (N * (∫ k in B, (1 : ℝ))) := by
         rw [show (fun _ : Fin d → ℝ => ρ ^ n) =
-          fun _ => ρ ^ n * (1 : ℝ) by rfl, integral_const_mul]
+          fun _ => ρ ^ n * (1 : ℝ) by simp only [mul_one], integral_const_mul]
         ring
       _ = _ := by rw [hvol, mul_one]
   have hsplit := setIntegral_sdiff hU hI hUB
