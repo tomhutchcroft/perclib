@@ -46,6 +46,8 @@
 <p><em>Proof.</em> Give each coordinate an independent Poisson clock of rate $1/d$ and flip that coordinate whenever its clock rings. If $N$ is Poisson with mean $t/d$, then $\mathbb E(-1)^N=e^{-2t/d}$, so its even and odd probabilities are $(1+\rho)/2$ and $(1-\rho)/2$. Independence proves the kernel formula, with the usual empty-product convention at $t=0$.</p>
 <p>The maximum is attained at $x=y$ and equals $2^{-d}(1+\rho)^d$. Solve the resulting scalar inequality for $t$. For fixed $\xi$, writing $a=\log(1+\xi)$ gives $e^{a/d}-1\sim a/d$. For $\xi=1/\log d$, this expression is asymptotic to $1/(d\log d)$, giving $T_\infty=\frac d2(\log d+\log\log d+o(1))$. This is a uniform upper-kernel threshold, not a total-variation mixing time.</p>
 
+<p>For the two-cube $Q_2$, take $t=\log 2$, so $\rho=1/2$. From a fixed corner, the kernel gives probability $9/16$ at that corner, $3/16$ at each of its two adjacent corners, and $1/16$ at the opposite corner. These probabilities sum to one, and the maximum is $9/16=(9/4)2^{-2}$, illustrating the uniform upper-kernel comparison in the theorem.</p>
+
 ## Counting walks before estimating them {#section-recurrence}
 
 <p>On a finite simple $m$-regular graph, $m\ge2$, let $B_n(x,y)$ count length-$n$ walks with no immediate reversal. Put $P_0=I$ and $P_n=B_n/[m(m-1)^{n-1}]$ for $n\ge1$. Thus $P_n$ is the endpoint distribution after exactly $n$ steps; its vertex kernels do not form a Markov semigroup.</p>
