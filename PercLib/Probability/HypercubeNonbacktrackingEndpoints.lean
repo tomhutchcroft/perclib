@@ -111,6 +111,13 @@ theorem hypercube_prefix_downward_choices_card_le {m n : ℕ}
   exact hypercube_downward_coordinates_card_le_hammingNorm
     (hypercubeWordEndpoint w) (w (Fin.last n))
 
+/-- Appending one coordinate updates the endpoint by that coordinate's parity vector. -/
+theorem hypercubeWordEndpoint_snoc {m n : ℕ} (w : Fin n → Fin m) (a : Fin m) :
+    hypercubeWordEndpoint (Fin.snoc w a) =
+      hypercubeWordEndpoint w + hypercubeCoordinateStep a := by
+  simp only [hypercubeWordEndpoint, Fin.sum_univ_castSucc,
+    Fin.snoc_castSucc, Fin.snoc_last]
+
 private def hypercubeWordTwo {m : ℕ} (a b : Fin m) : Fin 2 → Fin m :=
   fun k => if k = 0 then a else b
 
