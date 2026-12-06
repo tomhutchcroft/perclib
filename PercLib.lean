@@ -35,6 +35,7 @@ public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.LatticeFourier.Defs
 public import PercLib.Analysis.LatticePowerSums
 public import PercLib.Analysis.LatticeStepCovariance
+public import PercLib.Analysis.LatticeStepFourierStrictModulus
 public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
 public import PercLib.Analysis.LogCorrectedKillingAsymptotics
