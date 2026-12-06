@@ -18,7 +18,10 @@ Licensing of this repository (DECISIONS.md, R-2, answered 12 and 21 November 202
    https://creativecommons.org/licenses/by/4.0/ . The wiki's build code and
    tooling are Apache-2.0. See wiki/NOTICE.
 
-4. PercLib/Probability/RandomMeasure/LocallyFinite/Defs.lean adapts material
-   from google-deepmind/formal-papers (PaperLib), Apache-2.0. Source:
-   PaperLib/Probability/RandomMeasure/VagueConvergence.lean at
-   642cfe616ff9cac7357068d0bb3f4043ef4a7be6.
+4. PercLib/Probability/RandomMeasure/LocallyFinite/Defs.lean and
+   PercLib/Probability/RandomMeasure/LocallyFinite/Vague.lean adapt the locally
+   finite measure carrier and vague topology from PaperLib/
+   Probability/RandomMeasure/VagueConvergence.lean at
+   642cfe616ff9cac7357068d0bb3f4043ef4a7be6. The source and adaptations are
+   licensed under Apache-2.0; the original PaperLib file header carries that
+   licence notice.
