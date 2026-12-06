@@ -1490,6 +1490,60 @@ private theorem pairwise_union_adjusted_count_eq_of_partition {Q : Type*} [Finty
     ite_eq_right (by omega : (s₃ ∪ s₁).card ≠ 1)]
   exact hcards
 
+/-- Any finite set with at least three elements admits a three-block partition whose adjusted
+pairwise-union counts sum exactly to twice its cardinality. -/
+private theorem exists_three_block_partition_adjusted_count_eq {Q : Type*} [Fintype Q]
+    [DecidableEq Q] (hcard : 2 < Fintype.card Q) :
+    ∃ s₁ s₂ s₃ : Finset Q,
+      s₁ ∪ s₂ ∪ s₃ = Finset.univ ∧ Disjoint s₁ s₂ ∧ Disjoint s₂ s₃ ∧
+      Disjoint s₃ s₁ ∧ s₁.Nonempty ∧ s₂.Nonempty ∧ s₃.Nonempty ∧
+      (if (s₁ ∪ s₂).card = 1 then 0 else (s₁ ∪ s₂).card) +
+        (if (s₂ ∪ s₃).card = 1 then 0 else (s₂ ∪ s₃).card) +
+        (if (s₃ ∪ s₁).card = 1 then 0 else (s₃ ∪ s₁).card) =
+        2 * (Finset.univ : Finset Q).card := by
+  classical
+  have hcard' : 2 < (Finset.univ : Finset Q).card := by simpa using hcard
+  obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ :=
+    (Finset.two_lt_card_iff (s := (Finset.univ : Finset Q))).mp hcard'
+  let s₁ : Finset Q := {a}
+  let s₂ : Finset Q := {b}
+  let s₃ : Finset Q := Finset.univ \ {a, b}
+  have hcover : s₁ ∪ s₂ ∪ s₃ = Finset.univ := by
+    ext x
+    simp only [s₁, s₂, s₃, Finset.mem_union, Finset.mem_singleton,
+      Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_insert,
+      Finset.mem_singleton]
+    tauto
+  have h₁₂ : Disjoint s₁ s₂ := by
+    apply Finset.disjoint_left.mpr
+    intro x hx₁ hx₂
+    have hx₁' : x = a := Finset.mem_singleton.mp hx₁
+    have hx₂' : x = b := Finset.mem_singleton.mp hx₂
+    exact hab (hx₁'.symm.trans hx₂')
+  have h₂₃ : Disjoint s₂ s₃ := by
+    apply Finset.disjoint_left.mpr
+    intro x hx₂ hx₃
+    have hx₂' : x = b := Finset.mem_singleton.mp hx₂
+    have hx₃' : x ∉ ({a, b} : Finset Q) := (Finset.mem_sdiff.mp hx₃).2
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hx₃'
+    exact hx₃'.2 hx₂'
+  have h₃₁ : Disjoint s₃ s₁ := by
+    apply Finset.disjoint_left.mpr
+    intro x hx₃ hx₁
+    have hx₃' : x ∉ ({a, b} : Finset Q) := (Finset.mem_sdiff.mp hx₃).2
+    have hx₁' : x = a := Finset.mem_singleton.mp hx₁
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hx₃'
+    exact hx₃'.1 hx₁'
+  have h₁ : s₁.Nonempty := ⟨a, by simp [s₁]⟩
+  have h₂ : s₂.Nonempty := ⟨b, by simp [s₂]⟩
+  have h₃ : s₃.Nonempty := ⟨c, by
+    simp only [s₃, Finset.mem_sdiff, Finset.mem_univ, true_and,
+      Finset.mem_insert, Finset.mem_singleton, not_or]
+    exact ⟨fun h => hac h.symm, fun h => hbc h.symm⟩⟩
+  refine ⟨s₁, s₂, s₃, hcover, h₁₂, h₂₃, h₃₁, h₁, h₂, h₃, ?_⟩
+  exact pairwise_union_adjusted_count_eq_of_partition s₁ s₂ s₃ hcover
+    h₁₂ h₂₃ h₃₁ h₁ h₂ h₃
+
 private theorem sum_three_weighted_coefficients_le {K : ℕ} (c₁ c₂ c₃ c g : ℕ → ℝ)
     (hcoeff : ∀ i ∈ Finset.Ico 0 K, c₁ i + c₂ i + c₃ i ≤ 2 * c i)
     (hzero : c₁ 0 + c₂ 0 + c₃ 0 = 2 * c 0)
