@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Algebra.BigOperators.Fin
+public import Mathlib.Algebra.BigOperators.Pi
 
 /-!
 # Fixed endpoint counts for non-backtracking walks on the hypercube
@@ -34,11 +35,8 @@ def hypercubeWordValid {m n : ℕ} (w : Fin n → Fin m) : Prop :=
 
 /-- Relabel every coordinate in a word by a fixed permutation. -/
 def hypercubeWordRelabelEquiv {m n : ℕ} (σ : Equiv.Perm (Fin m)) :
-    (Fin n → Fin m) ≃ (Fin n → Fin m) where
-  toFun w k := σ (w k)
-  invFun w k := σ.symm (w k)
-  left_inv w := by funext k; simp
-  right_inv w := by funext k; simp
+    (Fin n → Fin m) ≃ (Fin n → Fin m) :=
+  Equiv.piCongrRight (fun _ : Fin n => σ)
 
 /-- Coordinate relabeling preserves the non-backtracking condition. -/
 theorem hypercubeWordValid_relabel_iff {m n : ℕ} (σ : Equiv.Perm (Fin m))
@@ -54,6 +52,7 @@ theorem hypercubeWordValid_relabel_iff {m n : ℕ} (σ : Equiv.Perm (Fin m))
   · intro h
     exact h.imp (fun _ _ hab => (σ.injective.ne_iff).mpr hab)
 
+
 /-- The endpoint of a coordinate word, recorded as coordinate parities. -/
 def hypercubeWordEndpoint {m n : ℕ} (w : Fin n → Fin m) : Fin m → ZMod 2 :=
   ∑ k : Fin n, hypercubeCoordinateStep (w k)
@@ -62,6 +61,56 @@ def hypercubeWordEndpoint {m n : ℕ} (w : Fin n → Fin m) : Fin m → ZMod 2 :
 noncomputable def hypercubeNonbacktrackingEndpointCount (m n : ℕ) (x : Fin m → ZMod 2) : ℕ := by
   classical
   exact Fintype.card {w : Fin n → Fin m // hypercubeWordValid w ∧ hypercubeWordEndpoint w = x}
+
+/-- Relabeling the word relabels each endpoint coordinate by the inverse permutation. -/
+theorem hypercubeWordEndpoint_relabel {m n : ℕ} (σ : Equiv.Perm (Fin m))
+    (w : Fin n → Fin m) :
+    hypercubeWordEndpoint (fun k => σ (w k)) =
+      fun i => hypercubeWordEndpoint w (σ.symm i) := by
+  funext i
+  simp only [hypercubeWordEndpoint, Fintype.sum_apply]
+  apply Finset.sum_congr rfl
+  intro k hk
+  simp only [hypercubeCoordinateStep]
+  have h : i = σ (w k) ↔ σ.symm i = w k := by
+    constructor
+    · intro hi
+      simpa using congrArg σ.symm hi
+    · intro hi
+      simpa using congrArg σ hi
+  simp [h]
+
+/-- Coordinate permutation transports the count at an endpoint to its relabeled endpoint. -/
+theorem hypercubeNonbacktrackingEndpointCount_relabel {m n : ℕ}
+    (σ : Equiv.Perm (Fin m)) (x : Fin m → ZMod 2) :
+    hypercubeNonbacktrackingEndpointCount m n (fun i => x (σ.symm i)) =
+      hypercubeNonbacktrackingEndpointCount m n x := by
+  classical
+  let wordEquiv : (Fin n → Fin m) ≃ (Fin n → Fin m) :=
+    hypercubeWordRelabelEquiv σ
+  have hpred (w : Fin n → Fin m) :
+      (hypercubeWordValid w ∧ hypercubeWordEndpoint w = x) ↔
+        (hypercubeWordValid (wordEquiv w) ∧
+          hypercubeWordEndpoint (wordEquiv w) = fun i => x (σ.symm i)) := by
+    change (hypercubeWordValid w ∧ hypercubeWordEndpoint w = x) ↔
+      (hypercubeWordValid (fun k => σ (w k)) ∧
+        hypercubeWordEndpoint (fun k => σ (w k)) = fun i => x (σ.symm i))
+    rw [hypercubeWordValid_relabel_iff, hypercubeWordEndpoint_relabel]
+    constructor
+    · rintro ⟨hw, hx⟩
+      exact ⟨hw, by simp [hx]⟩
+    · rintro ⟨hw, hx⟩
+      refine ⟨hw, ?_⟩
+      funext j
+      have hj := congrFun hx (σ j)
+      simpa using hj
+  let e : {w : Fin n → Fin m //
+      hypercubeWordValid w ∧ hypercubeWordEndpoint w = x} ≃
+      {w : Fin n → Fin m // hypercubeWordValid w ∧
+        hypercubeWordEndpoint w = fun i => x (σ.symm i)} :=
+    Equiv.subtypeEquiv wordEquiv hpred
+  rw [hypercubeNonbacktrackingEndpointCount, hypercubeNonbacktrackingEndpointCount]
+  exact Fintype.card_congr e.symm
 
 /-- The number of all admissible words, with the empty word assigned total mass one. -/
 def hypercubeNonbacktrackingWordNormalizer (m n : ℕ) : ℝ :=
