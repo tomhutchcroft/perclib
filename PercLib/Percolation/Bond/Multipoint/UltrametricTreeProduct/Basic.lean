@@ -591,6 +591,74 @@ private theorem gluedBlockParent_reaches_root {α β : Type*} [DecidableEq α] [
   exact hrec (Classical.choose (hreach (cls x) x rfl)) (cls x) x rfl
     (Classical.choose_spec (hreach (cls x) x rfl))
 
+private theorem gluedBlockParent_root_descendant_iff {α β : Type*} [DecidableEq α]
+    [DecidableEq β] (cls : α → β) (q₀ : β) (root : β → α)
+    (hrootClass : ∀ q, cls (root q) = q) (parent : β → α → α)
+    (hparentClass : ∀ q x, cls x = q → cls (parent q x) = q)
+    (hreach : ∀ q x, cls x = q → ∃ n, (parent q)^[n] x = root q)
+    (q : β) (hq : q ≠ q₀) (x : α) :
+    (∃ n, (gluedBlockParent cls q₀ root parent)^[n] x = root q) ↔ cls x = q := by
+  constructor
+  · rintro ⟨n, hn⟩
+    have hback : ∀ n x,
+        (gluedBlockParent cls q₀ root parent)^[n] x = root q → cls x = q := by
+      intro n
+      induction n with
+      | zero =>
+        intro x hx
+        have hx' : x = root q := by simpa using hx
+        rw [hx', hrootClass]
+      | succ n ih =>
+        intro x hx
+        rw [Function.iterate_succ_apply] at hx
+        have hnext : cls ((gluedBlockParent cls q₀ root parent) x) = q :=
+          ih _ hx
+        have hstep : ∀ y, cls (gluedBlockParent cls q₀ root parent y) = q → cls y = q := by
+          intro y hy
+          by_cases hcy : cls y = q₀
+          · have hcy' : cls (gluedBlockParent cls q₀ root parent y) = q₀ := by
+              unfold gluedBlockParent
+              rw [ite_eq_left hcy]
+              exact hparentClass q₀ y hcy
+            exact (hq (hy.symm.trans hcy')).elim
+          · by_cases hrootY : y = root (cls y)
+            · have hcy' : cls (gluedBlockParent cls q₀ root parent y) = q₀ := by
+                unfold gluedBlockParent
+                rw [ite_eq_right hcy, ite_eq_left hrootY]
+                exact hrootClass q₀
+              exact (hq (hy.symm.trans hcy')).elim
+            · have hsame : cls (gluedBlockParent cls q₀ root parent y) = cls y := by
+                unfold gluedBlockParent
+                rw [ite_eq_right hcy, ite_eq_right hrootY]
+                exact hparentClass (cls y) y rfl
+              exact hsame.symm.trans hy
+        exact hstep x hnext
+    exact hback n x hn
+  · intro hcx
+    have hrec : ∀ n x, cls x = q → (parent q)^[n] x = root q →
+        ∃ m, (gluedBlockParent cls q₀ root parent)^[m] x = root q := by
+      intro n
+      induction n with
+      | zero =>
+        intro x hcx hx
+        have hx' : x = root q := by simpa using hx
+        subst x
+        exact ⟨0, rfl⟩
+      | succ n ih =>
+        intro x hcx hx
+        rw [Function.iterate_succ_apply] at hx
+        by_cases hxroot : x = root q
+        · subst x
+          exact ⟨0, rfl⟩
+        · have hstep : gluedBlockParent cls q₀ root parent x = parent q x := by
+            simp [gluedBlockParent, hcx, hq, hxroot]
+          obtain ⟨m, hm⟩ := ih (parent q x) (hparentClass q x hcx) hx
+          refine ⟨m + 1, ?_⟩
+          rw [Function.iterate_succ_apply, hstep]
+          exact hm
+    obtain ⟨n, hn⟩ := hreach q x hcx
+    exact hrec n x hcx hn
+
 private theorem gluedBlockParent_iterate_eq_local {α β : Type*} [DecidableEq α]
     [DecidableEq β] (cls : α → β) (q₀ : β) (root : β → α)
     (parent : β → α → α)
@@ -693,6 +761,214 @@ private theorem gluedBlockParent_descendant_iff {α β : Type*} [DecidableEq α]
   rw [gluedBlockParent_iterate_eq_local cls q₀ root parent hparentClass
     q x hcx n havoid]
   exact hn
+
+private theorem gluedBlockParent_nonroot_factor_set_eq {α β X : Type*}
+    [DecidableEq α] [DecidableEq β] (val : α → X)
+    (cls : α → β) (q₀ : β) (root : β → α)
+    (hrootClass : ∀ q, cls (root q) = q) (parent : β → α → α)
+    (hparentClass : ∀ q x, cls x = q → cls (parent q x) = q)
+    (hparentRoot : ∀ q, parent q (root q) = root q)
+    (q : β) (x : α) (hcx : cls x = q) (hxroot : x ≠ root q) :
+    insert (val (gluedBlockParent cls q₀ root parent x))
+        (val '' {y : α | ∃ n, (gluedBlockParent cls q₀ root parent)^[n] y = x}) =
+      insert (val (parent q x))
+        (val '' {y : α | cls y = q ∧ ∃ n, (parent q)^[n] y = x}) := by
+  have hstep : gluedBlockParent cls q₀ root parent x = parent q x := by
+    by_cases hxclass : cls x = q₀
+    · have hq : q = q₀ := hcx.symm.trans hxclass
+      subst q
+      simp [gluedBlockParent, hxclass]
+    · have hxroot' : x ≠ root (cls x) := by
+        intro h
+        exact hxroot (by simpa [hcx] using h)
+      unfold gluedBlockParent
+      rw [ite_eq_right hxclass, ite_eq_right hxroot']
+      simp only [hcx]
+  have hdesc : val '' {y : α | ∃ n,
+      (gluedBlockParent cls q₀ root parent)^[n] y = x} =
+      val '' {y : α | cls y = q ∧ ∃ n, (parent q)^[n] y = x} := by
+    ext z
+    simp only [Set.mem_image, Set.mem_ofPred_eq]
+    constructor
+    · rintro ⟨y, ⟨n, hn⟩, rfl⟩
+      exact ⟨y, (gluedBlockParent_descendant_iff cls q₀ root hrootClass parent
+        hparentClass hparentRoot q x hcx hxroot y).mp ⟨n, hn⟩, rfl⟩
+    · rintro ⟨y, ⟨hyq, n, hn⟩, rfl⟩
+      exact ⟨y, (gluedBlockParent_descendant_iff cls q₀ root hrootClass parent
+        hparentClass hparentRoot q x hcx hxroot y).mpr ⟨hyq, n, hn⟩, rfl⟩
+  rw [hstep, hdesc]
+
+private theorem dist_eq_diam_of_strict_classes_ne {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} {S : Setoid A}
+    (hS : ∀ x y : A, S.r x y ↔ dist (x : X) y < Metric.diam (A : Set X))
+    (x y : A) (hxy : Quotient.mk S x ≠ Quotient.mk S y) :
+    dist (x : X) y = Metric.diam (A : Set X) := by
+  have hnot : ¬ dist (x : X) y < Metric.diam (A : Set X) := by
+    intro hlt
+    apply hxy
+    exact Quotient.sound ((hS x y).mpr hlt)
+  have hle := Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded)
+    x.property y.property
+  exact le_antisymm hle (le_of_not_gt hnot)
+
+private theorem diam_insert_root_eq_of_dist {X α : Type*} [MetricSpace X] [Fintype α]
+    {A : Finset X} (val : α → X) (hval : ∀ x, val x ∈ A)
+    (r₀ r : α) (s : Set α) (hr : r ∈ s)
+    (hD : dist (val r₀) (val r) = Metric.diam (A : Set X)) :
+    Metric.diam (insert (val r₀) (val '' s)) = Metric.diam (A : Set X) := by
+  apply le_antisymm
+  · apply Metric.diam_mono
+      (s := insert (val r₀) (val '' s)) (t := (A : Set X)) ?_
+      A.finite_toSet.isBounded
+    intro x hx
+    rcases Set.mem_insert_iff.mp hx with h | ⟨y, hy, rfl⟩
+    · rw [h]
+      exact hval r₀
+    · exact hval y
+  · rw [← hD]
+    apply Metric.dist_le_diam_of_mem (Set.toFinite _).isBounded
+    · exact Set.mem_insert _ _
+    · exact Set.mem_insert_of_mem _ ⟨r, hr, rfl⟩
+
+private theorem gluedBlockParent_root_factor_eq_diam {X α β : Type*}
+    [MetricSpace X] [Fintype α] [DecidableEq α] [DecidableEq β]
+    {A : Finset X} (val : α → X) (hval : ∀ x, val x ∈ A)
+    (cls : α → β) (q₀ : β) (root : β → α)
+    (hrootClass : ∀ q, cls (root q) = q) (parent : β → α → α)
+    (hparentClass : ∀ q x, cls x = q → cls (parent q x) = q)
+    (hreach : ∀ q x, cls x = q → ∃ n, (parent q)^[n] x = root q)
+    (q : β) (hq : q ≠ q₀)
+    (hD : dist (val (root q₀)) (val (root q)) = Metric.diam (A : Set X)) :
+    Metric.diam (insert (val (gluedBlockParent cls q₀ root parent (root q)))
+      (val '' {y : α | ∃ n, (gluedBlockParent cls q₀ root parent)^[n] y = root q})) =
+        Metric.diam (A : Set X) := by
+  have hstep : gluedBlockParent cls q₀ root parent (root q) = root q₀ := by
+    simp [gluedBlockParent, hrootClass q, hq]
+  have hdesc : {y : α | ∃ n,
+      (gluedBlockParent cls q₀ root parent)^[n] y = root q} = {y | cls y = q} := by
+    ext y
+    exact gluedBlockParent_root_descendant_iff cls q₀ root hrootClass parent
+      hparentClass hreach q hq y
+  rw [hstep, hdesc]
+  exact diam_insert_root_eq_of_dist val hval (root q₀) (root q)
+    {y | cls y = q} (by simp [hrootClass q]) hD
+
+private theorem prod_fiber_roots {α β : Type*} [Fintype α] [Fintype β]
+    [DecidableEq β] [DecidableEq α] (cls : α → β) (root : β → α)
+    (hroot : ∀ q, cls (root q) = q) (D : ℝ) (g : β → α → ℝ) (f : α → ℝ)
+    (hfac : ∀ x, f x = if x = root (cls x) then D else g (cls x) x) :
+    ∏ x : α, f x = D ^ Fintype.card β *
+      ∏ q : β, ∏ x ∈ (Finset.univ.filter fun x : α => cls x = q ∧ x ≠ root q),
+        g q x := by
+  classical
+  calc
+    ∏ x : α, f x = ∏ q : β, ∏ x ∈ Finset.univ.filter (fun x : α => cls x = q), f x := by
+      symm
+      exact Finset.prod_fiberwise_of_maps_to
+        (s := Finset.univ) (t := Finset.univ) (g := cls)
+        (fun _ _ => Finset.mem_univ _) f
+    _ = ∏ q : β, (D * ∏ x ∈
+          (Finset.univ.filter fun x : α => cls x = q ∧ x ≠ root q), g q x) := by
+      apply Finset.prod_congr rfl
+      intro q hq
+      let Fq := Finset.univ.filter fun x : α => cls x = q
+      have hr : root q ∈ Fq := by simp [Fq, hroot q]
+      have hErase : Fq.erase (root q) =
+          Finset.univ.filter (fun x : α => cls x = q ∧ x ≠ root q) := by
+        ext x
+        simp [Fq, and_comm]
+      have hFiber : (∏ x ∈ Fq, f x) = D * ∏ x ∈
+          (Finset.univ.filter fun x : α => cls x = q ∧ x ≠ root q), g q x := by
+        rw [show (∏ x ∈ Fq, f x) = ∏ x ∈ Fq,
+          (if x = root q then D else g q x) by
+          apply Finset.prod_congr rfl
+          intro x hx
+          rw [hfac x]
+          simp [Finset.mem_filter.mp hx |>.2]]
+        calc
+          _ = (∏ x ∈ Fq.erase (root q), (if x = root q then D else g q x)) * D := by
+            rw [← Finset.prod_erase_mul Fq (fun x => if x = root q then D else g q x) hr]
+            simp
+          _ = D * ∏ x ∈ (Finset.univ.filter fun x : α => cls x = q ∧ x ≠ root q), g q x := by
+            rw [hErase]
+            have hcond : (∏ x ∈
+                (Finset.univ.filter fun x : α => cls x = q ∧ x ≠ root q),
+                (if x = root q then D else g q x)) =
+                ∏ x ∈ (Finset.univ.filter fun x : α => cls x = q ∧ x ≠ root q), g q x := by
+              apply Finset.prod_congr rfl
+              intro x hx
+              simp [Finset.mem_filter.mp hx |>.2.2]
+            rw [hcond]
+            ac_rfl
+      exact hFiber
+    _ = D ^ Fintype.card β * ∏ q : β, ∏ x ∈
+          (Finset.univ.filter fun x : α => cls x = q ∧ x ≠ root q), g q x := by
+      rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
+
+
+private theorem gluedBlockParent_sweep_factor_product_eq {X α β : Type*}
+    [MetricSpace X] [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+    {A : Finset X} (val : α → X) (hval : ∀ x, val x ∈ A)
+    (cls : α → β) (q₀ : β) (root : β → α)
+    (hrootClass : ∀ q, cls (root q) = q) (parent : β → α → α)
+    (hparentClass : ∀ q x, cls x = q → cls (parent q x) = q)
+    (hparentRoot : ∀ q, parent q (root q) = root q)
+    (hreach : ∀ q x, cls x = q → ∃ n, (parent q)^[n] x = root q)
+    (hcross : ∀ q, q ≠ q₀ →
+      dist (val (root q₀)) (val (root q)) = Metric.diam (A : Set X)) :
+    ∏ x : α, (if x = root q₀ then Metric.diam (A : Set X) else
+      Metric.diam (insert (val (gluedBlockParent cls q₀ root parent x))
+        (val '' {y : α | ∃ n, (gluedBlockParent cls q₀ root parent)^[n] y = x}))) =
+      Metric.diam (A : Set X) ^ Fintype.card β *
+        ∏ q : β, ∏ x ∈ (Finset.univ.filter fun x : α => cls x = q ∧ x ≠ root q),
+          Metric.diam (insert (val (parent q x))
+            (val '' {y : α | cls y = q ∧ ∃ n, (parent q)^[n] y = x})) := by
+  classical
+  let D := Metric.diam (A : Set X)
+  let f : α → ℝ := fun x => if x = root q₀ then D else
+    Metric.diam (insert (val (gluedBlockParent cls q₀ root parent x))
+      (val '' {y : α | ∃ n, (gluedBlockParent cls q₀ root parent)^[n] y = x}))
+  let g : β → α → ℝ := fun q x => Metric.diam (insert (val (parent q x))
+    (val '' {y : α | cls y = q ∧ ∃ n, (parent q)^[n] y = x}))
+  have hfac : ∀ x, f x = if x = root (cls x) then D else g (cls x) x := by
+    intro x
+    by_cases hxroot : x = root (cls x)
+    · by_cases hq : cls x = q₀
+      · have hx : x = root q₀ := by simpa [hq] using hxroot
+        change (if x = root q₀ then D else _) =
+          (if x = root (cls x) then D else _)
+        rw [ite_eq_left hx, ite_eq_left hxroot]
+      · have hx0 : x ≠ root q₀ := by
+          intro hx
+          apply hq
+          rw [hx, hrootClass q₀]
+        have hfacx : Metric.diam (insert (val (gluedBlockParent cls q₀ root parent x))
+            (val '' {y : α | ∃ n,
+              (gluedBlockParent cls q₀ root parent)^[n] y = x})) = D := by
+          have hrootx : x = root (cls x) := hxroot
+          rw [hrootx]
+          exact gluedBlockParent_root_factor_eq_diam val hval cls q₀ root hrootClass
+            parent hparentClass hreach (cls x) hq (hcross (cls x) hq)
+        change (if x = root q₀ then D else _) =
+          (if x = root (cls x) then D else _)
+        rw [ite_eq_right hx0, ite_eq_left hxroot]
+        exact hfacx
+    · have hx0 : x ≠ root q₀ := by
+        intro hx
+        apply hxroot
+        have hcx : cls x = q₀ := by rw [hx, hrootClass]
+        calc
+          x = root q₀ := hx
+          _ = root (cls x) := by rw [hcx]
+      have hset := gluedBlockParent_nonroot_factor_set_eq val cls q₀ root hrootClass
+        parent hparentClass hparentRoot (cls x) x rfl hxroot
+      change (if x = root q₀ then D else _) =
+        (if x = root (cls x) then D else _)
+      rw [ite_eq_right hx0, ite_eq_right hxroot]
+      rw [hset]
+  have hprod := prod_fiber_roots cls root hrootClass D g f hfac
+  simpa only [f, g, D] using hprod
+
 
 private theorem reachable_in_induce_of_walk {V : Type*} (H T : SimpleGraph V)
     (P : V → Prop) [DecidablePred P]
