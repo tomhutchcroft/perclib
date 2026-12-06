@@ -32,6 +32,28 @@ def hypercubeCoordinateStep {m : ℕ} (a : Fin m) : Fin m → ZMod 2 :=
 def hypercubeWordValid {m n : ℕ} (w : Fin n → Fin m) : Prop :=
   (List.ofFn w).IsChain (fun a b => b ≠ a)
 
+/-- Relabel every coordinate in a word by a fixed permutation. -/
+def hypercubeWordRelabelEquiv {m n : ℕ} (σ : Equiv.Perm (Fin m)) :
+    (Fin n → Fin m) ≃ (Fin n → Fin m) where
+  toFun w k := σ (w k)
+  invFun w k := σ.symm (w k)
+  left_inv w := by funext k; simp
+  right_inv w := by funext k; simp
+
+/-- Coordinate relabeling preserves the non-backtracking condition. -/
+theorem hypercubeWordValid_relabel_iff {m n : ℕ} (σ : Equiv.Perm (Fin m))
+    (w : Fin n → Fin m) :
+    hypercubeWordValid (fun k => σ (w k)) ↔ hypercubeWordValid w := by
+  change List.IsChain (fun a b : Fin m => b ≠ a)
+      (List.ofFn fun k => σ (w k)) ↔
+    List.IsChain (fun a b : Fin m => b ≠ a) (List.ofFn w)
+  rw [List.ofFn_comp', List.isChain_map]
+  constructor
+  · intro h
+    exact h.imp (fun _ _ hab => (σ.injective.ne_iff).mp hab)
+  · intro h
+    exact h.imp (fun _ _ hab => (σ.injective.ne_iff).mpr hab)
+
 /-- The endpoint of a coordinate word, recorded as coordinate parities. -/
 def hypercubeWordEndpoint {m n : ℕ} (w : Fin n → Fin m) : Fin m → ZMod 2 :=
   ∑ k : Fin n, hypercubeCoordinateStep (w k)
