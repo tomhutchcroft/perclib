@@ -22,3 +22,9 @@ Licensing of this repository (DECISIONS.md, R-2, answered 12 and 21 November 202
    google-deepmind/formal-papers (PaperLib), Apache-2.0,
    PaperLib/Probability/CentralLimitTheorem/BerryEsseen/MethodOfMoments.lean
    at 642cfe616ff9cac7357068d0bb3f4043ef4a7be6.
+
+5. PercLib/Probability/RandomMeasure/FiniteMeasureEmbedding/Defs.lean and
+   ClosedEmbedding.lean are adapted from the Apache-2.0 PaperLib source
+   PaperLib/MeasureTheory/Measure/PolishFiniteMeasure.lean at revision
+   642cfe616ff9cac7357068d0bb3f4043ef4a7be6 (google-deepmind/formal-papers),
+   section AugmentedProbabilityEmbedding.
