@@ -20,6 +20,17 @@
 
 <p>The exact tail sum starts at $n=1$. A term at $n=0$ would add one in the first-moment identity. The cutoff hypothesis is stronger than a statement about logarithmic exponents alone.</p>
 
+## Moments at and below the tail exponent {#section-volume-endpoint}
+
+<p>Under the <a href="/tag/QT3F/">uniform volume cutoff bounds</a>, the endpoint moment satisfies $\mathbb E T_z^a\asymp\log z$. For every fixed $0&lt;k&lt;a$, $\mathbb E T_z^k\asymp1$. The logarithm comes from scales up to the cutoff.</p>
+
+<details><summary>Proof from the tail sum</summary>
+
+<p>For $k=a$, the increment $n^a-(n-1)^a$ is comparable to $n^{a-1}$, so the lower tail bound gives a constant times $\sum_{n\le z}1/n\asymp\log z$. The upper tail bound on $n\le z$ gives the same order. Above $z$, each block $2^jz&lt;n\le2^{j+1}z$ contributes at most a constant times $e^{-b2^j}$, using $\sum_{2^jz&lt;n\le2^{j+1}z}1/n\le C$. These blocks have bounded total contribution.</p>
+<p>For $0&lt;k&lt;a$, the upper tail bound gives a finite bound proportional to $\sum_{n\ge1}n^{k-a-1}$, uniformly in $z$. The lower bound $\mathbb E T_z^k\ge1$ follows from $T_z\ge1$.</p>
+
+</details>
+
 ## Consequences for volume exponents {#section-exponents}
 
 <a id="tag-ADN0" data-assertion="corollary" data-title="Volume scaling identities under cutoff and matching hypotheses"></a><p>Suppose the preceding bounds hold uniformly along a subcritical family, with $a=1/\delta$, $\delta&gt;1$, cutoff $z(\varepsilon)\asymp\varepsilon^{-\Delta}$ and $\Delta&gt;0$, where $\varepsilon\downarrow0$ measures distance from criticality. Then</p><div class="math-display">$$\chi(\varepsilon)\asymp\varepsilon^{-\gamma},\qquad \gamma=\frac{\delta-1}{\delta}\Delta,$$</div><p>and for each fixed $k&gt;1/\delta$,</p><div class="math-display">$$\mathbb E T_{z(\varepsilon)}^k\asymp\varepsilon^{-\gamma-(k-1)\Delta}.$$</div><p>If, in addition, a supercritical survival probability satisfies the separate matching assumption $\theta(\varepsilon)\asymp z(\varepsilon)^{-1/\delta}$, then its exponent is $\beta=\Delta/\delta$, and $\beta+\gamma=\Delta$.</p><p><em>Proof.</em> Substitute the cutoff scale into the moment estimate. The identity $k-1/\delta=(1-1/\delta)+(k-1)$ gives the displayed exponent. The additional matching assumption gives $\beta$ directly; adding the two exponents gives $\Delta$.</p><p>The subcritical tail bounds do not imply the supercritical matching assumption. It expresses additional information about how finite clusters and the infinite cluster fit together across the transition.</p>
