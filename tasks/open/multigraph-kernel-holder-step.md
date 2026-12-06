@@ -16,7 +16,7 @@ the connected vertex ordering and the higher-point decision-tree bound.
 
 ## Target
 
-Let G be a countable additive commutative group, K : G → ℝ≥0∞ a kernel,
+Let G be an additive commutative group, K : G → ℝ≥0∞ a kernel,
 and I a finite nonempty set of indices. For i ∈ I let aᵢ > 0 be real
 weights, put η = Σᵢ aᵢ, and assume S = Σ_z K(z)^η < ∞. For arbitrary
 positions xᵢ ∈ G prove

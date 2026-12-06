@@ -16,7 +16,7 @@ summation. This task is independent of the summation bound and ordering.
 
 ## Target
 
-Let G be a countable additive commutative group and V a finite type.
+Let G be an additive commutative group and V a type.
 For r : V let X_r be the subtype of tuples x : V → G with x(r) = 0.
 For any r,s : V the map from X_r to X_s sends x to
 y(v) = x(v) − x(s), and the inverse sends y to x(v) = y(v) − y(r).
