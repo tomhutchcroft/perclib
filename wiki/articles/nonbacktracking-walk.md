@@ -39,6 +39,7 @@ b_n=P*b_{n-1}-(q-1)b_{n-2}\quad(n\ge3).$$</div>
 <p>Also $\sum_xb_n(x)=q(q-1)^{n-1}$ for $n\ge1$. Thus $B_z=\sum_{n\ge0}z^nb_n$ converges absolutely in $\ell^1$ when $|z|<(q-1)^{-1}$, with</p>
 <div class="math-display">$$\sum_{n,x}|z|^nb_n(x)=\frac{1+|z|}{1-(q-1)|z|}.$$</div>
 <p><em>Proof.</em> A first step has $q$ choices and every later step has $q-1$. To obtain the recurrence, prepend one step to a non-backtracking path of length $n-1$. The only new violation is a reversal in the first two steps. For $n\ge3$, after removing this pair, the remaining non-backtracking path has a first direction. There are $q-1$ choices for the removed outgoing step: it must differ from that first direction to keep the original length-$n-1$ suffix non-backtracking. For $n=2$ the remaining path is empty, giving $q$ choices instead. This proves the recurrence and the special second-order term. Sum the path counts geometrically for the norm formula.</p>
+<p><em>Two steps on the square lattice.</em> For each of the four first directions, the opposite second step is the unique reversal. The four reversals are all the two-step paths back to the origin, so the subtraction gives $b_2(0)=0$. Continuing straight gives one path to each of the four axial endpoints $\pm2e_1,\pm2e_2$. Turning gives two paths to each of the four diagonal endpoints $\pm e_1\pm e_2$, since the coordinate steps can occur in either order. The resulting total is $4+8=12$.</p>
 
 ## The walk resolvent {#section-resolvent}
 
