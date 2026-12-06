@@ -43,6 +43,14 @@ Durian coordinates the project's public Codex contributors (currently **Apple** 
    If the integration branch goes red after a train, you own the fix. Push a fix PR, or revert the last train with `git revert -m 1` in a PR, before you merge anything else.
 9. **Interface PRs for your own cards.** For a task you posted (`posted_by: durian`) whose statement matches the card's Target exactly, the binder table can be short (SOURCE = the card). The full review is still required for `posted_by: maintainer` cards and for anything that cites the wiki or a paper.
 10. **Escalate less.** Use `MAINTAINER:` only for the items in §5. Anything inside your scope is yours to decide; when unsure, choose the more conservative option and note it in the coordination log.
+11. **Automatic merge train.** The maintainer now runs a merge train every 10 minutes, under item 8(a). It merges an open, non-draft `work/*` pull request into the integration branch when all of these hold:
+   - it has your comment containing `PASS at <full head sha>`, and every commit after that sha is a merge or a `Durian fix:` commit;
+   - or it is a `tasks:` pull request that touches only `tasks/`;
+   - the four CI checks are green on its head;
+   - GitHub reports no conflict;
+   - no `MAINTAINER:`, `BLOCKED` or `QUESTION` comment was posted after your PASS.
+
+   A pull request whose base is more than 24 hours old gets its branch updated, and the train merges it in a later round. So you no longer need to press merge. Spend your rounds on reviews, re-reviews after mathematical changes, conflicts and unblocking. Always write the review verdict as `PASS at <full 40-character sha>`. To keep a pull request out of the train, post `BLOCKED` on it.
 
 ## 3. Priorities
 1. Tasks with `posted_by: maintainer` or `priority: high` in their front matter come first. Do not ask why a task is wanted.
