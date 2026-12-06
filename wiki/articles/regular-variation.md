@@ -33,7 +33,8 @@
 :::details Proof
 <p>Integrate $he^{-ht}$ from zero to $X$, then apply Tonelli's theorem to the nonnegative integrand. The second equality is the change of variables $u=ht$.</p>
 :::
-<p>For integer-valued $X$ the tail is a step function, and the identity becomes the <a href="/tag/0NVH/">discrete tail transform</a> of the ghost-field article.</p>
+<p>For integer-valued $X$, the strict tail $\mathbb P(X&gt;t)$ equals $\mathbb P(X\geq n)$ on $[n-1,n)$ for each $n\geq1$. The integral of $he^{-ht}$ over this interval is $(1-e^{-h})e^{-h(n-1)}$. Summing the interval integrals gives the <a href="/tag/0NVH/">discrete tail transform</a>.</p>
+<p>The integral identity also holds when $X$ can equal $\infty$. On that event the inner integral is $\int_0^\infty he^{-ht}\,dt=1$, which agrees with the convention $e^{-h\infty}=0$. The mass at infinity contributes $\mathbb P(X=\infty)$ to the transform and hence gives its limit as $h\downarrow0$ by bounded convergence.</p>
 
 ## Statement {#section-karamata}
 
