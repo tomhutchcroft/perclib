@@ -7,6 +7,7 @@ module
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
+public import Mathlib.Topology.Constructions
 
 set_option linter.style.haveILetI false
 
@@ -20,32 +21,65 @@ compactly supported test integrals.
 @[expose] public section
 
 open MeasureTheory
+open Filter Topology
 open scoped CompactlySupported
 
 namespace PercLib.Probability.RandomMeasure
 
 /-- A measure that is finite on some neighborhood of each point. -/
-structure LocallyFiniteMeasure (X : Type*) [TopologicalSpace X] [MeasurableSpace X] where
-  toMeasure : Measure X
-  isLocallyFinite : IsLocallyFiniteMeasure toMeasure
-
-instance {X : Type*} [TopologicalSpace X] [MeasurableSpace X] : Coe (LocallyFiniteMeasure X)
-    (Measure X) := ⟨LocallyFiniteMeasure.toMeasure⟩
+def LocallyFiniteMeasure (X : Type*) [TopologicalSpace X] [MeasurableSpace X] :=
+  { μ : Measure X // IsLocallyFiniteMeasure μ }
 
 namespace LocallyFiniteMeasure
 
 variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X]
 
+/-- Coercion from a locally finite measure to its underlying measure. -/
+@[coe] def toMeasure (μ : LocallyFiniteMeasure X) : Measure X := μ.val
+
+instance instCoeOut : CoeOut (LocallyFiniteMeasure X) (Measure X) := ⟨toMeasure⟩
+
+instance instIsLocallyFiniteMeasure (μ : LocallyFiniteMeasure X) :
+    IsLocallyFiniteMeasure (μ : Measure X) := μ.property
+
+/-- The coercion to measures is injective. -/
+theorem toMeasure_injective : Function.Injective ((↑) : LocallyFiniteMeasure X → Measure X) :=
+  Subtype.coe_injective
+
+/-- Extensionality for bundled locally finite measures. -/
+@[ext] theorem ext {μ ν : LocallyFiniteMeasure X}
+    (h : ∀ s : Set X, MeasurableSet s → (μ : Measure X) s = (ν : Measure X) s) : μ = ν :=
+  toMeasure_injective (Measure.ext h)
+
+instance instZero : Zero (LocallyFiniteMeasure X) := ⟨⟨0, inferInstance⟩⟩
+
+instance instInhabited : Inhabited (LocallyFiniteMeasure X) := ⟨0⟩
+
+/-- The Dirac measure at a point, bundled as locally finite. -/
+noncomputable def dirac (x : X) : LocallyFiniteMeasure X := ⟨Measure.dirac x, inferInstance⟩
+
+@[simp, norm_cast] theorem toMeasure_dirac (x : X) :
+    ((dirac x : LocallyFiniteMeasure X) : Measure X) = Measure.dirac x := rfl
+
+@[simp, norm_cast] theorem toMeasure_zero : ((0 : LocallyFiniteMeasure X) : Measure X) = 0 := rfl
+
 /-- Compactly supported continuous tests are integrable against a locally finite measure. -/
 theorem integrable_testFunction [BorelSpace X] [T2Space X]
     (μ : LocallyFiniteMeasure X) (f : C_c(X, ℝ)) : Integrable (fun x => f x) μ.toMeasure := by
-  letI := μ.isLocallyFinite
   have hconst : LocallyIntegrable (fun _ : X => (1 : ℝ)) μ.toMeasure := locallyIntegrable_const 1
   simpa using hconst.integrable_smul_left_of_hasCompactSupport f.continuous f.hasCompactSupport
 
 /-- Evaluation of a locally finite measure on a compactly supported continuous test function. -/
 noncomputable def testIntegral (μ : LocallyFiniteMeasure X) (f : C_c(X, ℝ)) : ℝ :=
   ∫ x, f x ∂μ.toMeasure
+
+@[simp] theorem testIntegral_zero (f : C_c(X, ℝ)) :
+    testIntegral (0 : LocallyFiniteMeasure X) f = 0 := by
+  simp [testIntegral]
+
+@[simp] theorem testIntegral_dirac [OpensMeasurableSpace X] (x : X) (f : C_c(X, ℝ)) :
+    testIntegral (dirac x) f = f x := by
+  simp [testIntegral, MeasureTheory.integral_dirac' f x f.continuous.stronglyMeasurable]
 
 /-- The topology of convergence against all compactly supported continuous test functions. -/
 noncomputable instance instVagueTopology : TopologicalSpace (LocallyFiniteMeasure X) :=
@@ -55,6 +89,15 @@ theorem continuous_testIntegral (f : C_c(X, ℝ)) :
     Continuous (fun μ : LocallyFiniteMeasure X => testIntegral μ f) := by
   change Continuous ((fun g : C_c(X, ℝ) → ℝ => g f) ∘ testIntegral)
   exact (continuous_apply f).comp continuous_induced_dom
+
+/-- Vague convergence is exactly convergence of every compactly supported test integral. -/
+theorem tendsto_iff_forall_testIntegral_tendsto {ι : Type*} {l : Filter ι}
+    {μs : ι → LocallyFiniteMeasure X} {μ : LocallyFiniteMeasure X} :
+    Tendsto μs l (𝓝 μ) ↔ ∀ f : C_c(X, ℝ),
+      Tendsto (fun i => testIntegral (μs i) f) l (𝓝 (testIntegral μ f)) := by
+  have hind : IsInducing (fun ν : LocallyFiniteMeasure X => testIntegral ν) := ⟨rfl⟩
+  rw [hind.tendsto_nhds_iff, tendsto_pi_nhds]
+  rfl
 
 end LocallyFiniteMeasure
 end PercLib.Probability.RandomMeasure
