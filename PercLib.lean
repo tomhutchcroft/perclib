@@ -656,6 +656,8 @@ public import PercLib.Probability.ContourTree.Defs
 public import PercLib.Probability.CountableDivergence
 public import PercLib.Probability.HigherCorrelation.AnchoredRectangles
 public import PercLib.Probability.MixedHarris
+public import PercLib.Probability.RandomMeasure.LocallyFinite.Defs
+public import PercLib.Probability.RandomMeasure.LocallyFinite.Vague
 public import PercLib.Probability.ScalarMomentConvergence
 public import PercLib.Probability.Tags.CountableDivergence
 public import PercLib.Probability.BranchingRandomWalkMoment
