@@ -313,6 +313,7 @@ public import PercLib.Models.Planar.KestenBound
 public import PercLib.Models.Planar.RSW
 public import PercLib.Models.Planar.RSWKeyStep
 public import PercLib.Models.Planar.SelfDuality
+public import PercLib.Models.SelfAvoidingSusceptibilityRadius
 public import PercLib.Models.Site.Basic
 public import PercLib.Models.Site.Harris
 public import PercLib.Models.Site.SelfAvoiding
