@@ -408,4 +408,93 @@ theorem minimum_product_tree_path_threshold_iff {X : Type*} [MetricSpace X]
     exact (min_product_path_edges_le_dist hT hmin x y e p hp he).trans hxy
   · exact ultrametric_dist_le_of_walk_edges_le A hUltra t ht p
 
+def thresholdSubtree {X : Type*} [MetricSpace X] (A : Finset X)
+    (T : SimpleGraph A) (t : ℝ) : SimpleGraph A :=
+  T.deleteEdges {e | t < Sym2.lift
+    ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e}
+
+/-- The components of the threshold subgraph of a minimum-product tree are the
+distance-threshold classes of the ultrametric. -/
+private theorem thresholdSubtree_reachable_iff {X : Type*} [MetricSpace X]
+    {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet] (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤
+      ∏ e ∈ T'.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (t : ℝ) (ht : 0 ≤ t)
+    {x y : A} :
+    (thresholdSubtree A T t).Reachable x y ↔ dist (x : X) y ≤ t := by
+  classical
+  let w : Sym2 A → ℝ :=
+    Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩
+  constructor
+  · rintro ⟨q⟩
+    let qT := q.mapLe (SimpleGraph.deleteEdges_le _)
+    apply ultrametric_dist_le_of_walk_edges_le A hUltra t ht qT
+    intro e he
+    have hEdges : qT.edges = q.edges := by
+      dsimp [qT]
+      exact q.edges_mapLe_eq_edges _
+    have hmem : e ∈ (thresholdSubtree A T t).edgeSet :=
+      q.edges_subset_edgeSet (hEdges ▸ he)
+    have hmem' : e ∈ T.edgeSet ∧ ¬ t < w e := by
+      simpa [thresholdSubtree, w, SimpleGraph.edgeSet_deleteEdges, Set.mem_sdiff] using hmem
+    exact le_of_not_gt hmem'.2
+  · intro hxy
+    obtain ⟨p, hp, -⟩ := hT.existsUnique_path x y
+    have hpEdges := (minimum_product_tree_path_threshold_iff hT hmin hUltra t ht p hp).mp hxy
+    exact ⟨p.toDeleteEdges _ (by
+      intro e he hdel
+      exact (not_lt_of_ge (hpEdges e he)) hdel)⟩
+
+/-- Threshold classes in the ultrametric are in bijection with components of the corresponding
+threshold subgraph of a minimum-product tree. -/
+theorem threshold_subtree_component_card_eq_quotient_card {X : Type*} [MetricSpace X]
+    {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet] (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤
+      ∏ e ∈ T'.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (t : ℝ) (ht : 0 ≤ t)
+    (S : Setoid A) (hS : ∀ x y, S.r x y ↔ dist (x : X) y ≤ t)
+    [Fintype (Quotient S)] [Fintype ((thresholdSubtree A T t).ConnectedComponent)] :
+    Fintype.card ((thresholdSubtree A T t).ConnectedComponent) = Fintype.card (Quotient S) := by
+  classical
+  let H := thresholdSubtree A T t
+  let e : Quotient S ≃ Quotient H.reachableSetoid := Quotient.congr (Equiv.refl A) fun x y => by
+    change S.r x y ↔ H.Reachable x y
+    exact (hS x y).trans (thresholdSubtree_reachable_iff hT hmin hUltra t ht).symm
+  have e' : H.ConnectedComponent ≃ Quotient S := e.symm
+  exact Fintype.card_congr e'
+
+/-- In the threshold subgraph of a minimum-product tree, the number of retained edges plus the
+number of ultrametric threshold classes equals the number of vertices. -/
+theorem threshold_subtree_edge_count_add_class_count {X : Type*} [MetricSpace X]
+    {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet] (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤
+      ∏ e ∈ T'.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (t : ℝ) (ht : 0 ≤ t)
+    (S : Setoid A) (hS : ∀ x y, S.r x y ↔ dist (x : X) y ≤ t)
+    [Fintype (Quotient S)]
+    [Fintype ((thresholdSubtree A T t).edgeSet)]
+    [Fintype ((thresholdSubtree A T t).ConnectedComponent)] :
+    ((thresholdSubtree A T t).edgeFinset).card + Fintype.card (Quotient S) = Fintype.card A := by
+  let H := thresholdSubtree A T t
+  have hacyc : H.IsAcyclic :=
+    SimpleGraph.IsAcyclic.anti (SimpleGraph.deleteEdges_le _) hT.isAcyclic
+  have hforest := hacyc.ncard_edgeSet_add_card_connectedComponent
+  have hedge : H.edgeSet.ncard = H.edgeFinset.card := by
+    rw [← Set.ncard_coe_finset H.edgeFinset, H.coe_edgeFinset]
+  rw [hedge, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at hforest
+  rw [threshold_subtree_component_card_eq_quotient_card hT hmin hUltra t ht S hS] at hforest
+  simpa [H] using hforest
+
 end PercLib.Percolation.Bond
