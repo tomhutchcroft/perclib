@@ -90,6 +90,12 @@ theorem continuous_testIntegral (f : C_c(X, ℝ)) :
   change Continuous ((fun g : C_c(X, ℝ) → ℝ => g f) ∘ testIntegral)
   exact (continuous_apply f).comp continuous_induced_dom
 
+/-- Integration against a fixed compactly supported continuous test function is vaguely
+continuous. -/
+theorem continuous_integral (f : C_c(X, ℝ)) :
+    Continuous (fun μ : LocallyFiniteMeasure X => ∫ x, f x ∂(μ : Measure X)) := by
+  simpa [testIntegral] using continuous_testIntegral (X := X) f
+
 /-- Vague convergence is exactly convergence of every compactly supported test integral. -/
 theorem tendsto_iff_forall_testIntegral_tendsto {ι : Type*} {l : Filter ι}
     {μs : ι → LocallyFiniteMeasure X} {μ : LocallyFiniteMeasure X} :
@@ -98,6 +104,16 @@ theorem tendsto_iff_forall_testIntegral_tendsto {ι : Type*} {l : Filter ι}
   have hind : IsInducing (fun ν : LocallyFiniteMeasure X => testIntegral ν) := ⟨rfl⟩
   rw [hind.tendsto_nhds_iff, tendsto_pi_nhds]
   rfl
+
+/-- Vague convergence is equivalent to convergence against every compactly supported continuous
+real test function. -/
+theorem tendsto_iff_forall_integral_tendsto {ι : Type*} {l : Filter ι}
+    {μs : ι → LocallyFiniteMeasure X} {μ : LocallyFiniteMeasure X} :
+    Tendsto μs l (𝓝 μ) ↔ ∀ f : C_c(X, ℝ),
+      Tendsto (fun i => ∫ x, f x ∂(μs i : Measure X)) l
+        (𝓝 (∫ x, f x ∂(μ : Measure X))) := by
+  simpa [testIntegral] using tendsto_iff_forall_testIntegral_tendsto (X := X)
+    (μs := μs) (μ := μ)
 
 end LocallyFiniteMeasure
 end PercLib.Probability.RandomMeasure
