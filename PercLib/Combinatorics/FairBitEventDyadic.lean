@@ -60,7 +60,7 @@ theorem fairBitEvent_uniformOn_univ_ne_one_third {I : Type*} [Fintype I]
     have := congrArg (fun x : ℝ => x * (3 * (2 ^ Fintype.card I : ℕ))) hreal
     norm_num at this
     exact_mod_cast this
-  have hdiv : 3 ∣ 2 ^ Fintype.card I := ⟨E.card, by omega⟩
+  have hdiv : 3 ∣ 2 ^ Fintype.card I := ⟨E.card, by simpa [Nat.mul_comm] using hnat⟩
   have hdiv2 : 3 ∣ 2 := Nat.Prime.dvd_of_dvd_pow Nat.prime_three hdiv
   norm_num at hdiv2
 
