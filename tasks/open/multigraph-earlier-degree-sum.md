@@ -18,8 +18,11 @@ Supply the degree accounting in the reverse-elimination argument of
 
 For an equivalence e : Fin n ≃ V and a loopless multiplicity
 q : Sym2 V →₀ ℕ, write Q_j = Σ_{i<j} q({e i,e j}). Prove
-2 * (Σ_j Q_j) = Σ_x Σ_y q({x,y}). In particular, if all rows
-sum to D, prove 2 * (Σ_j Q_j) = n * D. For D > 0 derive
+2 * (Σ_j Q_j) = Σ_x Σ_y q({x,y}). For D : ℕ, express regularity as
+`rowSum (fun edge => (q edge : ℝ≥0∞)) x = (D : ℝ≥0∞)` for every x.
+Show that this is equivalent to the natural-valued finite row sum
+Σ_y q({x,y}) = D, using zero diagonal multiplicities, and deduce
+2 * (Σ_j Q_j) = n * D. For D > 0 derive
 Σ_j ((Q_j : ℝ) / D) = (n : ℝ) / 2.
 The zero-index summand vanishes, and the count identity includes empty
 and singleton label types. Diagonal multiplicities are zero and
@@ -41,8 +44,10 @@ identify the two off-diagonal sums.
 - [1EWL](../../wiki/articles/multipoint-trees.md#tag-1EWL), the earlier-degree
   count and normalized exponents.
 - The multiplicity convention in
-  `PercLib/Percolation/Bond/Multipoint/ThreePartMultigraph.lean` and
-  pinned Mathlib's finite sums and `Sym2` API. Search first for an existing
+  `PercLib/Percolation/Bond/Multipoint/ThreePartMultigraph.lean`.
+- The existing `PercLib.Percolation.Bond.rowSum` and `rowSum_def` in
+  `PercLib/Percolation/Bond/Basic.lean`. Reuse those for the off-diagonal row.
+- Pinned Mathlib's finite sums and `Sym2` API. Search first for an existing
   weighted handshaking or strict-order sum identity.
 
 ## Stop condition
