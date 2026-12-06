@@ -126,11 +126,53 @@ private theorem dist_mem_ultrametricThresholdList {X : Type*} [MetricSpace X]
   simp only [ultrametricThresholdList, Finset.mem_sort, Finset.mem_union]
   exact Or.inl (Finset.mem_image.mpr ⟨(x, y), Finset.mem_univ _, rfl⟩)
 
+private theorem dist_mem_ultrametricThresholdList_of_subset {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A B : Finset X} (hBA : B ⊆ A) (x y : B) :
+    dist (x : X) y ∈ ultrametricThresholdList A := by
+  classical
+  simp only [ultrametricThresholdList, Finset.mem_sort, Finset.mem_union]
+  apply Or.inl
+  apply Finset.mem_image.mpr
+  refine ⟨(⟨x, hBA x.property⟩, ⟨y, hBA y.property⟩), Finset.mem_univ _, ?_⟩
+  rfl
+
 private theorem diam_mem_ultrametricThresholdList {X : Type*} [MetricSpace X]
     [DecidableEq X] (A : Finset X) :
     Metric.diam (A : Set X) ∈ ultrametricThresholdList A := by
   classical
   simp [ultrametricThresholdList]
+
+private theorem diam_mem_ultrametricThresholdList_of_subset {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A B : Finset X} (hB : 2 ≤ B.card) (hBA : B ⊆ A) :
+    Metric.diam (B : Set X) ∈ ultrametricThresholdList A := by
+  classical
+  let D : Finset ℝ := Finset.univ.image fun p : B × B => dist (p.1 : X) p.2
+  have hD : D.Nonempty := by
+    obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < B.card)
+    exact ⟨dist (⟨x, hx⟩ : B) (⟨x, hx⟩ : B), Finset.mem_image.mpr
+      ⟨(⟨x, hx⟩, ⟨x, hx⟩), Finset.mem_univ _, rfl⟩⟩
+  let M := D.max' hD
+  have hMnonneg : 0 ≤ M := by
+    change 0 ≤ D.max' hD
+    obtain ⟨p, hp⟩ := Finset.mem_image.mp (Finset.max'_mem D hD)
+    rw [← hp.2]
+    exact dist_nonneg
+  have hdiam_le : Metric.diam (B : Set X) ≤ M := by
+    apply Metric.diam_le_of_forall_dist_le hMnonneg
+    intro x hx y hy
+    apply Finset.le_max'
+    exact Finset.mem_image.mpr ⟨(⟨x, hx⟩, ⟨y, hy⟩), Finset.mem_univ _, rfl⟩
+  have hM_le : M ≤ Metric.diam (B : Set X) := by
+    apply Finset.max'_le
+    intro d hd
+    obtain ⟨p, -, rfl⟩ := Finset.mem_image.mp hd
+    exact Metric.dist_le_diam_of_mem (B.finite_toSet.isBounded) p.1.property p.2.property
+  have heq : Metric.diam (B : Set X) = M := le_antisymm hdiam_le hM_le
+  rw [heq]
+  change D.max' hD ∈ ultrametricThresholdList A
+  obtain ⟨p, -, hp⟩ := Finset.mem_image.mp (Finset.max'_mem D hD)
+  rw [← hp]
+  exact dist_mem_ultrametricThresholdList_of_subset hBA p.1 p.2
 
 private theorem ultrametricThresholdList_le_diam {X : Type*} [MetricSpace X]
     [DecidableEq X] (A : Finset X) {t : ℝ} (ht : t ∈ ultrametricThresholdList A) :
