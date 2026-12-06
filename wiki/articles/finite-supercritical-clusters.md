@@ -526,10 +526,10 @@ t=\frac{2}{d-2}\varepsilon+O(\varepsilon^2).$$</div>
 ## Closing a long path with a short connection {#section-expander-cycle-connector}
 
 <a id="tag-F067" data-assertion="proposition" data-title="A bounded-length connector between distant points of a path forces a long cycle even when it meets the path again"></a>
-<p>Let $P=(v_0,\ldots,v_m)$ be a simple path in a simple graph. Suppose a simple path $Q$ of at most $\ell\ge1$ edges joins $v_a$ to $v_b$, where $D=|b-a|>\ell$. Then $P\cup Q$ contains a simple cycle of at least $D/\ell$ edges. No restriction is imposed on the other intersections of $Q$ with $P$.</p>
+<p>Let $P=(v_0,\ldots,v_m)$ be a simple path in a simple graph. Suppose a simple path $Q$ of at most $\ell\ge1$ edges joins $v_a$ to $v_b$, where $D=|b-a|>\ell$. Then $P\cup Q$ contains a simple cycle $C$ with $D\le\ell|C|$, where $|C|$ is its number of edges (equivalently, $|C|\ge D/\ell$). No restriction is imposed on the other intersections of $Q$ with $P$.</p>
 <p><em>Proof.</em> List the successive vertices of $Q$ which lie on $P$, and let their indices along $P$ be $i_0=a,i_1,\ldots,i_s=b$. Consecutive intersections use at least one edge of $Q$, so $s\le\ell$. The triangle inequality gives</p>
 <div class="math-display">$$D\le\sum_{j=1}^s|i_j-i_{j-1}|.$$</div>
-<p>Some consecutive pair therefore has index difference at least $D/\ell>1$. The intervening segment of $Q$ has no internal vertex on $P$. Together with the segment of $P$ between its endpoints, it forms a simple cycle. The latter segment already has at least $D/\ell$ edges; an edge shared with $P$ cannot be the chosen connector segment, since then the index difference would be one.</p>
+<p>Since there are at most $\ell$ summands, some consecutive pair has index gap $g=|i_j-i_{j-1}|$ with $D\le\ell g$. Since $D>\ell$, we have $g>1$. The intervening segment of $Q$ has no internal vertex on $P$. Together with the segment of $P$ between its endpoints, it forms a simple cycle $C$. That segment of $P$ already has $g$ edges, so $D\le\ell g\le\ell|C|$. In particular, the chosen connector segment cannot be a single edge shared with $P$, since then the index gap would be one.</p>
 
 ## Linear paths and cycles in the giant {#section-expander-linear-cycles}
 
