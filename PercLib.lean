@@ -39,7 +39,6 @@ public import PercLib.Analysis.LatticeStepCovariance
 public import PercLib.Analysis.LatticeStepExponentialTilt
 public import PercLib.Analysis.LatticeStepFourierStrictModulus
 public import PercLib.Analysis.LatticeTiltedConvolutionPowers
-public import PercLib.Analysis.MultigraphKernelHolderStep
 public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
 public import PercLib.Analysis.LogCorrectedKillingAsymptotics
@@ -50,6 +49,7 @@ public import PercLib.Analysis.MobiusMultipointClassification
 public import PercLib.Analysis.ModelNorm.Defs
 public import PercLib.Analysis.MomentHierarchy
 public import PercLib.Analysis.MonotoneDerivLimit
+public import PercLib.Analysis.MultigraphKernelHolderStep
 public import PercLib.Analysis.MultiplicativeDecrement
 public import PercLib.Analysis.NonbacktrackingLatticeCounts
 public import PercLib.Analysis.PowerLawConvolution
