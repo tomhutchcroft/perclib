@@ -33,7 +33,11 @@ Licensing of this repository (DECISIONS.md, R-2, answered 12 and 21 November 202
    PaperLib/MeasureTheory/Measure/PolishFiniteMeasure.lean at revision
    642cfe616ff9cac7357068d0bb3f4043ef4a7be6 (google-deepmind/formal-papers),
    section AugmentedProbabilityEmbedding.
-6. PercLib/Probability/ProkhorovSubsequence.lean adapts material from
+6. PercLib/Probability/CharFunApproximation.lean is adapted from PaperLib
+   (Apache-2.0), google-deepmind/formal-papers revision
+   642cfe616ff9cac7357068d0bb3f4043ef4a7be6, file
+   PaperLib/Probability/CentralLimitTheorem/CharFunApproximation.lean.
+7. PercLib/Probability/ProkhorovSubsequence.lean adapts material from
    google-deepmind/formal-papers (PaperLib), Apache-2.0,
    PaperLib/Probability/FunctionalLimit/ContinuousMapping.lean
    at 642cfe616ff9cac7357068d0bb3f4043ef4a7be6, section SubseqCriterion.
