@@ -17,3 +17,9 @@ Licensing of this repository (DECISIONS.md, R-2, answered 12 and 21 November 202
    is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0),
    https://creativecommons.org/licenses/by/4.0/ . The wiki's build code and
    tooling are Apache-2.0. See wiki/NOTICE.
+
+4. PercLib/Probability/RandomMeasure/FiniteMeasureEmbedding/Defs.lean and
+   ClosedEmbedding.lean are adapted from the Apache-2.0 PaperLib source
+   PaperLib/MeasureTheory/Measure/PolishFiniteMeasure.lean at revision
+   642cfe616ff9cac7357068d0bb3f4043ef4a7be6 (google-deepmind/formal-papers),
+   section AugmentedProbabilityEmbedding.
