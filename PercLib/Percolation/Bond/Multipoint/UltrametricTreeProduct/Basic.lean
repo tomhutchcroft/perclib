@@ -1728,6 +1728,76 @@ private theorem exists_three_class_union_partition {X : Type*} [DecidableEq X]
   refine ⟨P, Q, R, hcover, hPQ, hQR, hRP, hP, hQ, hR, hPsat, hQsat, hRsat, ?_⟩
   simpa only [q, Finset.card_univ] using hcountImage
 
+/-- If a finite set has exactly two equivalence classes and at least three elements, one class
+contains at least two elements. -/
+private theorem exists_two_class_partition_with_nonsingleton_class {X : Type*}
+    [DecidableEq X] (A : Finset X) (S : Setoid A) [Fintype (Quotient S)]
+    [DecidableEq (Quotient S)] (hquot : Fintype.card (Quotient S) = 2)
+    (hA : 3 ≤ A.card) :
+    ∃ B C : Finset A,
+      B ∪ C = Finset.univ ∧ Disjoint B C ∧ B.Nonempty ∧ C.Nonempty ∧ 2 ≤ B.card := by
+  classical
+  have hlabelsCard : 1 < (Finset.univ : Finset (Quotient S)).card := by
+    rw [Finset.card_univ, hquot]
+    omega
+  obtain ⟨a, b, ha, hb, hab⟩ :=
+    (Finset.one_lt_card_iff (s := (Finset.univ : Finset (Quotient S)))).mp hlabelsCard
+  have hlabels : (Finset.univ : Finset (Quotient S)) = {a, b} := by
+    ext z
+    constructor
+    · intro _
+      by_cases hza : z = a
+      · simp [hza]
+      · by_cases hzb : z = b
+        · simp [hzb]
+        · have hznot : z ∉ ({a, b} : Finset (Quotient S)) := by
+            simp [Finset.mem_insert, Finset.mem_singleton, hza, hzb]
+          have htriple : ({a, b, z} : Finset (Quotient S)) = insert z {a, b} := by
+            ext w
+            simp only [Finset.mem_insert, Finset.mem_singleton]
+            tauto
+          have hthree : 3 ≤ ({a, b, z} : Finset (Quotient S)).card := by
+            rw [htriple, Finset.card_insert_of_notMem hznot,
+              Finset.card_pair_eq_two_iff.mpr hab]
+          have hle := Finset.card_le_card (Finset.subset_univ ({a, b, z} : Finset (Quotient S)))
+          rw [Finset.card_univ, hquot] at hle
+          omega
+    · intro _
+      simp
+  let q : A → Quotient S := Quotient.mk S
+  let B : Finset A := Finset.univ.filter (fun x => q x = a)
+  let C : Finset A := Finset.univ.filter (fun x => q x = b)
+  have hcover : B ∪ C = Finset.univ := by
+    ext x
+    have hxlabels : q x ∈ ({a, b} : Finset (Quotient S)) := by
+      rw [← hlabels]
+      exact Finset.mem_univ _
+    simpa [B, C, q] using hxlabels
+  have hBC : Disjoint B C := by
+    apply Finset.disjoint_left.mpr
+    intro x hxB hxC
+    have hqa := (Finset.mem_filter.mp hxB).2
+    have hqb := (Finset.mem_filter.mp hxC).2
+    exact hab (hqa.symm.trans hqb)
+  have hB : B.Nonempty := by
+    obtain ⟨x, hx⟩ := Quotient.mk_surjective a
+    exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩⟩
+  have hC : C.Nonempty := by
+    obtain ⟨x, hx⟩ := Quotient.mk_surjective b
+    exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩⟩
+  have hcardSum : B.card + C.card = A.card := by
+    have := congrArg Finset.card hcover
+    rw [Finset.card_union_of_disjoint hBC] at this
+    simpa using this
+  by_cases hBcard : 2 ≤ B.card
+  · exact ⟨B, C, hcover, hBC, hB, hC, hBcard⟩
+  · have hCcard : 2 ≤ C.card := by
+      have hCpos : 0 < C.card := Finset.card_pos.mpr hC
+      omega
+    have hcover' : C ∪ B = Finset.univ := by
+      simpa [Finset.union_comm] using hcover
+    exact ⟨C, B, hcover', hBC.symm, hC, hB, hCcard⟩
+
 private theorem sum_three_weighted_coefficients_le {K : ℕ} (c₁ c₂ c₃ c g : ℕ → ℝ)
     (hcoeff : ∀ i ∈ Finset.Ico 0 K, c₁ i + c₂ i + c₃ i ≤ 2 * c i)
     (hzero : c₁ 0 + c₂ 0 + c₃ 0 = 2 * c 0)
