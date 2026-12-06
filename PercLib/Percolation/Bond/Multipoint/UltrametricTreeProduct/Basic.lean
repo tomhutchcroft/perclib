@@ -366,6 +366,46 @@ private theorem exists_two_class_union_partition {α : Type*} [Fintype α] [Deci
     rw [hPs]
   exact ⟨P, Q, hcover, hPQ, hP, hQ, hPsat, hQsat⟩
 
+private theorem combine_nested_two_partitions {α : Type*} [Fintype α] [DecidableEq α]
+    (B C : Finset α) (hcover : B ∪ C = Finset.univ) (hBC : Disjoint B C)
+    (hC : C.Nonempty)
+    (U V : Finset B) (hinner : U ∪ V = Finset.univ) (hUV : Disjoint U V)
+    (hU : U.Nonempty) (hV : V.Nonempty) :
+    ∃ P Q R : Finset α,
+      P ∪ Q ∪ R = Finset.univ ∧ Disjoint P Q ∧ Disjoint Q R ∧ Disjoint R P ∧
+      P.Nonempty ∧ Q.Nonempty ∧ R.Nonempty := by
+  classical
+  let P : Finset α := U.image fun x : B => (x : α)
+  let Q : Finset α := V.image fun x : B => (x : α)
+  let R : Finset α := C
+  have hunivImage : (Finset.univ : Finset B).image (fun x : B => (x : α)) = B := by
+    ext x
+    simp
+  have hPQcover : P ∪ Q = B := by
+    calc
+      P ∪ Q = (U ∪ V).image (fun x : B => (x : α)) := by
+        simp [P, Q, Finset.image_union]
+      _ = _ := by rw [hinner, hunivImage]
+  have hPQ : Disjoint P Q := by
+    rw [Finset.disjoint_image (f := fun x : B => (x : α)) Subtype.val_injective]
+    exact hUV
+  have hQR : Disjoint Q R := by
+    apply Finset.disjoint_left.mpr
+    intro x hxQ hxR
+    rcases Finset.mem_image.mp hxQ with ⟨y, hy, rfl⟩
+    exact (Finset.disjoint_left.mp hBC) y.property hxR
+  have hRP : Disjoint R P := by
+    apply Finset.disjoint_left.mpr
+    intro x hxR hxP
+    rcases Finset.mem_image.mp hxP with ⟨y, hy, rfl⟩
+    exact (Finset.disjoint_left.mp hBC) y.property hxR
+  have hP : P.Nonempty := hU.image _
+  have hQ : Q.Nonempty := hV.image _
+  have hR : R.Nonempty := hC
+  refine ⟨P, Q, R, ?_, hPQ, hQR, hRP, hP, hQ, hR⟩
+  rw [hPQcover]
+  simpa [R] using hcover
+
 /-- For three subsets covering a finite type, the sum of their three pairwise-union cardinalities
 is at least twice the cardinality of the whole type. -/
 theorem pairwise_union_card_bound {Q : Type*} [Fintype Q] [DecidableEq Q]
