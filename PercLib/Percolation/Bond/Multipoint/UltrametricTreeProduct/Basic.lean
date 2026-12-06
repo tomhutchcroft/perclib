@@ -591,6 +591,31 @@ private theorem gluedBlockParent_reaches_root {α β : Type*} [DecidableEq α] [
   exact hrec (Classical.choose (hreach (cls x) x rfl)) (cls x) x rfl
     (Classical.choose_spec (hreach (cls x) x rfl))
 
+private theorem gluedBlockParent_iterate_eq_local {α β : Type*} [DecidableEq α]
+    [DecidableEq β] (cls : α → β) (q₀ : β) (root : β → α)
+    (parent : β → α → α)
+    (hparentClass : ∀ q x, cls x = q → cls (parent q x) = q)
+    (q : β) (x : α) (hcx : cls x = q) (n : ℕ)
+    (havoid : ∀ j ≤ n, (parent q)^[j] x ≠ root q) :
+    (gluedBlockParent cls q₀ root parent)^[n] x = (parent q)^[n] x := by
+  induction n generalizing q x with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
+    have hxroot : x ≠ root q := by
+      intro h
+      exact havoid 0 (by omega) (by simpa using h)
+    have hstep : gluedBlockParent cls q₀ root parent x = parent q x := by
+      by_cases hq : q = q₀
+      · subst q
+        simp [gluedBlockParent, hq]
+      · simp [gluedBlockParent, hcx, hq, hxroot]
+    rw [hstep]
+    apply ih
+    · exact hparentClass q x hcx
+    · intro j hj
+      apply havoid (j + 1) (by omega)
+
 private theorem reachable_in_induce_of_walk {V : Type*} (H T : SimpleGraph V)
     (P : V → Prop) [DecidablePred P]
     (hEdge : ∀ ⦃x y⦄, H.Adj x y → T.Adj x y)
