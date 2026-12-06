@@ -175,6 +175,7 @@ G_p(x)=\sum_{n=0}^{\infty}p^{*n}(x).$$</div>
 \frac{\Gamma(d/2-1)}{2\pi^{d/2}\sqrt{\det\Sigma}}
 \bigl(x^{\mathsf T}\Sigma^{-1}x\bigr)^{1-d/2}.$$</div>
 <p>The equivalent holds along arbitrary lattice directions. No aperiodicity assumption is needed. In particular $G_p(x)\asymp\|x\|_2^{2-d}$ outside a fixed ball.</p>
+<p>For example, in $d\geq3$ the symmetric nearest-neighbour walk has Fourier transform $\varphi_0(\theta)=d^{-1}\sum_{j=1}^d\cos\theta_j$. Its modulus is one both at the torus origin and at $(\pi,\ldots,\pi)$, where it equals $-1$. For its half-lazy version, the transform is $\varphi(\theta)=(1+\varphi_0(\theta))/2$: it is zero at $(\pi,\ldots,\pi)$ and has modulus one only at the origin. Indeed, an average of numbers in $[-1,1]$ has modulus one only when they are all $1$ or all $-1$; after adding laziness, only the all-$1$ case can give modulus one.</p>
 <p><em>Proof.</em> Symmetry gives mean zero. If $v^{\mathsf T}\Sigma v=0$, then $v\cdot z=0$ for every supported step; the generating assumption forces $v=0$.</p>
 <p>We can first make the walk lazy. For $q=(\delta_0+p)/2$, the binomial expansion and Tonelli give</p>
 <div class="math-display">$$G_q(x)=\sum_{k\geq0}p^{*k}(x)
