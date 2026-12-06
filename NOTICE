@@ -12,6 +12,11 @@ Licensing of this repository (DECISIONS.md, R-2, answered 12 and 21 November 202
    retained in third_party/percolation/, and the exact source revisions are in
    each file header and in docs/UPSTREAM_REUSE.md.
 
+   PercLib/Probability/ContourTree/Defs.lean adapts material from
+   google-deepmind/formal-papers (PaperLib), Apache-2.0,
+   PaperLib/Probability/BrownianExcursion/ContinuumRandomTree.lean
+   at 642cfe616ff9cac7357068d0bb3f4043ef4a7be6.
+
 3. The wiki prose in wiki/ (articles, reading maps, errata, records, COVERAGE.md
    and descriptive text) is (c) Tom Hutchcroft and the PercLib contributors and
    is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0),
@@ -23,7 +28,12 @@ Licensing of this repository (DECISIONS.md, R-2, answered 12 and 21 November 202
    PaperLib/Probability/CentralLimitTheorem/BerryEsseen/MethodOfMoments.lean
    at 642cfe616ff9cac7357068d0bb3f4043ef4a7be6.
 
-5. PercLib/Probability/ProkhorovSubsequence.lean adapts material from
+5. PercLib/Probability/RandomMeasure/FiniteMeasureEmbedding/Defs.lean and
+   ClosedEmbedding.lean are adapted from the Apache-2.0 PaperLib source
+   PaperLib/MeasureTheory/Measure/PolishFiniteMeasure.lean at revision
+   642cfe616ff9cac7357068d0bb3f4043ef4a7be6 (google-deepmind/formal-papers),
+   section AugmentedProbabilityEmbedding.
+6. PercLib/Probability/ProkhorovSubsequence.lean adapts material from
    google-deepmind/formal-papers (PaperLib), Apache-2.0,
    PaperLib/Probability/FunctionalLimit/ContinuousMapping.lean
    at 642cfe616ff9cac7357068d0bb3f4043ef4a7be6, section SubseqCriterion.

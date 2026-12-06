@@ -72,6 +72,23 @@ P_{2t+1}(0,e_1)\le C_am^{-a-1}.$$</div>
 <p><em>Proof.</em> A vertex outside the explored ball enters the next sphere if at least one of its $a_v$ incoming edges is open. Apply $1-(1-p)^a\ge ap-\binom a2p^2$ and sum. Each unordered pair of frontier vertices contributes once for each of its common neighbours outside the ball. Hypercube vertices at distance two have exactly two common neighbours. A good pair already has one inside, so contributes at most one; every other pair contributes at most two.</p>
 <p>The distinction is necessary. In $Q_4$, identify a vertex with its set of nonzero coordinates. Take root $34$ and expose the two open paths $34,4,14,1$ and $34,3,23,2$, closing every other edge incident to their vertices at depths zero, one and two. Then $F=\{1,2\}$ and both common neighbours $\varnothing,12$ are undiscovered. There are six fresh incident edges and two double contacts, so the conditional expectation of the next sphere is $6p-2p^2$. Counting just one contact gives the false lower bound $6p-p^2$ for $0<p<1$. The <a href="/errata/hofstad-nachmias-unlacing/#two-common-neighbours">source entry</a> gives the version and locator.</p>
 
+## Fluctuations of the next sphere {#section-next-sphere-fluctuations}
+
+<p>In the <a href="/tag/N19V/">frontier exposure</a>, fix a history of positive probability and write $q_v=1-(1-p)^{a_v}$ for each vertex $v$ outside the explored ball. The conditional law of $|S_k|$ is the law of a sum of independent Bernoulli variables with parameters $q_v$. If $\mu=\sum_vq_v$, then</p>
+<div class="math-display">$$
+\operatorname{Var}_p(|S_k|\mid\mathcal H_{k-1})
+=\sum_vq_v(1-q_v)\le\mu,
+\qquad
+\mathbb P_p\bigl(\bigl||S_k|-\mu\bigr|\ge t\mid\mathcal H_{k-1}\bigr)
+\le\min\{1,\mu/t^2\}\quad(t&gt;0).
+$$</div>
+
+<details><summary>Proof by grouping unrevealed edges by their outside endpoints</summary>
+
+<p>For each outside vertex, group all edges joining it to the frontier. These edges are unrevealed. The groups for two distinct outside vertices are disjoint, even if the vertices have a common neighbour in the frontier. The event that an outside vertex joins $S_k$ depends only on its own group, through the event that at least one edge is open. The conditional product law of the unrevealed edges gives independence across groups. Taking the variance of the sum and using Chebyshev's inequality gives the bounds, including the empty-frontier case $\mu=0$.</p>
+
+</details>
+
 ## Growth before the ball is large {#section-growth}
 
 <a id="tag-JQGZ" data-assertion="theorem" data-title="Expected intrinsic spheres grow up to the square-root volume threshold"></a>
