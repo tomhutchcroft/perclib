@@ -240,6 +240,14 @@ public import PercLib.Models.Planar.Arms.ConnectionComparison
 public import PercLib.Models.Planar.Arms.CorridorGluing
 public import PercLib.Models.Planar.Arms.Defs
 public import PercLib.Models.Planar.Arms.Extendability
+public import PercLib.Models.Planar.Arms.FiveArmCounting
+public import PercLib.Models.Planar.Arms.FiveArmExponent
+public import PercLib.Models.Planar.Arms.FiveArmFrontier
+public import PercLib.Models.Planar.Arms.FiveArmLowest
+public import PercLib.Models.Planar.Arms.FiveArmPairs
+public import PercLib.Models.Planar.Arms.FiveArmSubfamilies
+public import PercLib.Models.Planar.Arms.FiveArmTopology
+public import PercLib.Models.Planar.Arms.FiveArmUpperBound
 public import PercLib.Models.Planar.Arms.HalfCapGluing
 public import PercLib.Models.Planar.Arms.HalfFirstGluing
 public import PercLib.Models.Planar.Arms.HalfGluing
