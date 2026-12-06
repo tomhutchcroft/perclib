@@ -268,6 +268,55 @@ private def ultrametricStrictThresholdSetoid {X : Type*} [MetricSpace X]
   ⟨fun x y => dist (x : X) y < t,
     dist_lt_equivalence_of_ultrametric_on_finset A hUltra t ht⟩
 
+private noncomputable def strictDiameterBlock {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hDpos : 0 < Metric.diam (A : Set X))
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) : Finset A := by
+  classical
+  exact Finset.univ.filter fun x : A =>
+    Quotient.mk (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos) x = q
+
+private theorem mem_strictDiameterBlock {X : Type*} [MetricSpace X] [DecidableEq X]
+    (A : Finset X) (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hDpos : 0 < Metric.diam (A : Set X))
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) (x : A) :
+    x ∈ strictDiameterBlock A hUltra hDpos q ↔
+      Quotient.mk (ultrametricStrictThresholdSetoid A hUltra
+        (Metric.diam (A : Set X)) hDpos) x = q := by
+  classical
+  simp [strictDiameterBlock]
+
+private theorem strictDiameterBlock_nonempty {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hDpos : 0 < Metric.diam (A : Set X))
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) :
+    (strictDiameterBlock A hUltra hDpos q).Nonempty := by
+  classical
+  obtain ⟨x, hx⟩ := Quotient.exists_rep q
+  exact ⟨x, (mem_strictDiameterBlock A hUltra hDpos q x).2 hx⟩
+
+private theorem inducedStrictDiameterBlockEdgeFinset_mem_iff {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X} (hUltra : ∀ x ∈ A, ∀ y ∈ A,
+      ∀ z ∈ A, dist x z ≤ max (dist x y) (dist y z))
+    (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A} [DecidableRel T.Adj]
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))
+    [DecidablePred (fun x : A => Quotient.mk _ x = q)] (e : Sym2 A) :
+    e ∈ (T.induce {x : A | Quotient.mk _ x = q}).edgeFinset.map
+        (Function.Embedding.subtype (· ∈ {x : A | Quotient.mk _ x = q})).sym2Map ↔
+      e ∈ T.edgeFinset ∧ ∀ x ∈ e.toFinset, Quotient.mk _ x = q := by
+  classical
+  rw [SimpleGraph.map_edgeFinset_induce (G := T)
+    (s := {x : A | Quotient.mk _ x = q})]
+  simp only [Finset.mem_inter, Finset.mem_sym2_iff, Set.mem_toFinset,
+    Sym2.mem_toFinset, Set.mem_ofPred_eq]
+
+
 private theorem exists_pair_dist_eq_diam {X : Type*} [MetricSpace X] [DecidableEq X]
     (A : Finset X) (hA : 2 ≤ A.card) :
     ∃ x y : A, dist (x : X) y = Metric.diam (A : Set X) := by
