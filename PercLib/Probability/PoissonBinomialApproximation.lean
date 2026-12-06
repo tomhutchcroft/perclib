@@ -16,6 +16,8 @@ public import Mathlib.Topology.MetricSpace.Basic
 
 * `tendsto_measureReal_uniform_of_bound`: a uniform eventwise probability bound tending to zero
   gives convergence uniformly over all measurable events.
+* `tendsto_poissonBinomial_error_bound`: convergence of the means and vanishing squared
+  probabilities make the eventwise error bound tend to zero.
 -/
 
 public section
@@ -36,4 +38,19 @@ theorem tendsto_measureReal_uniform_of_bound {μ ν : ℕ → Measure ℕ} {b : 
     rw [dist_eq_norm, Real.norm_eq_abs, sub_zero] at hn
     exact (abs_lt.mp hn).2
   exact (hbound n A).trans_lt hn'
+
+/-- The error term in the Poisson-binomial approximation tends to zero when the means converge
+and the sums of squared probabilities vanish. -/
+theorem tendsto_poissonBinomial_error_bound {ι : ℕ → Type*} [∀ n, Fintype (ι n)]
+    (p : ∀ n, ι n → unitInterval) {r : ℝ}
+    (hmean : Tendsto (fun n => ∑ i, (p n i : ℝ)) atTop (𝓝 r))
+    (hsquare : Tendsto (fun n => ∑ i, (p n i : ℝ) ^ 2) atTop (𝓝 0)) :
+    Tendsto (fun n => |(∑ i, (p n i : ℝ)) - r| + ∑ i, (p n i : ℝ) ^ 2)
+      atTop (𝓝 0) := by
+  have hdiff : Tendsto (fun n => (∑ i, (p n i : ℝ)) - r) atTop (𝓝 0) := by
+    simpa using hmean.sub_const r
+  have habs : Tendsto (fun n => |(∑ i, (p n i : ℝ)) - r|) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using
+      continuous_abs.continuousAt.tendsto.comp hdiff
+  simpa using habs.add hsquare
 
