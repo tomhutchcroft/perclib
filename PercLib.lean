@@ -630,11 +630,13 @@ public import PercLib.Probability.AdjacentKernelEnergy
 public import PercLib.Probability.BKEndpoints
 public import PercLib.Probability.BKLowDensity
 public import PercLib.Probability.BernoulliDivergence
+public import PercLib.Probability.ConditionalBinomialMaximum
 public import PercLib.Probability.CountableDivergence
 public import PercLib.Probability.MixedHarris
 public import PercLib.Probability.Tags.CountableDivergence
 public import PercLib.Probability.BranchingRandomWalkMoment
 public import PercLib.Probability.BranchingWalkCollisions
+public import PercLib.Probability.BranchingWalkSecondOccupation
 public import PercLib.Probability.CapMoment
 public import PercLib.Probability.Characterization
 public import PercLib.Probability.ChiSquareDeterminacy
@@ -653,6 +655,7 @@ public import PercLib.Probability.Coupling.Monotone
 public import PercLib.Probability.CouplingRatio
 public import PercLib.Probability.CovarianceRusso
 public import PercLib.Probability.CramerRao
+public import PercLib.Probability.CriticalBinomialSurvivalCorrection
 public import PercLib.Probability.Cylinder
 public import PercLib.Probability.CylinderDisjointOccurrence
 public import PercLib.Probability.CylinderLimit
@@ -736,6 +739,7 @@ public import PercLib.Probability.PartitionSizeMoments
 public import PercLib.Probability.Pivotal.Algebra
 public import PercLib.Probability.PoissonTail
 public import PercLib.Probability.PoissonTail.Defs
+public import PercLib.Probability.PowerLawCutoffVolumeMoments
 public import PercLib.Probability.PredictableSwap
 public import PercLib.Probability.ProdBernoulli
 public import PercLib.Probability.ProdBernoulliIndependence
@@ -745,6 +749,7 @@ public import PercLib.Probability.RandomMeasure.ExchangeableConstruction
 public import PercLib.Probability.RandomMeasure.FiniteMeasureEmbedding.ClosedEmbedding
 public import PercLib.Probability.RandomMeasure.FiniteMeasureEmbedding.Defs
 public import PercLib.Probability.RandomMeasure.MethodOfMoments
+public import PercLib.Probability.RandomMeasure.MomentDeterminacy
 public import PercLib.Probability.RatioContraction
 public import PercLib.Probability.RevealmentDerivative
 public import PercLib.Probability.RootOccupationPolynomialTail
