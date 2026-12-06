@@ -448,6 +448,7 @@ public import PercLib.Percolation.Bond.FiniteEdgeClockCoalescent
 public import PercLib.Percolation.Bond.FiniteSetCriterion
 public import PercLib.Percolation.Bond.FiniteTriangle
 public import PercLib.Percolation.Bond.FiniteVolume
+public import PercLib.Percolation.Bond.FiniteGraphClosedPivotal
 public import PercLib.Percolation.Bond.FiniteVolumeRusso
 public import PercLib.Percolation.Bond.FirstExit
 public import PercLib.Percolation.Bond.Forest
