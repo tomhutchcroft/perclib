@@ -1010,6 +1010,54 @@ private theorem subtype_parent_factor_eq_ambient {X α : Type*} (val : α → X)
   rw [hp x, subtype_descendants_eq_ambient P p pA hp x]
   simp only [Set.image_image]
 
+private theorem prod_subtype_parent_factor_eq_ambient {X α β : Type*}
+    [MetricSpace X] [Fintype α] [DecidableEq α] [DecidableEq β]
+    (val : α → X) (cls : α → β) (q : β) (root : β → α)
+    (rootB : {x : α // cls x = q}) (hrootB : (rootB : α) = root q)
+    (p : {x : α // cls x = q} → {x : α // cls x = q})
+    (pA : α → α)
+    (hp : ∀ x : {x : α // cls x = q}, pA (x : α) = (p x : α)) :
+    ∏ x ∈ Finset.univ.erase rootB,
+      Metric.diam (insert (val (p x))
+        ((fun y : {x : α // cls x = q} => val y) ''
+          {y : {x : α // cls x = q} | ∃ n, p^[n] y = x})) =
+    ∏ x ∈ Finset.univ.filter (fun x : α => cls x = q ∧ x ≠ root q),
+      Metric.diam (insert (val (pA x))
+        (val '' {y : α | cls y = q ∧ ∃ n, pA^[n] y = x})) := by
+  classical
+  refine Finset.prod_bij (s := Finset.univ.erase rootB)
+    (t := Finset.univ.filter (fun x : α => cls x = q ∧ x ≠ root q))
+    (f := fun x : {x : α // cls x = q} => Metric.diam (insert (val (p x))
+      ((fun y : {x : α // cls x = q} => val y) ''
+        {y : {x : α // cls x = q} | ∃ n, p^[n] y = x})))
+    (g := fun x : α => Metric.diam (insert (val (pA x))
+      (val '' {y : α | cls y = q ∧ ∃ n, pA^[n] y = x})))
+    (fun x _ => (x : α)) ?_ ?_ ?_ ?_
+  · intro x hx
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    refine ⟨x.property, ?_⟩
+    intro h
+    apply (Finset.mem_erase.mp hx).1
+    apply Subtype.ext
+    exact h.trans hrootB.symm
+  · intro x hx y hy hxy
+    exact Subtype.ext hxy
+  · intro y hy
+    rcases Finset.mem_filter.mp hy with ⟨-, ⟨hyq, hyroot⟩⟩
+    refine ⟨⟨y, hyq⟩, ?_, rfl⟩
+    simp only [Finset.mem_erase, Finset.mem_univ]
+    refine ⟨?_, trivial⟩
+    intro h
+    apply hyroot
+    calc
+      y = (⟨y, hyq⟩ : {x : α // cls x = q}) := rfl
+      _ = (rootB : α) := congrArg Subtype.val h
+      _ = root q := hrootB
+  · intro x hx
+    have hfac := subtype_parent_factor_eq_ambient val (fun y : α => cls y = q)
+      p pA hp x
+    exact (congrArg Metric.diam hfac).symm
+
 
 private theorem reachable_in_induce_of_walk {V : Type*} (H T : SimpleGraph V)
     (P : V → Prop) [DecidablePred P]
