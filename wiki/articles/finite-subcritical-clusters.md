@@ -31,7 +31,7 @@
 }
 ---
 
-The [finite triangle condition](/articles/finite-triangle-window/) controls the mean cluster size and the largest component below a [susceptibility-defined reference parameter](/articles/finite-graph-criticality/) in finite transitive percolation [@borgs-chayes-finite-window, Theorem 1.5]. Integrating the triangle error at the current susceptibility sharpens the reciprocal-susceptibility bound. Estimates for the largest component then give a lower scale proportional to the square of the susceptibility and an upper scale with an additional logarithmic factor.
+The [finite triangle condition](/articles/finite-triangle-window/) controls the mean cluster size and the largest component below a [susceptibility-defined reference parameter](/articles/finite-graph-criticality/) in finite transitive percolation [@borgs-chayes-finite-window, Theorem 1.5]. Integrating the triangle error at the current susceptibility sharpens the reciprocal-susceptibility bound. For independent bonds on a finite nonempty graph, an [upper bound on the expected largest component](/tag/WM3D/) uses susceptibility and graph size. Under the constant triangle condition, a [lower bound](/tag/DAN9/) gives an explicit probability of a component on the susceptibility-square scale.
 
 On the complete graph, [counting tree components](/tag/P1F1/) gives the logarithmic size scale for every fixed rank in the barely subcritical Erdős–Rényi graph. The [joint limit for extreme component counts](/tag/7W39/) further describes the fluctuations through the arrival times of a Poisson process.
 
