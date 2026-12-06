@@ -418,6 +418,20 @@ private theorem iterate_reaches_nonroot_iff {α : Type*} {pLocal pGlobal : α �
   · rintro ⟨n, hn⟩
     exact ⟨n, (hiter n x).mpr hn⟩
 
+private theorem reachable_in_induce_of_walk {V : Type*} (H T : SimpleGraph V)
+    (P : V → Prop) [DecidablePred P]
+    (hEdge : ∀ ⦃x y⦄, H.Adj x y → T.Adj x y)
+    (hBlock : ∀ ⦃x y⦄, H.Adj x y → (P x ↔ P y))
+    {x y : V} (w : H.Walk x y) (hx : P x) (hy : P y) :
+    (T.induce {x | P x}).Reachable ⟨x, hx⟩ ⟨y, hy⟩ := by
+  induction w with
+  | nil => exact SimpleGraph.Reachable.refl _
+  | @cons u v z huv tail ih =>
+    have hv : P v := (hBlock huv).mp hx
+    have hAdj : (T.induce {x | P x}).Adj ⟨u, hx⟩ ⟨v, hv⟩ := by
+      simpa using hEdge huv
+    exact (SimpleGraph.Adj.reachable hAdj).trans (ih hv hy)
+
 
 private theorem exists_two_class_union_partition {α : Type*} [Fintype α] [DecidableEq α]
     (S : Setoid α) [Fintype (Quotient S)] [DecidableEq (Quotient S)]
@@ -1279,6 +1293,93 @@ private def ultrametricThresholdSetoid {X : Type*} [MetricSpace X]
       dist x z ≤ max (dist x y) (dist y z)) (t : ℝ) (ht : 0 ≤ t) : Setoid A :=
   ⟨fun x y => dist (x : X) y ≤ t,
     dist_le_equivalence_of_ultrametric_on_finset A hUltra t ht⟩
+
+private theorem minTree_private_product_le_raw {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet]
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A)) :
+    ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤
+      ∏ e ∈ T'.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e := by
+  intro T' inst hT'
+  simpa only [ultrametricTreeEdgeLength] using hmin T' hT'
+
+private theorem minimum_tree_induce_strict_diameter_block_isTree {X : Type*}
+    [MetricSpace X] [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hA : 2 ≤ A.card)
+    (hDpos : 0 < Metric.diam (A : Set X))
+    {T : SimpleGraph A} [Fintype T.edgeSet] (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A))
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) :
+    (T.induce {x : A | Quotient.mk _ x = q}).IsTree := by
+  classical
+  let D := Metric.diam (A : Set X)
+  let S := ultrametricStrictThresholdSetoid A hUltra D hDpos
+  let t := largest_strict_diameter_threshold A hA
+  have htD : t < D := by simpa [D] using largest_strict_diameter_threshold_lt A hA
+  have ht : 0 ≤ t := by
+    unfold t largest_strict_diameter_threshold
+    let D' := Metric.diam (A : Set X)
+    let distances := (Finset.univ.image fun p : A × A => dist (p.1 : X) p.2).filter (· < D')
+    have hD'pos : 0 < D' := by simpa [D'] using hDpos
+    have hne : distances.Nonempty := by
+      obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < A.card)
+      refine ⟨0, Finset.mem_filter.mpr ⟨?_, ?_⟩⟩
+      · exact Finset.mem_image.mpr ⟨(⟨x, hx⟩, ⟨x, hx⟩), Finset.mem_univ _, by simp⟩
+      · simpa [D'] using hD'pos
+    have htmem := Finset.max'_mem distances hne
+    rcases Finset.mem_filter.mp htmem with ⟨himg, -⟩
+    obtain ⟨p, -, hp⟩ := Finset.mem_image.mp himg
+    rw [← hp]
+    exact dist_nonneg
+  let R := ultrametricThresholdSetoid A hUltra t ht
+  let H := thresholdSubtree A T t
+  let P : A → Prop := fun x => Quotient.mk S x = q
+  have hR : ∀ x y : A, R.r x y ↔ dist (x : X) y ≤ t := fun _ _ => Iff.rfl
+  let : Fintype (Quotient R) := Fintype.ofFinite _
+  let : Fintype H.edgeSet := Fintype.ofFinite _
+  let : Fintype H.ConnectedComponent := Fintype.ofFinite _
+  have hminRaw := minTree_private_product_le_raw hmin
+  have hconn : (T.induce {x : A | P x}).Connected := by
+    have hnonempty : Nonempty {x : A // P x} := by
+      obtain ⟨x, rfl⟩ := Quotient.exists_rep q
+      exact ⟨⟨x, rfl⟩⟩
+    let : Nonempty {x : A // P x} := hnonempty
+    refine ⟨?_⟩
+    intro x y
+    have hxyq : Quotient.mk S x.val = Quotient.mk S y.val := x.property.trans y.property.symm
+    have hxyS : dist (x.val : X) y.val < D := by
+      change S.r x.val y.val at *
+      exact Quotient.exact hxyq
+    have hxyLe : dist (x.val : X) y.val ≤ t :=
+      (strict_diameter_relation_iff_le_largest A hA x.val y.val).mp hxyS
+    obtain ⟨w⟩ := (thresholdSubtree_reachable_iff hT hminRaw hUltra t ht).mpr hxyLe
+    have hEdge : ∀ ⦃u v : A⦄, H.Adj u v → T.Adj u v := by
+      intro u v huv
+      exact SimpleGraph.deleteEdges_le _ huv
+    have hBlock : ∀ ⦃u v : A⦄, H.Adj u v → (P u ↔ P v) := by
+      intro u v huv
+      have he : s(u, v) ∈ H.edgeFinset := SimpleGraph.mem_edgeFinset.mpr huv
+      have hle : ultrametricTreeEdgeLength (s(u, v)) ≤ t := by
+        rw [thresholdSubtree_edgeFinset_eq_filter] at he
+        exact (Finset.mem_filter.mp he).2
+      have hrel : S.r u v :=
+        (strict_diameter_relation_iff_le_largest A hA u v).mpr hle
+      have hq : Quotient.mk S u = Quotient.mk S v := Quotient.sound hrel
+      constructor
+      · intro hu
+        exact hq.symm.trans hu
+      · intro hv
+        exact hq.trans hv
+    exact reachable_in_induce_of_walk H T P hEdge hBlock w x.property y.property
+  exact ⟨hconn, hT.isAcyclic.induce _⟩
 
 private noncomputable def ultrametricLiftFinset {X : Type*} [DecidableEq X] {A B : Finset X}
     (_hBA : B ⊆ A) : Finset A := by
