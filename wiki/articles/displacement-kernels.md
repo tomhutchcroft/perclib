@@ -238,3 +238,4 @@ e^{-\beta k_2R^{d-\alpha}}\leq\mathbb P(N_R=0\mid\mathcal F_R)\leq e^{-\beta k_1
 =\int_0^1\left(\frac{1}{2-u}-\frac{1}{3-u}\right)du
 =\log\frac43.$$</div>
 <p>The limiting Poisson mean is $\beta c\log(4/3)$, and the probability of at least one direct edge tends to $1-(3/4)^{\beta c}$.</p>
+<p>More generally, let $B=[1+g,2+g]$ for a gap $g&gt;0$. The inner integral is $(1+g-u)^{-1}-(2+g-u)^{-1}$. Integrating over $u\in[0,1]$ gives $\log\!\bigl((1+g)^2/[g(g+2)]\bigr)=\log\!\bigl(1+1/[g(g+2)]\bigr)$. The limiting Poisson mean is $\beta c$ times this integral. The integral is $\log(4/3)$ at $g=1$ and is asymptotic to $g^{-2}$ as $g\to\infty$.</p>
