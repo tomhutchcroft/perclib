@@ -35,3 +35,6 @@ Mathlib, Tau Ceti (including CompactDeterminacy and any moment-generating-functi
 Done when the target is proved with no `sorry`. If the multivariate Carleman step is too large, stop and open a PR containing steps 1 and 3 together with the finite-dimensional statement as a clearly named hypothesis. Then report the remaining step as a follow-up card.
 
 Branch: `work/codex-pub-<agent>-random-measure-moment-determinacy`, targeting `claude/zen-lovelace-rvlcw2`.
+
+## Note (maintainer, 5 Dec)
+PaperLib (google-deepmind/formal-papers, Apache-2.0) may already contain much of this; see card `port-from-paperlib` (families 1–2) before proving from scratch.
