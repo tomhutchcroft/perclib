@@ -1904,7 +1904,8 @@ private theorem minimum_tree_induce_strict_diameter_block_isTree {X : Type*}
       ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
       ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A))
     (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
-      (Metric.diam (A : Set X)) hDpos)) :
+      (Metric.diam (A : Set X)) hDpos))
+    [Fintype (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)).edgeSet] :
     (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)).IsTree := by
   classical
   let D := Metric.diam (A : Set X)
@@ -2107,11 +2108,19 @@ private theorem induced_block_threshold_edge_card_eq_minimum {X : Type*}
       ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
       ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A))
     (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
-      (Metric.diam (A : Set X)) hDpos)) (t : ℝ) (ht : 0 ≤ t) :
-    ∃ S : SimpleGraph (strictDiameterBlock A hUltra hDpos q), S.IsTree ∧
-      Nat.card (thresholdSubtree (strictDiameterBlock A hUltra hDpos q)
-        (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)) t).edgeSet =
-      Nat.card (thresholdSubtree (strictDiameterBlock A hUltra hDpos q) S t).edgeSet := by
+      (Metric.diam (A : Set X)) hDpos))
+    (S : SimpleGraph (strictDiameterBlock A hUltra hDpos q)) [Fintype S.edgeSet]
+    (hS : S.IsTree)
+    (hSmin : ∀ (S' : SimpleGraph (strictDiameterBlock A hUltra hDpos q))
+      [Fintype S'.edgeSet], S'.IsTree →
+      ∏ e ∈ S.edgeFinset,
+        ultrametricTreeEdgeLength (e : Sym2 (strictDiameterBlock A hUltra hDpos q)) ≤
+      ∏ e ∈ S'.edgeFinset,
+        ultrametricTreeEdgeLength (e : Sym2 (strictDiameterBlock A hUltra hDpos q)))
+    (t : ℝ) (ht : 0 ≤ t) :
+    Nat.card (thresholdSubtree (strictDiameterBlock A hUltra hDpos q)
+      (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)) t).edgeSet =
+    Nat.card (thresholdSubtree (strictDiameterBlock A hUltra hDpos q) S t).edgeSet := by
   classical
   let B := strictDiameterBlock A hUltra hDpos q
   let U : ∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B,
@@ -2121,20 +2130,6 @@ private theorem induced_block_threshold_edge_card_eq_minimum {X : Type*}
   let T' := T.induce (B : Set A)
   have hT' : T'.IsTree := minimum_tree_induce_strict_diameter_block_isTree
     A hUltra hA hDpos hT hmin q
-  let hminRaw := minTree_private_product_le_raw hmin
-  obtain ⟨S, hST, hSmin⟩ :=
-    PercLib.Percolation.Bond.exists_isTree_forall_prod_le (A := B)
-      (strictDiameterBlock_nonempty A hUltra hDpos q)
-  have hSmin' : ∀ (S' : SimpleGraph B) [Fintype S'.edgeSet], S'.IsTree →
-      ∏ e ∈ S.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) ≤
-      ∏ e ∈ S'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) := by
-    intro S' inst hS'
-    have hraw := hSmin S' hS'
-    convert hraw using 1
-    · rfl
-    · congr 1
-      ext e
-      simp [SimpleGraph.edgeFinset, Set.toFinset]
   let R := ultrametricThresholdSetoid B U t ht
   have hR : ∀ x y : B, R.r x y ↔ dist (x : X) y ≤ t := by
     intro x y
@@ -2150,16 +2145,18 @@ private theorem induced_block_threshold_edge_card_eq_minimum {X : Type*}
       hUltra hDpos hA hT hmin q t ht).trans (hR x y).symm
   have hreachS : ∀ x y : B, (thresholdSubtree B S t).Reachable x y ↔ R.r x y := by
     intro x y
-    exact (thresholdSubtree_reachable_iff hST hSmin' U t ht).trans (hR x y).symm
+    exact (thresholdSubtree_reachable_iff hS hSmin U t ht).trans (hR x y).symm
   have hcountT := threshold_subtree_edge_count_add_quotient_card_of_reachable_iff
     hT' t R hreachT
-  have hcountS := threshold_subtree_edge_count_add_class_count hST hSmin' U t ht R hR
+  have hcountS := threshold_subtree_edge_count_add_class_count hS hSmin U t ht R hR
+  change (thresholdSubtree B S t).edgeFinset.card + Fintype.card (Quotient R) =
+    Fintype.card B at hcountS
   have hcards : (thresholdSubtree B T' t).edgeFinset.card =
       (thresholdSubtree B S t).edgeFinset.card := by omega
-  refine ⟨S, hST, ?_⟩
   rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
     SimpleGraph.card_edgeSet, SimpleGraph.card_edgeSet]
   exact hcards
+
 
 private noncomputable def ultrametricLiftFinset {X : Type*} [DecidableEq X] {A B : Finset X}
     (_hBA : B ⊆ A) : Finset A := by
@@ -4112,6 +4109,191 @@ private theorem log_option_tree_factor_gap_eq {X : Type*} [MetricSpace X]
   rw [Finset.sum_sub_distrib]
   simp only [Finset.sum_const, nsmul_eq_mul, hsumW]
   rw [Finset.card_univ, hnum]
+
+private theorem tree_product_eq_of_threshold_edge_counts_eq {X : Type*}
+    [MetricSpace X] [DecidableEq X] {B : Finset X}
+    (hBne : B.Nonempty) {T S : SimpleGraph B} [Fintype T.edgeSet] [Fintype S.edgeSet]
+    (hT : T.IsTree) (hS : S.IsTree)
+    [∀ t : ℝ, Fintype (thresholdSubtree B T t).edgeSet]
+    [∀ t : ℝ, Fintype (thresholdSubtree B S t).edgeSet]
+    (hcounts : ∀ i ∈ Finset.Ico 0 (ultrametricThresholdList B).length,
+      let t := (ultrametricThresholdList B).getD i (Metric.diam (B : Set X))
+      Nat.card (thresholdSubtree B T t).edgeSet =
+      Nat.card (thresholdSubtree B S t).edgeSet) :
+    ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) =
+      ∏ e ∈ S.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) := by
+  classical
+  by_cases hBcard : 2 ≤ B.card
+  · let L := ultrametricThresholdList B
+    let D := Metric.diam (B : Set X)
+    let tFintype (t : ℝ) : Fintype (thresholdSubtree B T t).edgeSet := Fintype.ofFinite _
+    let sFintype (t : ℝ) : Fintype (thresholdSubtree B S t).edgeSet := Fintype.ofFinite _
+    have hfactor (i : ℕ) (hi : i ∈ Finset.Ico 0 L.length) :
+        Fintype.card {f : Option T.edgeSet // ultrametricTreeFactorWeight f ≤ L.getD i D} =
+          Fintype.card {f : Option S.edgeSet // ultrametricTreeFactorWeight f ≤ L.getD i D} := by
+      let t := L.getD i D
+      let : Fintype (thresholdSubtree B T t).edgeSet := Fintype.ofFinite _
+      let : Fintype (thresholdSubtree B S t).edgeSet := Fintype.ofFinite _
+      have hcardT : (thresholdSubtree B T t).edgeFinset.card =
+          Fintype.card {e : T.edgeSet // ultrametricTreeEdgeLength (e : Sym2 B) ≤ t} := by
+        rw [thresholdSubtree_edgeFinset_eq_filter]
+        rw [Fintype.card_subtype]
+        change (T.edgeFinset.filter fun e => ultrametricTreeEdgeLength e ≤ t).card =
+          (Finset.univ.filter fun e : T.edgeSet =>
+            ultrametricTreeEdgeLength (e : Sym2 B) ≤ t).card
+        apply Finset.card_bij (fun e he =>
+          ⟨e, SimpleGraph.mem_edgeFinset.mp (Finset.mem_filter.mp he).1⟩)
+        · intro e he
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp he).2⟩
+        · intro e₁ he₁ e₂ he₂ h
+          exact congrArg Subtype.val h
+        · intro e he
+          refine ⟨(e : Sym2 B), Finset.mem_filter.mpr
+            ⟨SimpleGraph.mem_edgeFinset.mpr e.property, (Finset.mem_filter.mp he).2⟩, rfl⟩
+      have hcardS : (thresholdSubtree B S t).edgeFinset.card =
+          Fintype.card {e : S.edgeSet // ultrametricTreeEdgeLength (e : Sym2 B) ≤ t} := by
+        rw [thresholdSubtree_edgeFinset_eq_filter]
+        rw [Fintype.card_subtype]
+        change (S.edgeFinset.filter fun e => ultrametricTreeEdgeLength e ≤ t).card =
+          (Finset.univ.filter fun e : S.edgeSet =>
+            ultrametricTreeEdgeLength (e : Sym2 B) ≤ t).card
+        apply Finset.card_bij (fun e he =>
+          ⟨e, SimpleGraph.mem_edgeFinset.mp (Finset.mem_filter.mp he).1⟩)
+        · intro e he
+          exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp he).2⟩
+        · intro e₁ he₁ e₂ he₂ h
+          exact congrArg Subtype.val h
+        · intro e he
+          refine ⟨(e : Sym2 B), Finset.mem_filter.mpr
+            ⟨SimpleGraph.mem_edgeFinset.mpr e.property, (Finset.mem_filter.mp he).2⟩, rfl⟩
+      have hcount := hcounts i (by simpa [L] using hi)
+      dsimp only [t] at hcount
+      have hnatT := option_tree_factor_card_le (A := B) (T := T) t
+      have hnatS := option_tree_factor_card_le (A := B) (T := S) t
+      have hEdgeNatT : Nat.card {e : T.edgeSet // ultrametricTreeEdgeLength (e : Sym2 B) ≤ t} =
+          (thresholdSubtree B T t).edgeFinset.card := by
+        rw [Nat.card_eq_fintype_card, hcardT]
+      have hEdgeNatS : Nat.card {e : S.edgeSet // ultrametricTreeEdgeLength (e : Sym2 B) ≤ t} =
+          (thresholdSubtree B S t).edgeFinset.card := by
+        rw [Nat.card_eq_fintype_card, hcardS]
+      have hcounts' : (thresholdSubtree B T t).edgeFinset.card =
+          (thresholdSubtree B S t).edgeFinset.card := by
+        have hcount' : Nat.card (thresholdSubtree B T t).edgeSet =
+            Nat.card (thresholdSubtree B S t).edgeSet := by
+          simpa [t] using hcount
+        rw [Nat.card_eq_fintype_card, SimpleGraph.card_edgeSet,
+          Nat.card_eq_fintype_card, SimpleGraph.card_edgeSet] at hcount'
+        exact hcount'
+      have hcardFactorsNat :
+          Nat.card {f : Option T.edgeSet // ultrametricTreeFactorWeight f ≤ t} =
+            Nat.card {f : Option S.edgeSet // ultrametricTreeFactorWeight f ≤ t} := by
+        calc
+          Nat.card {f : Option T.edgeSet // ultrametricTreeFactorWeight f ≤ t} =
+              Nat.card {e : T.edgeSet // ultrametricTreeEdgeLength (e : Sym2 B) ≤ t} +
+                (if Metric.diam (B : Set X) ≤ t then 1 else 0) := hnatT
+          _ = Nat.card {e : S.edgeSet // ultrametricTreeEdgeLength (e : Sym2 B) ≤ t} +
+                (if Metric.diam (B : Set X) ≤ t then 1 else 0) := by
+              rw [hEdgeNatT, hEdgeNatS, hcounts']
+          _ = Nat.card {f : Option S.edgeSet // ultrametricTreeFactorWeight f ≤ t} := hnatS.symm
+      simpa only [← Nat.card_eq_fintype_card, t, L, D] using hcardFactorsNat
+    have hgap :
+        Finset.sum Finset.univ (fun f : Option T.edgeSet =>
+          Real.log D - Real.log (ultrametricTreeFactorWeight f)) =
+        Finset.sum Finset.univ (fun f : Option S.edgeSet =>
+          Real.log D - Real.log (ultrametricTreeFactorWeight f)) := by
+      rw [tree_factor_log_gap_eq_threshold_sum, tree_factor_log_gap_eq_threshold_sum]
+      apply Finset.sum_congr rfl
+      intro i hi
+      rw [hfactor i (by simpa [L] using hi)]
+    have hgapT := log_option_tree_factor_gap_eq hT hBcard
+    have hgapS := log_option_tree_factor_gap_eq hS hBcard
+    have hlog : Real.log (D * ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B)) =
+        Real.log (D * ∏ e ∈ S.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B)) := by
+      dsimp [D] at *
+      nlinarith [hgap, hgapT, hgapS]
+    have hDpos : 0 < Metric.diam (B : Set X) := by
+      obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < B.card)
+      exact lt_of_lt_of_le (dist_pos.mpr hxy)
+        (Metric.dist_le_diam_of_mem (B.finite_toSet.isBounded) hx hy)
+    have hprodT : 0 < ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) :=
+      Finset.prod_pos fun e he => ultrametricTreeEdgeLength_pos_of_mem
+        ⟨e, SimpleGraph.mem_edgeFinset.mp he⟩
+    have hprodS : 0 < ∏ e ∈ S.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) :=
+      Finset.prod_pos fun e he => ultrametricTreeEdgeLength_pos_of_mem
+        ⟨e, SimpleGraph.mem_edgeFinset.mp he⟩
+    have hmul : Metric.diam (B : Set X) *
+          ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) =
+        Metric.diam (B : Set X) *
+          ∏ e ∈ S.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) :=
+      Real.log_injOn_pos (Set.mem_Ioi.mpr (mul_pos hDpos hprodT))
+        (Set.mem_Ioi.mpr (mul_pos hDpos hprodS)) hlog
+    exact mul_left_cancel₀ hDpos.ne' hmul
+  · have hBcard' : B.card = 1 := by
+      have hpos := Finset.card_pos.mpr hBne
+      omega
+    have hedgeT := hT.card_edgeFinset
+    have hedgeS := hS.card_edgeFinset
+    have hemptyT : T.edgeFinset = ∅ := Finset.card_eq_zero.mp (by simpa [hBcard'] using hedgeT)
+    have hemptyS : S.edgeFinset = ∅ := Finset.card_eq_zero.mp (by simpa [hBcard'] using hedgeS)
+    simp [hemptyT, hemptyS]
+
+private theorem minimum_tree_induce_strict_diameter_block_isMinimum {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hA : 2 ≤ A.card) (hDpos : 0 < Metric.diam (A : Set X))
+    {T : SimpleGraph A} [Fintype T.edgeSet] (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A))
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))
+    [Fintype (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)).edgeSet] :
+    ∀ (U : SimpleGraph (strictDiameterBlock A hUltra hDpos q))
+      [Fintype U.edgeSet], U.IsTree →
+      ∏ e ∈ (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)).edgeFinset,
+        ultrametricTreeEdgeLength (e : Sym2 (strictDiameterBlock A hUltra hDpos q)) ≤
+      ∏ e ∈ U.edgeFinset,
+        ultrametricTreeEdgeLength (e : Sym2 (strictDiameterBlock A hUltra hDpos q)) := by
+  classical
+  let B := strictDiameterBlock A hUltra hDpos q
+  let T' := T.induce (B : Set A)
+  let : Fintype T'.edgeSet := inferInstance
+  obtain ⟨S, hS, hSminRaw⟩ :=
+    PercLib.Percolation.Bond.exists_isTree_forall_prod_le (A := B)
+      (strictDiameterBlock_nonempty A hUltra hDpos q)
+  have hSmin : ∀ (S' : SimpleGraph B) [Fintype S'.edgeSet], S'.IsTree →
+      ∏ e ∈ S.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) ≤
+      ∏ e ∈ S'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) := by
+    intro S' inst hS'
+    have hraw := hSminRaw S' hS'
+    convert hraw using 1
+    · rfl
+    · congr 1
+      ext e
+      simp [SimpleGraph.edgeFinset, Set.toFinset]
+  let : ∀ t : ℝ, Fintype (thresholdSubtree B T' t).edgeSet :=
+    fun _ => Fintype.ofFinite _
+  let : ∀ t : ℝ, Fintype (thresholdSubtree B S t).edgeSet :=
+    fun _ => Fintype.ofFinite _
+  have hcounts : ∀ i ∈ Finset.Ico 0 (ultrametricThresholdList B).length,
+      let t := (ultrametricThresholdList B).getD i (Metric.diam (B : Set A))
+      Nat.card (thresholdSubtree B T' t).edgeSet =
+      Nat.card (thresholdSubtree B S t).edgeSet := by
+    intro i hi
+    dsimp only
+    exact induced_block_threshold_edge_card_eq_minimum hUltra hDpos hA hT hmin q S hS hSmin
+      ((ultrametricThresholdList B).getD i (Metric.diam (B : Set A)))
+      (ultrametricThresholdList_getD_nonneg (X := A) B i)
+  have hT' : T'.IsTree := minimum_tree_induce_strict_diameter_block_isTree
+    A hUltra hA hDpos hT hmin q
+  have hprod := tree_product_eq_of_threshold_edge_counts_eq
+    (strictDiameterBlock_nonempty A hUltra hDpos q) (T := T') (S := S) hT' hS hcounts
+  intro U inst hU
+  calc
+    _ = ∏ e ∈ S.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) := hprod
+    _ ≤ ∏ e ∈ U.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) := hSmin U hU
+
 
 private theorem sum_log_option_tree_factor_weight_eq {X : Type*} [MetricSpace X]
     [DecidableEq X] {B : Finset X} {T : SimpleGraph B} [Fintype T.edgeSet]
