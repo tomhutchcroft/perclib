@@ -9,6 +9,7 @@ No DFS or percolation formalization is needed.
 -/
 module
 
+public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Rat.Defs
 public import Mathlib.Algebra.Field.Rat
@@ -33,7 +34,7 @@ theorem fairBitRestriction_fiber_card {I : Type*} [Fintype I] [DecidableEq I]
       2 ^ (Fintype.card I - S.card) := by
   let e : {b : I → Bool // ∀ i ∈ S, b i = a i} ≃ (↑(Sᶜ) → Bool) :=
     { toFun := fun b i => b.1 i
-      invFun := fun c => ⟨fun i => if h : i ∈ S then a i else c.1 ⟨i, by simpa using h⟩,
+      invFun := fun c => ⟨fun i => if h : i ∈ S then a i else c ⟨i, by simpa using h⟩,
         fun i hi => by simp [hi]⟩
       left_inv := by
         intro b
@@ -45,7 +46,7 @@ theorem fairBitRestriction_fiber_card {I : Type*} [Fintype I] [DecidableEq I]
       right_inv := by
         intro c
         funext i
-        simp [i.2] }
+        simp }
   rw [Fintype.card_congr e]
   simp only [Fintype.card_fun, Fintype.card_bool, Fintype.card_coe]
   rw [Finset.card_compl]
