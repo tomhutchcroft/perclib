@@ -89,6 +89,27 @@
 <p>For $k&gt;n$ the probability is zero. Empty products and zeroth powers equal one; thus the empty count is zero almost surely, and the formulas include $p=0$ and $p=1$.</p>
 <p><em>Proof.</em> Partition the event by the subset $A$ of open coordinates in $F$. Independence gives the probability of each assignment, and these assignments are disjoint. In the homogeneous case every subset of size $k$ has the same weight and there are $\binom nk$ such subsets. Coordinates outside $F$ have no effect on the law, even if their probabilities differ from $p$.</p>
 
+## Poisson approximation for rare open coordinates {#section-poisson-approximation}
+
+<p>For the <a href="/tag/CPD6/">finite independent count</a> $N_F$, let $Y$ have the Poisson law of mean $\mu_F$. For every $A\subseteq\mathbb N$,</p>
+<div class="math-display">$$
+\bigl|\mathbb P(N_F\in A)-\mathbb P(Y\in A)\bigr|
+\le \sum_{i\in F}p_i^2.
+$$</div>
+<p>The estimate is uniform in the event $A$. Along a sequence of rows whose means converge to $\lambda$ and whose squared-parameter sums vanish, the count laws converge in total variation to the Poisson law of mean $\lambda$.</p>
+
+<details><summary>Proof by coupling one coordinate at a time</summary>
+
+<p>For $p\in[0,1]$, draw $Y_p$ with the Poisson law of mean $p$. Set $B_p=1$ when $Y_p\ge1$. When $Y_p=0$, set $B_p=1$ independently with probability $(p-1+e^{-p})/e^{-p}$. This probability lies in $[0,1]$ by $1-e^{-p}\le p\le1$. The resulting $B_p$ is Bernoulli with parameter $p$. The two variables disagree when $Y_p\ge2$, or when $Y_p=0$ and the extra Bernoulli trial succeeds. Thus</p>
+<div class="math-display">$$
+\mathbb P(B_p\ne Y_p)
+=1-e^{-p}(1+p)+p-1+e^{-p}
+=p(1-e^{-p})\le p^2.
+$$</div>
+<p>Use independent copies of this coupling for the coordinates in $F$. The two sums agree whenever all the coordinates agree, and the sum of the Poisson variables has mean $\mu_F$ and a Poisson law. The union bound gives the eventwise estimate. For the limiting claim, Poisson laws of rates $r\le s$ can be coupled by adding an independent Poisson variable of rate $s-r$, with disagreement probability $1-e^{-(s-r)}\le s-r$. The mean error and the squared-parameter sum therefore bound the total variation distance to the limiting law.</p>
+
+</details>
+
 ## Concentration about the mean {#section-concentration}
 
 <a id="tag-XSA6" data-assertion="theorem" data-title="Exponential-moment and Hoeffding bounds for a finite independent count"></a>
