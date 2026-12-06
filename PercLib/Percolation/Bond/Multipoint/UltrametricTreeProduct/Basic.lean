@@ -10,6 +10,7 @@ module
 public import PercLib.Percolation.Bond.Multipoint.Ultrametric
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Data.List.GetD
 
 /-!
 # Recursive and sweep products on finite ultrametric spaces
@@ -27,6 +28,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   threshold classes equals the number of vertices.
 * `log_factor_sum_eq_threshold_increment_sum`: finite logarithmic factor sums can be counted by
   the thresholds crossed by each factor.
+* `log_factor_sum_eq_list_threshold_increment_sum`: the same identity applied to ranks in an
+  explicit finite list of threshold values.
 -/
 
 @[expose] public section
@@ -82,6 +85,29 @@ theorem log_factor_sum_eq_threshold_increment_sum {F : Type*} [Fintype F]
         rw [← Finset.sum_filter]
         simp [hcard]
       simpa only [z] using hsum
+
+/-- The same finite logarithmic factor identity using an explicit list of distinct
+threshold values. Repeated factor values are allowed because factors remain indexed by `F`. -/
+theorem log_factor_sum_eq_list_threshold_increment_sum {F : Type*} [Fintype F]
+    (L : List ℝ) (R : ℝ) (w : F → ℝ) (hmem : ∀ f, w f ∈ L) :
+    Finset.sum Finset.univ (fun f : F => Real.log R - Real.log (w f)) =
+      Finset.sum (Finset.Ico 0 L.length) (fun i =>
+        ((Fintype.card {f : F // L.idxOf (w f) ≤ i} : ℝ) *
+          (Real.log (L.getD (i + 1) R) - Real.log (L.getD i R)))) := by
+  classical
+  let r : ℕ → ℝ := fun i => L.getD i R
+  have htop : r L.length = R := by
+    exact List.getD_eq_default (l := L) (d := R) (n := L.length) le_rfl
+  have hidx (f : F) : L.idxOf (w f) < L.length :=
+    List.idxOf_lt_length_iff.mpr (hmem f)
+  have hrank (f : F) : r (L.idxOf (w f)) = w f := by
+    change L.getD (L.idxOf (w f)) R = w f
+    rw [List.getD_eq_getElem (l := L) (d := R) (hidx f)]
+    exact List.getElem_idxOf (hidx f)
+  have hbound (f : F) : L.idxOf (w f) ≤ L.length := (hidx f).le
+  have hsum := log_factor_sum_eq_threshold_increment_sum L.length
+    (fun f => L.idxOf (w f)) hbound r
+  simpa only [r, htop, hrank] using hsum
 
 /-- On a finite subset satisfying the ultrametric inequality, being at distance at most a
 nonnegative threshold is an equivalence relation. -/
