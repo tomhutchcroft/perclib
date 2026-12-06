@@ -230,3 +230,11 @@ e^{-\beta k_2R^{d-\alpha}}\leq\mathbb P(N_R=0\mid\mathcal F_R)\leq e^{-\beta k_1
 <p>The resulting maximal coupling disagrees with probability at most $q^2$. Make these couplings independently over the finite set of cross pairs; then the Bernoulli and Poisson coordinates each retain their independent product laws. The first sum has the law of $N_R$, while the second is Poisson with mean $\sum q_{xy}=\mu_R$. The sums disagree only if at least one coordinate coupling disagrees, so the union bound and the eventwise coupling inequality give the total-variation bound $\sum q_{xy}^2$.</p>
 <p>For the remaining change of mean, couple Poisson laws with means $\mu_R$ and $\lambda$ by taking the smaller-mean variable and adding an independent Poisson variable of mean $|\mu_R-\lambda|$. The coupled counts differ only if the added variable is positive, an event of probability $1-e^{-|\mu_R-\lambda|}\leq|\mu_R-\lambda|$. The same eventwise coupling inequality gives this bound on the supremum over $C\subseteq\mathbb N$. Both bounds vanish.</p>
 <p>The nontrivial marginal connection probability follows from the direct-edge law, independently of the state of edges inside the sets. This is a statement about dense macroscopic sets in $\mathbb Z^d$, not about the sizes or geometry of critical clusters. When $\beta=0$, both the count and its limiting Poisson mean are zero.</p>
+
+## Example on two unit intervals {#section-marginal-interval-example}
+
+<p>Take $d=1$, $A=[0,1]$, and $B=[2,3]$ in the <a href="/tag/NIWS/">marginal direct-edge limit</a>. The inner integral at $u$ is $(2-u)^{-1}-(3-u)^{-1}$, so</p>
+<div class="math-display">$$\int_0^1\!\int_2^3\frac{dv\,du}{(v-u)^2}
+=\int_0^1\left(\frac{1}{2-u}-\frac{1}{3-u}\right)du
+=\log\frac43.$$</div>
+<p>The limiting Poisson mean is $\beta c\log(4/3)$, and the probability of at least one direct edge tends to $1-(3/4)^{\beta c}$.</p>

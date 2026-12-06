@@ -34,8 +34,11 @@ public import PercLib.Analysis.LazyWalkThresholds
 public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.LatticeFourier.Defs
 public import PercLib.Analysis.LatticePowerSums
+public import PercLib.Analysis.LatticeStepCenteredLogMGF
 public import PercLib.Analysis.LatticeStepCovariance
+public import PercLib.Analysis.LatticeStepExponentialTilt
 public import PercLib.Analysis.LatticeStepFourierStrictModulus
+public import PercLib.Analysis.LatticeTiltedConvolutionPowers
 public import PercLib.Analysis.MultigraphKernelHolderStep
 public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
@@ -224,6 +227,7 @@ public import PercLib.Models.LongRange.HighTemperatureDerivative
 public import PercLib.Models.LongRange.I41BinomialRestIndex
 public import PercLib.Models.LongRange.InfiniteVolumeRusso
 public import PercLib.Models.LongRange.LatticeConvolution
+public import PercLib.Models.LongRange.MarginalCrossIntensity
 public import PercLib.Models.LongRange.MassTransportI41
 public import PercLib.Models.LongRange.MomentCorner
 public import PercLib.Models.LongRange.MomentThreshold
@@ -385,6 +389,7 @@ public import PercLib.Percolation.Bond.ClusterMassTransport
 public import PercLib.Percolation.Bond.ClusterMoments
 public import PercLib.Percolation.Bond.ClusterPartition
 public import PercLib.Percolation.Bond.ClusterTails
+public import PercLib.Percolation.Bond.CoalescentMomentEquations
 public import PercLib.Percolation.Bond.CoalescentMomentEquations.Defs
 public import PercLib.Percolation.Bond.ConditionalSeparatedDirectEdges
 public import PercLib.Percolation.Bond.ConnectionDistance.Defs
@@ -555,6 +560,7 @@ public import PercLib.Percolation.Bond.Tags.ClusterCountInsert
 public import PercLib.Percolation.Bond.Tags.ClusterMassTransport
 public import PercLib.Percolation.Bond.Tags.ClusterMixedMoments
 public import PercLib.Percolation.Bond.Tags.ClusterSecondMoment
+public import PercLib.Percolation.Bond.Tags.CoalescentMomentEquations
 public import PercLib.Percolation.Bond.Tags.ConnectionKernel
 public import PercLib.Percolation.Bond.Tags.ConnectionKernelSingleton
 public import PercLib.Percolation.Bond.Tags.ConsistentGeodesics
