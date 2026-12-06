@@ -535,6 +535,62 @@ private theorem iterate_reaches_nonroot_iff {α : Type*} {pLocal pGlobal : α �
   · rintro ⟨n, hn⟩
     exact ⟨n, (hiter n x).mpr hn⟩
 
+private noncomputable def gluedBlockParent {α β : Type*} [DecidableEq α] [DecidableEq β]
+    (cls : α → β) (q₀ : β) (root : β → α) (parent : β → α → α) : α → α :=
+  fun x => if cls x = q₀ then parent q₀ x
+    else if x = root (cls x) then root q₀
+    else parent (cls x) x
+
+private theorem gluedBlockParent_reaches_root {α β : Type*} [DecidableEq α] [DecidableEq β]
+    (cls : α → β) (q₀ : β) (root : β → α)
+    (hrootClass : ∀ q, cls (root q) = q) (parent : β → α → α)
+    (hparentClass : ∀ q x, cls x = q → cls (parent q x) = q)
+    (hreach : ∀ q x, cls x = q → ∃ n, (parent q)^[n] x = root q) :
+    ∀ x, ∃ n, (gluedBlockParent cls q₀ root parent)^[n] x = root q₀ := by
+  have hrec : ∀ n q x, cls x = q → (parent q)^[n] x = root q →
+      ∃ m, (gluedBlockParent cls q₀ root parent)^[m] x = root q₀ := by
+    intro n
+    induction n with
+    | zero =>
+      intro q x hcx hx
+      have hxroot : x = root q := by simpa using hx
+      subst x
+      by_cases hq : q = q₀
+      · subst q
+        exact ⟨0, rfl⟩
+      · refine ⟨1, ?_⟩
+        have hstep : gluedBlockParent cls q₀ root parent (root q) = root q₀ := by
+          simp [gluedBlockParent, hrootClass q, hq]
+        rw [Function.iterate_succ_apply, hstep]
+        rfl
+    | succ n ih =>
+      intro q x hcx hx
+      by_cases hxroot : x = root q
+      · subst x
+        by_cases hq : q = q₀
+        · subst q
+          exact ⟨0, rfl⟩
+        · refine ⟨1, ?_⟩
+          have hstep : gluedBlockParent cls q₀ root parent (root q) = root q₀ := by
+            simp [gluedBlockParent, hrootClass q, hq]
+          rw [Function.iterate_succ_apply, hstep]
+          rfl
+      · have hstep : gluedBlockParent cls q₀ root parent x = parent q x := by
+          by_cases hq : q = q₀
+          · subst q
+            simp [gluedBlockParent, hq]
+          · simp [gluedBlockParent, hcx, hq, hxroot]
+        have htail : (parent q)^[n] (parent q x) = root q := by
+          simpa [Function.iterate_succ_apply] using hx
+        have htailClass : cls (parent q x) = q := hparentClass q x hcx
+        obtain ⟨m, hm⟩ := ih q (parent q x) htailClass htail
+        refine ⟨m + 1, ?_⟩
+        rw [Function.iterate_succ_apply, hstep]
+        exact hm
+  intro x
+  exact hrec (Classical.choose (hreach (cls x) x rfl)) (cls x) x rfl
+    (Classical.choose_spec (hreach (cls x) x rfl))
+
 private theorem reachable_in_induce_of_walk {V : Type*} (H T : SimpleGraph V)
     (P : V → Prop) [DecidablePred P]
     (hEdge : ∀ ⦃x y⦄, H.Adj x y → T.Adj x y)
