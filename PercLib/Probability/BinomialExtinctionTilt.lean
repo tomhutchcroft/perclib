@@ -36,8 +36,11 @@ private theorem binomialExtinctionTilt_affine {p q w pStar s : ℝ}
     (hpStar_def : pStar = p * q / w)
     (hw : 0 < w) :
     1 - p + p * q * s = w * (1 - pStar + pStar * s) := by
-  rw [hw_def, hpStar_def]
-  field_simp [ne_of_gt hw]
+  rw [hw_def, hpStar_def, hw_def]
+  have hpoly : 0 < 1 - p + p * q := by
+    rw [← hw_def]
+    exact hw
+  field_simp [ne_of_gt hpoly]
   ring
 
 /-- The extinction tilt has a positive normalizer, a parameter in [0, 1],
@@ -100,14 +103,13 @@ theorem binomialExtinctionTilt_forward_pgf (n : ℕ) {p q s : ℝ}
       rw [hq_w, ← mul_pow, ← div_pow]
       congr 1
       field_simp [hw_ne]
-      ring
 
 /-- The forward generating-function identity includes p = 0. -/
 theorem binomialExtinctionTilt_forward_pgf_at_zero (n : ℕ) (s : ℝ) :
     (1 - (0 : ℝ) + 0 * 1 * s) ^ n / (1 : ℝ) =
       (1 - 0 * 1 / (1 - (0 : ℝ) + 0 * 1) +
         (0 * 1 / (1 - (0 : ℝ) + 0 * 1)) * s) ^ n := by
-  simpa using
+  exact
     binomialExtinctionTilt_forward_pgf (n := n) (p := 0) (q := 1) (s := s)
       (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 
@@ -140,7 +142,6 @@ theorem binomialExtinctionTilt_root_pgf (n : ℕ) {p q s : ℝ}
       rw [← mul_pow, ← div_pow]
       congr 1
       field_simp [hw_ne]
-      ring
 
 /-- The root generating-function identity includes p = 0. -/
 theorem binomialExtinctionTilt_root_pgf_at_zero (n : ℕ) (s : ℝ) :
@@ -148,7 +149,7 @@ theorem binomialExtinctionTilt_root_pgf_at_zero (n : ℕ) (s : ℝ) :
         (1 - (0 : ℝ) + 0 * 1) ^ (n + 1) =
       (1 - 0 * 1 / (1 - (0 : ℝ) + 0 * 1) +
         (0 * 1 / (1 - (0 : ℝ) + 0 * 1)) * s) ^ (n + 1) := by
-  simpa using
+  exact
     binomialExtinctionTilt_root_pgf (n := n) (p := 0) (q := 1) (s := s)
       (by norm_num) (by norm_num) (by norm_num)
 
