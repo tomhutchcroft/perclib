@@ -109,6 +109,35 @@ theorem log_factor_sum_eq_list_threshold_increment_sum {F : Type*} [Fintype F]
     (fun f => L.idxOf (w f)) hbound r
   simpa only [r, htop, hrank] using hsum
 
+private noncomputable def ultrametricThresholdList {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) : List ℝ :=
+  ((Finset.univ.image fun p : A × A => dist p.1 p.2) ∪
+    {Metric.diam (A : Set X)}).sort
+
+private theorem dist_mem_ultrametricThresholdList {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) (x y : A) :
+    dist (x : X) y ∈ ultrametricThresholdList A := by
+  classical
+  simp only [ultrametricThresholdList, Finset.mem_sort, Finset.mem_union]
+  exact Or.inl (Finset.mem_image.mpr ⟨(x, y), Finset.mem_univ _, rfl⟩)
+
+private theorem diam_mem_ultrametricThresholdList {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) :
+    Metric.diam (A : Set X) ∈ ultrametricThresholdList A := by
+  classical
+  simp [ultrametricThresholdList]
+
+private theorem ultrametricThresholdList_le_diam {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) {t : ℝ} (ht : t ∈ ultrametricThresholdList A) :
+    t ≤ Metric.diam (A : Set X) := by
+  classical
+  simp only [ultrametricThresholdList, Finset.mem_sort, Finset.mem_union] at ht
+  rcases ht with ht | ht
+  · rcases Finset.mem_image.mp ht with ⟨⟨x, y⟩, -, rfl⟩
+    exact Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) x.property y.property
+  · rcases Finset.mem_singleton.mp ht with rfl
+    exact le_rfl
+
 /-- On a finite subset satisfying the ultrametric inequality, being at distance at most a
 nonnegative threshold is an equivalence relation. -/
 theorem dist_le_equivalence_of_ultrametric_on_finset {X : Type*} [MetricSpace X]
