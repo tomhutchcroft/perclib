@@ -635,6 +635,29 @@ private theorem ultrametricTreeFactorWeight_mem_thresholdList {X : Type*} [Metri
       simpa [ultrametricTreeEdgeLength, Sym2.lift_mk] using
         dist_mem_ultrametricThresholdList A x y)
 
+private theorem option_factor_card_le {E : Type*} [Fintype E]
+    (d : ℝ) (w : E → ℝ) (t : ℝ) :
+    Fintype.card {f : Option E // (match f with
+      | none => d
+      | some e => w e) ≤ t} =
+      Fintype.card {e : E // w e ≤ t} + (if d ≤ t then 1 else 0) := by
+  classical
+  by_cases hd : d ≤ t
+  · rw [Fintype.card_subtype]
+    change (Finset.univ.filter fun f : Option E => (match f with
+      | none => d
+      | some e => w e) ≤ t).card = _
+    rw [univ_option]
+    simp [Finset.insertNone, Finset.filter_insert, Finset.filter_map, hd,
+      Fintype.card_subtype]
+  · rw [Fintype.card_subtype]
+    change (Finset.univ.filter fun f : Option E => (match f with
+      | none => d
+      | some e => w e) ≤ t).card = _
+    rw [univ_option]
+    simp [Finset.insertNone, Finset.filter_insert, Finset.filter_map, hd,
+      Fintype.card_subtype]
+
 /-- The logarithmic gaps from the diameter to all factors of a tree are accumulated across the
 sorted list of pairwise distances, with each increment weighted by the factors already reached. -/
 private theorem tree_factor_log_gap_eq_threshold_sum {X : Type*} [MetricSpace X]
