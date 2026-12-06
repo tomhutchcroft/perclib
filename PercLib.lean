@@ -22,6 +22,7 @@ public import PercLib.Analysis.HadamardPowers
 public import PercLib.Analysis.HadamardQuadForm
 public import PercLib.Analysis.HardyMajorant
 public import PercLib.Analysis.HomogeneousBallIntegrals
+public import PercLib.Analysis.IntegratedFourierDifferences
 public import PercLib.Analysis.InverseSquareBlock
 public import PercLib.Analysis.LaplaceUniqueness
 public import PercLib.Analysis.LazyWalkThresholds
@@ -63,6 +64,7 @@ public import PercLib.Analysis.SignedDrivenODE
 public import PercLib.Analysis.SignedQuadraticFourierMoments
 public import PercLib.Analysis.SqrtLowerBound
 public import PercLib.Analysis.SpreadOutWalk.Defs
+public import PercLib.Analysis.SpreadOutWalk.Green
 public import PercLib.Analysis.SpreadOutWalk.Symbol
 public import PercLib.Analysis.Tags.BlockPositivity
 public import PercLib.Analysis.Tags.CriticalExponents
@@ -109,6 +111,7 @@ public import PercLib.Combinatorics.Tags.SAWGenerating
 public import PercLib.Combinatorics.Tags.TreeSplitting
 public import PercLib.Combinatorics.TreeSplitting
 public import PercLib.Meta.Tag
+public import PercLib.Models.AllLatticeCompoundLaw
 public import PercLib.Models.BinaryTree
 public import PercLib.Models.BinaryTreeArm
 public import PercLib.Models.BinaryTreeAsymptotics
@@ -468,6 +471,7 @@ public import PercLib.Percolation.Bond.Multipoint.Tags.SmallSets
 public import PercLib.Percolation.Bond.Multipoint.Tags.ThreePartMultigraph
 public import PercLib.Percolation.Bond.Multipoint.Tags.TrivalentCount
 public import PercLib.Percolation.Bond.Multipoint.ThreePartMultigraph
+public import PercLib.Percolation.Bond.Multipoint.TreeGraphInequality
 public import PercLib.Percolation.Bond.Multipoint.TrivalentCount
 public import PercLib.Percolation.Bond.Multipoint.Ultrametric
 public import PercLib.Percolation.Bond.OptimizedClusterTail
@@ -688,6 +692,7 @@ public import PercLib.Probability.IntegratedLowerTail
 public import PercLib.Probability.InvariantTrace
 public import PercLib.Probability.KilledGreen
 public import PercLib.Probability.LaplaceTail
+public import PercLib.Probability.LaplaceTailIntegral
 public import PercLib.Probability.LayerCake
 public import PercLib.Probability.LayerCakeProduct
 public import PercLib.Probability.LazyReturnKernel
@@ -721,6 +726,7 @@ public import PercLib.Probability.ProdBernoulli
 public import PercLib.Probability.ProdBernoulliIndependence
 public import PercLib.Probability.ProductExpectation
 public import PercLib.Probability.ProfileBK
+public import PercLib.Probability.RandomMeasure.MethodOfMoments
 public import PercLib.Probability.RatioContraction
 public import PercLib.Probability.RevealmentDerivative
 public import PercLib.Probability.RootVisitTails
