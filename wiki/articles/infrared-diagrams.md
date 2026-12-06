@@ -121,6 +121,29 @@ V(k)=\sum_xC_\lambda(x)\sin(k\cdot x)\sin(q\cdot x).$$</div>
 <p>For completeness, the spread-out percolation graph with $d\ge2$ has $0<p_c<1$. Its degree is $\Omega_L=(2L+1)^d-1$, so the simple-path count in <a href="/tag/NUJY/">NUJY</a> gives $p_c\ge1/(\Omega_L-1)>0$. It contains the planar nearest-neighbour graph, whose contour bound gives $p_c\le11/12$. This proves the nontriviality exercise without identifying the threshold.</p>
 <p>The <a href="/coverage/sources/heydenreich-hofstad-2017-infrared/">Chapter 5 map</a> separates these walk and conditional percolation proofs from the remaining lace-expansion work. No new compiled Lean association is asserted.</p>
 
+## Green bounds for the punctured box {#section-punctured-box-green}
+
+<p>Let $D_L^{\ne0}$ be uniform on the nonzero points in $[-L,L]^d\cap\mathbb Z^d$, where $L\ge1$ is an integer. For $d\ge3$, the Green function $G_{L,\mu}(x)=\sum_{n\ge0}\mu^n(D_L^{\ne0})^{*n}(x)$, $0\le\mu\le1$, satisfies</p>
+<div class="math-display">$$
+G_{L,\mu}(x)\le \mathbf1_{\{x=0\}}+C_d L^{-2}\max\{|x|,L\}^{2-d},
+\qquad
+\sum_{|x|\le R}G_{L,\mu}(x)\le C'_d(R/L)^2\quad(R\ge L).
+$$</div>
+<p>Here $|x|$ is the Euclidean norm, and the constants depend only on $d$. The bound covers distances below the step scale and complements the <a href="/tag/W810/">fixed-range angular expansion</a> at large distances. The indicator is the time-zero contribution, which is present even for a step law with no holding probability.</p>
+
+<details><summary>Deriving the Green and ball bounds from the Gaussian estimate</summary>
+
+<p>The positive-time Gaussian bound for this walk is</p>
+<div class="math-display">$$
+(D_L^{\ne0})^{*n}(x)\le
+\frac{K_d}{(2L+1)^d-1}\,n^{-d/2}\exp\!\left(-\frac{|x|^2}{8dnL^2}\right)
+\qquad(n\ge1).
+$$</div>
+<p>It suffices to sum with $\mu=1$ since the coefficients are nonnegative. For $|x|\le L$, the sum is $O_d(L^{-d})$ by convergence of $\sum_{n\ge1}n^{-d/2}$. For $|x|&gt;L$, put $A=|x|^2/L^2$. Times $n&gt;A$ contribute $O_d(L^{-d}A^{1-d/2})$ by the same power bound. On each interval $A2^{-j-1}&lt;n\le A2^{-j}$, $j\ge0$, there are at most $A2^{-j}$ positive integers and the exponential is at most $\exp(-2^j/(8d))$. The contributions are bounded by $C_dL^{-d}A^{1-d/2}2^{j(d/2-1)}\exp(-2^j/(8d))$. Their sum is finite and $L^{-d}A^{1-d/2}=L^{-2}|x|^{2-d}$.</p>
+<p>The ball of radius $L$ has $O_d(L^d)$ sites and contributes $O_d(1)$ after adding the time-zero term. Each shell $2^jL&lt;|x|\le 2^{j+1}L$, $j\ge0$, contributes $O_d(2^{2j})$ by counting sites in the enclosing ball. Summing up to the last shell meeting the ball of radius $R$ gives $O_d((R/L)^2)$.</p>
+
+</details>
+
 ## Finite certificates for the sixth norms {#section-sixth-certificates}
 
 <p>The qualitative constants in RD3X can be replaced by finite return sums and an explicit remainder. For the nearest-neighbour walk, put</p>
