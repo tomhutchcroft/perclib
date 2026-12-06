@@ -34,12 +34,14 @@ public import PercLib.Analysis.LazyGreenTransfer
 public import PercLib.Analysis.LazyWalkThresholds
 public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.LatticeFourier.Defs
+public import PercLib.Analysis.LatticeFourier.PowerEnvelope
 public import PercLib.Analysis.LatticePowerSums
 public import PercLib.Analysis.LatticeStepCenteredLogMGF
 public import PercLib.Analysis.LatticeStepCovariance
 public import PercLib.Analysis.LatticeStepExponentialTilt
 public import PercLib.Analysis.LatticeStepFourierStrictModulus
 public import PercLib.Analysis.LatticeTiltedConvolutionPowers
+public import PercLib.Analysis.LatticeTiltFourierNearZero
 public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
 public import PercLib.Analysis.LogCorrectedKillingAsymptotics
