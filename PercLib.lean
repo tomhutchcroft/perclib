@@ -66,6 +66,7 @@ public import PercLib.Analysis.SelfDiagramODE
 public import PercLib.Analysis.SignedConvolutionMoments
 public import PercLib.Analysis.SignedDrivenODE
 public import PercLib.Analysis.SignedQuadraticFourierMoments
+public import PercLib.Analysis.SpectralPowerBoxMass
 public import PercLib.Analysis.SqrtLowerBound
 public import PercLib.Analysis.SpreadOutWalk.Defs
 public import PercLib.Analysis.SpreadOutWalk.Green
