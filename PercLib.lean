@@ -659,6 +659,7 @@ public import PercLib.Probability.BranchingRandomWalkMoment
 public import PercLib.Probability.BranchingWalkCollisions
 public import PercLib.Probability.BranchingWalkSecondOccupation
 public import PercLib.Probability.CapMoment
+public import PercLib.Probability.CharFunApproximation
 public import PercLib.Probability.Characterization
 public import PercLib.Probability.ChiSquareDeterminacy
 public import PercLib.Probability.ChiSquareLimit
