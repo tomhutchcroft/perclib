@@ -552,6 +552,7 @@ r_b=x+t/2,\quad r_c=y+t/2,\quad Q_b=\tau_{ac}\tau_{bc},\quad Q_c=\tau_{ab}\tau_{
 <p>For finite ordered marginal spaces, represent each variable by its increasing quantile function of an independent uniform variable. Pullback preserves the common monotonicity direction and every mixed moment, so the square result applies. The two dimensions here count independent ordered coordinates. They do not refer to the geometric dimension of a percolation graph with many independent bonds.</p>
 <p>The perturbation argument is the three-function case of Lieb–Sahi (2022), section 2. Their results for arbitrary numbers of functions on the square, and for rectangular level sets in any dimension, require further arguments. They are not being inferred from this three-function proof.</p>
 
+<p><em>Two fair bits.</em> On the product of two copies of the chain $\{0,1\}$, take independent fair bits $X,Y$ and the increasing functions $f=X$, $g=Y$, $h=XY$. The products $fg,fh,gh,fgh$ all equal $XY$, so each of their means is $1/4$. The individual means are $1/2,1/2,1/4$. Substitution gives $E_3(f,g,h)=2(1/4)-(1/4)(1/2+1/2+1/4)+(1/2)(1/2)(1/4)=1/4$.</p>
 
 ## Recursion and nested events {#section-correlation-recursion}
 
