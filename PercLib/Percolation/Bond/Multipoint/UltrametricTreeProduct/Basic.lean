@@ -19,6 +19,10 @@ public import PercLib.Percolation.Bond.Multipoint.Ultrametric
 * `pairwise_union_card_bound`: three pairwise-union counts dominate twice the total count.
 * `pairwise_union_quotient_class_count_bound`: the adjusted pairwise class counts obey the same
   bound, including when one pair has only one class.
+* `minimum_product_tree_path_threshold_iff`: distance thresholds agree with the edge thresholds
+  along paths in a minimum-product tree.
+* `threshold_subtree_edge_count_add_class_count`: the retained edge count plus the number of
+  threshold classes equals the number of vertices.
 -/
 
 @[expose] public section
@@ -408,6 +412,7 @@ theorem minimum_product_tree_path_threshold_iff {X : Type*} [MetricSpace X]
     exact (min_product_path_edges_le_dist hT hmin x y e p hp he).trans hxy
   · exact ultrametric_dist_le_of_walk_edges_le A hUltra t ht p
 
+/-- The subgraph of a tree retaining exactly those edges whose metric length is at most `t`. -/
 def thresholdSubtree {X : Type*} [MetricSpace X] (A : Finset X)
     (T : SimpleGraph A) (t : ℝ) : SimpleGraph A :=
   T.deleteEdges {e | t < Sym2.lift
