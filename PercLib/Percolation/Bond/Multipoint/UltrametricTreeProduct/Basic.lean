@@ -380,6 +380,44 @@ private theorem dist_le_largest_strict_diameter_threshold {X : Type*} [MetricSpa
   apply Finset.le_max' distances (dist (x : X) y)
   exact Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨(x, y), Finset.mem_univ _, rfl⟩, hxy⟩
 
+private theorem strict_diameter_relation_iff_le_largest {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) (hA : 2 ≤ A.card) (x y : A) :
+    dist (x : X) y < Metric.diam (A : Set X) ↔
+      dist (x : X) y ≤ largest_strict_diameter_threshold A hA := by
+  constructor
+  · exact dist_le_largest_strict_diameter_threshold A hA
+  · intro h
+    exact lt_of_le_of_lt h (largest_strict_diameter_threshold_lt A hA)
+
+private theorem iterate_reaches_nonroot_iff {α : Type*} {pLocal pGlobal : α → α}
+    (isRoot : α → Prop) (globalRoot : α) (hGlobalRoot : isRoot globalRoot)
+    (hLocalRoot : ∀ x, isRoot x → pLocal x = x)
+    (hGlobalAtRoot : ∀ x, isRoot x → pGlobal x = globalRoot)
+    (hGlobalFixed : pGlobal globalRoot = globalRoot)
+    (hGlobalLocal : ∀ x, ¬ isRoot x → pGlobal x = pLocal x)
+    (x y : α) (hy : ¬ isRoot y) :
+    (∃ n, pGlobal^[n] x = y) ↔ ∃ n, pLocal^[n] x = y := by
+  have hiter : ∀ n x, pGlobal^[n] x = y ↔ pLocal^[n] x = y := by
+    intro n
+    induction n with
+    | zero => intro x; rfl
+    | succ n ih =>
+      intro x
+      rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
+      by_cases hx : isRoot x
+      · rw [hGlobalAtRoot x hx, hLocalRoot x hx,
+          Function.iterate_fixed hGlobalFixed, Function.iterate_fixed (hLocalRoot x hx)]
+        have hxy : x ≠ y := fun h => hy (h ▸ hx)
+        have hgy : globalRoot ≠ y := fun h => hy (h ▸ hGlobalRoot)
+        simp [hxy, hgy]
+      · rw [hGlobalLocal x hx]
+        exact ih (pLocal x)
+  constructor
+  · rintro ⟨n, hn⟩
+    exact ⟨n, (hiter n x).mp hn⟩
+  · rintro ⟨n, hn⟩
+    exact ⟨n, (hiter n x).mpr hn⟩
+
 
 private theorem exists_two_class_union_partition {α : Type*} [Fintype α] [DecidableEq α]
     (S : Setoid α) [Fintype (Quotient S)] [DecidableEq (Quotient S)]
