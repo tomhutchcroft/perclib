@@ -21,7 +21,8 @@ sizes and the unchanged sizes of the other blocks.
 
 @[expose] public section
 
-open Finset SimpleGraph
+open Finset MeasureTheory ProbabilityTheory SimpleGraph
+open scoped NNReal
 
 namespace PercLib.Percolation.Bond
 
@@ -161,5 +162,213 @@ theorem coalescentPowerSum_sup_reachableSetoid_singleton (P : Setoid V)
   rw [← hQ, hsizeB, ← hrest, ← hP₁, ← hP₂]
   change _ = ((∑ C ∈ other, coalescentBlockSize P C ^ p) + _ + _) - _ - _ + _
   ring
+
+/-- The sum over ordered distinct blocks counts each unordered pair twice. -/
+private theorem sum_ordered_distinct_eq_two_mul_sum_sym2 {α : Type*} [Fintype α]
+    [DecidableEq α] [DecidablePred (fun e : Sym2 α => ¬ e.IsDiag)]
+    (f : Sym2 α → ℝ) :
+    ∑ a : α, ∑ b ∈ (univ : Finset α).erase a, f s(a, b) =
+      2 * ∑ e ∈ (univ : Finset (Sym2 α)).filter (fun e => ¬ e.IsDiag), f e := by
+  classical
+  let S := (univ : Finset (α × α)).filter (fun e => e.1 ≠ e.2)
+  let T := (univ : Finset (Sym2 α)).filter (fun e => ¬ e.IsDiag)
+  let π (e : α × α) := s(e.1, e.2)
+  have hπ (e : α × α) (he : e ∈ S) : π e ∈ T := by
+    simpa [T, π, Sym2.mk_isDiag_iff] using (mem_filter.mp he).2
+  have hfiber (e : Sym2 α) (he : e ∈ T) :
+      (S.filter fun x => π x = e).card = 2 := by
+    induction e using Sym2.ind with
+    | h a b =>
+      have hab : a ≠ b := by simpa [T, Sym2.mk_isDiag_iff] using he
+      have hset : (S.filter fun x => π x = s(a, b)) = {(a, b), (b, a)} := by
+        ext x
+        rcases x with ⟨x,y⟩
+        simp only [S, π, mem_filter, mem_univ, true_and, Sym2.eq_iff, mem_insert,
+          mem_singleton, Prod.mk.injEq]
+        constructor
+        · exact fun h => h.2
+        · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+          · exact ⟨hab, Or.inl ⟨rfl, rfl⟩⟩
+          · exact ⟨hab.symm, Or.inr ⟨rfl, rfl⟩⟩
+      rw [hset, card_pair]
+      simp [hab]
+  calc
+    _ = ∑ e ∈ S, f (π e) := by
+      simp only [S, π, sum_filter, ← univ_product_univ, sum_product]
+      refine sum_congr rfl fun a _ => ?_
+      rw [← filter_ne', sum_filter]
+      simp only [ne_comm]
+    _ = ∑ e ∈ T, ∑ x ∈ S.filter (fun x => π x = e), f e :=
+      (Finset.sum_fiberwise_of_maps_to' hπ f).symm
+    _ = _ := by
+      rw [mul_sum]
+      exact sum_congr rfl fun e he => by
+        rw [sum_const, hfiber e he, nsmul_eq_mul]
+        norm_num
+
+/-- The diagonal in an ordered pair of power sums contributes the sum with
+the two exponents added. -/
+private theorem sum_ordered_distinct_powers {α : Type*} [Fintype α] [DecidableEq α]
+    (d : α → ℝ) (r s : ℕ) :
+    ∑ a : α, ∑ b ∈ (univ : Finset α).erase a, d a ^ r * d b ^ s =
+      (∑ a, d a ^ r) * (∑ b, d b ^ s) - ∑ a, d a ^ (r + s) := by
+  classical
+  rw [Finset.sum_mul, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [Finset.mul_sum, pow_add, eq_sub_iff_add_eq]
+  exact Finset.sum_erase_add univ _ (mem_univ a)
+
+/-- The contribution of a merger to a power sum only uses the internal terms
+of the binomial expansion. -/
+private theorem add_pow_sub_pow_sub_pow_eq_sum (a b : ℝ) {p : ℕ} (hp : 0 < p) :
+    (a + b) ^ p - a ^ p - b ^ p =
+      ∑ k ∈ Ico 1 p, (p.choose k : ℝ) * (a ^ k * b ^ (p - k)) := by
+  rw [add_pow, sum_range_succ, sum_range_eq_add_Ico _ hp]
+  simp only [pow_zero, one_mul, Nat.sub_zero, Nat.choose_zero_right,
+    Nat.choose_self, Nat.cast_one, mul_one, Nat.sub_self]
+  simp_rw [mul_comm (a ^ _ * b ^ _) (↑(p.choose _) : ℝ)]
+  ring
+
+open Classical in
+/-- Sum an expansion in the sizes of two distinct blocks over the unordered mergers. -/
+private theorem coalescentGenerator_eq_sum_blockPowerSums (P : Setoid V)
+    (F : Setoid V → ℝ) {K : Type*} (T : Finset K) (c : K → ℝ) (r s t : K → ℕ)
+    (ht : ∀ k ∈ T, r k + s k = t k)
+    (hpair : ∀ (A B : Quotient P), A ≠ B →
+      coalescentBlockSize P A * coalescentBlockSize P B *
+        (F (P ⊔ (openGraph {s(A.out, B.out)}).reachableSetoid) - F P) =
+        ∑ k ∈ T, c k * (coalescentBlockSize P A ^ r k * coalescentBlockSize P B ^ s k)) :
+    coalescentGenerator P F =
+      (1 / 2 : ℝ) * ∑ k ∈ T, c k *
+        (coalescentPowerSum P (r k) * coalescentPowerSum P (s k) -
+          coalescentPowerSum P (t k)) := by
+  classical
+  let _ := Fintype.ofFinite (Quotient P)
+  let d := coalescentBlockSize P
+  let f (e : Sym2 (Quotient P)) :=
+    (Sym2.lift ⟨fun A B => d A * d B, fun A B => mul_comm (d A) (d B)⟩ e) *
+      (F (P ⊔ (openGraph {Sym2.map (fun A : Quotient P => A.out) e}).reachableSetoid) - F P)
+  change (∑ e ∈ (univ : Finset (Sym2 (Quotient P))).filter (fun e => ¬ e.IsDiag), f e) = _
+  have hexpand : (∑ A : Quotient P, ∑ B ∈ univ.erase A, f s(A, B)) =
+      ∑ k ∈ T, c k * (coalescentPowerSum P (r k) * coalescentPowerSum P (s k) -
+        coalescentPowerSum P (t k)) := by
+    calc
+      _ = ∑ A : Quotient P, ∑ B ∈ univ.erase A, ∑ k ∈ T,
+          c k * (d A ^ r k * d B ^ s k) :=
+        sum_congr rfl fun A _ => sum_congr rfl fun B hB => hpair A B (mem_erase.mp hB).1.symm
+      _ = ∑ k ∈ T, c k *
+          (∑ A : Quotient P, ∑ B ∈ univ.erase A, d A ^ r k * d B ^ s k) := by
+        simp_rw [mul_sum]
+        conv_lhs => enter [2, A]; rw [Finset.sum_comm]
+        rw [Finset.sum_comm]
+      _ = _ := by
+        refine sum_congr rfl fun k hk => ?_
+        have hmon := sum_ordered_distinct_powers d (r k) (s k)
+        rw [ht k hk] at hmon
+        exact congrArg (c k * ·) hmon
+  have hsym : (∑ A : Quotient P, ∑ B ∈ univ.erase A, f s(A, B)) =
+      2 * ∑ e ∈ (univ : Finset (Sym2 (Quotient P))).filter (fun e => ¬ e.IsDiag), f e :=
+    sum_ordered_distinct_eq_two_mul_sum_sym2 f
+  rw [hexpand] at hsym
+  linarith
+
+/-- The finite edge-clock generator on a single power sum. -/
+theorem coalescentGenerator_powerSum (P : Setoid V) {p : ℕ} (hp : 0 < p) :
+    coalescentGenerator P (fun R => coalescentPowerSum R p) =
+      (1 / 2 : ℝ) * ∑ k ∈ Ico 1 p, (p.choose k : ℝ) *
+        (coalescentPowerSum P (k + 1) * coalescentPowerSum P (p - k + 1) -
+          coalescentPowerSum P (p + 2)) := by
+  refine coalescentGenerator_eq_sum_blockPowerSums P _ _ _ _ _ _
+    (fun k hk => ?_) (fun A B hAB => ?_)
+  · have := (mem_Ico.mp hk).2
+    omega
+  · let d := coalescentBlockSize P
+    change d A * d B *
+        (coalescentPowerSum (P ⊔ (openGraph {s(A.out, B.out)}).reachableSetoid) p -
+          coalescentPowerSum P p) = _
+    rw [coalescentPowerSum_sup_reachableSetoid_singleton P A B hAB]
+    have hcancel : coalescentPowerSum P p - d A ^ p - d B ^ p + (d A + d B) ^ p -
+        coalescentPowerSum P p = (d A + d B) ^ p - d A ^ p - d B ^ p := by ring
+    rw [hcancel, add_pow_sub_pow_sub_pow_eq_sum _ _ hp, mul_sum]
+    refine sum_congr rfl fun k _ => ?_
+    rw [pow_succ, pow_succ]
+    ring
+
+/-- In order two only the middle term of the binomial expansion contributes. -/
+theorem coalescentGenerator_powerSum_two (P : Setoid V) :
+    coalescentGenerator P (fun R => coalescentPowerSum R 2) =
+      coalescentPowerSum P 2 ^ 2 - coalescentPowerSum P 4 := by
+  rw [coalescentGenerator_powerSum P (by decide : 0 < 2),
+    show Ico 1 2 = {1} by decide]
+  norm_num [pow_two]
+  ring
+
+/-- In order three the two internal terms give equal contributions. -/
+theorem coalescentGenerator_powerSum_three (P : Setoid V) :
+    coalescentGenerator P (fun R => coalescentPowerSum R 3) =
+      3 * (coalescentPowerSum P 2 * coalescentPowerSum P 3 - coalescentPowerSum P 5) := by
+  rw [coalescentGenerator_powerSum P (by decide : 0 < 3),
+    show Ico 1 3 = {1, 2} by decide]
+  simp only [Finset.sum_insert (by decide : 1 ∉ ({2} : Finset ℕ)), Finset.sum_singleton]
+  norm_num
+  ring
+
+section Derivatives
+
+variable [MeasurableSpace (Setoid V)] [MeasurableSingletonClass (Setoid V)]
+  (ν : Measure (Setoid V)) [IsProbabilityMeasure ν]
+
+private theorem edgeClock_hasDerivWithinAt_of_generator_eq
+    (F G : Setoid V → ℝ) (h : ∀ P, coalescentGenerator P F = G P) (t : ℝ≥0) :
+    HasDerivWithinAt
+      (fun u : ℝ => ∫ x : Setoid V × Config V, F (x.1 ⊔ (openGraph x.2).reachableSetoid)
+        ∂ν.prod (law (intensityProfile (fun _ => 1) u.toNNReal)))
+      (∫ x : Setoid V × Config V, G (x.1 ⊔ (openGraph x.2).reachableSetoid)
+        ∂ν.prod (law (intensityProfile (fun _ => 1) t))) (Set.Ici 0) t := by
+  have hd := (edgeClock_expectation_derivative ν F).2 t
+  simp only [Real.toNNReal_coe] at hd
+  refine hd.congr_deriv ?_
+  exact integral_congr_ae (Filter.Eventually.of_forall (fun x => h _))
+
+/-- The derivative of the expected power sum, within the nonnegative time half-line. -/
+theorem edgeClock_hasDerivWithinAt_powerSum {p : ℕ} (hp : 2 ≤ p) (t : ℝ≥0) :
+    HasDerivWithinAt
+      (fun u : ℝ => ∫ x : Setoid V × Config V,
+        coalescentPowerSum (x.1 ⊔ (openGraph x.2).reachableSetoid) p
+        ∂ν.prod (law (intensityProfile (fun _ => 1) u.toNNReal)))
+      (∫ x : Setoid V × Config V,
+        let P := x.1 ⊔ (openGraph x.2).reachableSetoid
+        (1 / 2 : ℝ) * ∑ k ∈ Ico 1 p, (p.choose k : ℝ) *
+          (coalescentPowerSum P (k + 1) * coalescentPowerSum P (p - k + 1) -
+            coalescentPowerSum P (p + 2))
+        ∂ν.prod (law (intensityProfile (fun _ => 1) t))) (Set.Ici 0) t :=
+  edgeClock_hasDerivWithinAt_of_generator_eq ν _ _
+    (fun P => coalescentGenerator_powerSum P (by omega)) t
+
+/-- The order-two expectation equation. -/
+theorem edgeClock_hasDerivWithinAt_powerSum_two (t : ℝ≥0) :
+    HasDerivWithinAt
+      (fun u : ℝ => ∫ x : Setoid V × Config V,
+        coalescentPowerSum (x.1 ⊔ (openGraph x.2).reachableSetoid) 2
+        ∂ν.prod (law (intensityProfile (fun _ => 1) u.toNNReal)))
+      (∫ x : Setoid V × Config V,
+        let P := x.1 ⊔ (openGraph x.2).reachableSetoid
+        coalescentPowerSum P 2 ^ 2 - coalescentPowerSum P 4
+        ∂ν.prod (law (intensityProfile (fun _ => 1) t))) (Set.Ici 0) t :=
+  edgeClock_hasDerivWithinAt_of_generator_eq ν _ _ coalescentGenerator_powerSum_two t
+
+/-- The order-three expectation equation. -/
+theorem edgeClock_hasDerivWithinAt_powerSum_three (t : ℝ≥0) :
+    HasDerivWithinAt
+      (fun u : ℝ => ∫ x : Setoid V × Config V,
+        coalescentPowerSum (x.1 ⊔ (openGraph x.2).reachableSetoid) 3
+        ∂ν.prod (law (intensityProfile (fun _ => 1) u.toNNReal)))
+      (∫ x : Setoid V × Config V,
+        let P := x.1 ⊔ (openGraph x.2).reachableSetoid
+        3 * (coalescentPowerSum P 2 * coalescentPowerSum P 3 - coalescentPowerSum P 5)
+        ∂ν.prod (law (intensityProfile (fun _ => 1) t))) (Set.Ici 0) t :=
+  edgeClock_hasDerivWithinAt_of_generator_eq ν _ _ coalescentGenerator_powerSum_three t
+
+end Derivatives
 
 end PercLib.Percolation.Bond
