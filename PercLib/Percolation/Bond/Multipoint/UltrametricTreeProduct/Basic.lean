@@ -1544,6 +1544,80 @@ private theorem exists_three_block_partition_adjusted_count_eq {Q : Type*} [Fint
   exact pairwise_union_adjusted_count_eq_of_partition s₁ s₂ s₃ hcover
     h₁₂ h₂₃ h₃₁ h₁ h₂ h₃
 
+/-- A finite set with at least three equivalence classes can be partitioned into three
+nonempty unions of classes. -/
+private theorem exists_three_class_union_partition {X : Type*} [DecidableEq X]
+    (A : Finset X) (S : Setoid A) [Fintype (Quotient S)]
+    (hcard : 2 < Fintype.card (Quotient S)) :
+    ∃ P Q R : Finset A,
+      P ∪ Q ∪ R = Finset.univ ∧ Disjoint P Q ∧ Disjoint Q R ∧ Disjoint R P ∧
+      P.Nonempty ∧ Q.Nonempty ∧ R.Nonempty ∧
+      (∀ x y : A, S.r x y → (x ∈ P ↔ y ∈ P)) ∧
+      (∀ x y : A, S.r x y → (x ∈ Q ↔ y ∈ Q)) ∧
+      (∀ x y : A, S.r x y → (x ∈ R ↔ y ∈ R)) := by
+  classical
+  have hcard' : 2 < (Finset.univ : Finset (Quotient S)).card := by simpa using hcard
+  obtain ⟨a, b, c, -, -, -, hab, hac, hbc⟩ :=
+    (Finset.two_lt_card_iff (s := (Finset.univ : Finset (Quotient S)))).mp hcard'
+  let q : A → Quotient S := Quotient.mk S
+  let P : Finset A := Finset.univ.filter (fun x => q x = a)
+  let Q : Finset A := Finset.univ.filter (fun x => q x = b)
+  let R : Finset A := Finset.univ \ (P ∪ Q)
+  have hcover : P ∪ Q ∪ R = Finset.univ := by
+    ext x
+    simp only [P, Q, R, q, Finset.mem_union, Finset.mem_filter,
+      Finset.mem_univ, true_and, Finset.mem_sdiff]
+    tauto
+  have hPQ : Disjoint P Q := by
+    apply Finset.disjoint_left.mpr
+    intro x hxP hxQ
+    have hp := (Finset.mem_filter.mp hxP).2
+    have hq := (Finset.mem_filter.mp hxQ).2
+    exact hab (hp.symm.trans hq)
+  have hQR : Disjoint Q R := by
+    apply Finset.disjoint_left.mpr
+    intro x hxQ hxR
+    have hxnot := (Finset.mem_sdiff.mp hxR).2
+    exact hxnot (Finset.mem_union_right P hxQ)
+  have hRP : Disjoint R P := by
+    apply Finset.disjoint_left.mpr
+    intro x hxR hxP
+    have hxnot := (Finset.mem_sdiff.mp hxR).2
+    exact hxnot (Finset.mem_union_left Q hxP)
+  have hP : P.Nonempty := by
+    obtain ⟨x, hx⟩ := Quotient.mk_surjective a
+    exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩⟩
+  have hQ : Q.Nonempty := by
+    obtain ⟨x, hx⟩ := Quotient.mk_surjective b
+    exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩⟩
+  have hR : R.Nonempty := by
+    obtain ⟨x, hx⟩ := Quotient.mk_surjective c
+    refine ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+    intro hxPQ
+    rcases Finset.mem_union.mp hxPQ with hxP | hxQ
+    · have hxa := (Finset.mem_filter.mp hxP).2
+      exact hac (hx.symm.trans hxa).symm
+    · have hxb := (Finset.mem_filter.mp hxQ).2
+      exact hbc (hx.symm.trans hxb).symm
+  have hPsat : ∀ x y : A, S.r x y → (x ∈ P ↔ y ∈ P) := by
+    intro x y hxy
+    have hqxy : q x = q y := Quotient.sound hxy
+    simp only [P, Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [hqxy]
+  have hQsat : ∀ x y : A, S.r x y → (x ∈ Q ↔ y ∈ Q) := by
+    intro x y hxy
+    have hqxy : q x = q y := Quotient.sound hxy
+    simp only [Q, Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [hqxy]
+  have hRsat : ∀ x y : A, S.r x y → (x ∈ R ↔ y ∈ R) := by
+    intro x y hxy
+    have hqxy : q x = q y := Quotient.sound hxy
+    have hPs := hPsat x y hxy
+    have hQs := hQsat x y hxy
+    simp only [R, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_union]
+    rw [hPs, hQs]
+  exact ⟨P, Q, R, hcover, hPQ, hQR, hRP, hP, hQ, hR, hPsat, hQsat, hRsat⟩
+
 private theorem sum_three_weighted_coefficients_le {K : ℕ} (c₁ c₂ c₃ c g : ℕ → ℝ)
     (hcoeff : ∀ i ∈ Finset.Ico 0 K, c₁ i + c₂ i + c₃ i ≤ 2 * c i)
     (hzero : c₁ 0 + c₂ 0 + c₃ 0 = 2 * c 0)
