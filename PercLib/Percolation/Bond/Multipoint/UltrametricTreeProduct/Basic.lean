@@ -815,6 +815,7 @@ private theorem threshold_factor_card_add_class_card {X : Type*} [MetricSpace X]
           (if Metric.diam (A : Set X) ≤ t then 1 else 0) := by
   classical
   have hcount := threshold_subtree_edge_count_add_class_count hT hmin hUltra t ht S hS
+  rw [Fintype.card_coe] at hcount
   have hfilter := thresholdSubtree_edgeFinset_eq_filter T t
   rw [hfilter] at hcount
   have hcard : ((T.edgeFinset.filter fun e => ultrametricTreeEdgeLength e ≤ t).card) =
