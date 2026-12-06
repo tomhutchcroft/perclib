@@ -1606,6 +1606,71 @@ private theorem pairwise_union_adjusted_count_eq_of_partition {Q : Type*} [Finty
     ite_eq_right (by omega : (s₃ ∪ s₁).card ≠ 1)]
   exact hcards
 
+private theorem pairwise_union_class_image_count_eq_of_saturated_partition
+    {α : Type*} [Fintype α] [DecidableEq α] (S : Setoid α)
+    [Fintype (Quotient S)] [DecidableEq (Quotient S)]
+    (P Q R : Finset α) (hcover : P ∪ Q ∪ R = Finset.univ)
+    (hPQ : Disjoint P Q) (hQR : Disjoint Q R) (hRP : Disjoint R P)
+    (hP : P.Nonempty) (hQ : Q.Nonempty) (hR : R.Nonempty)
+    (hPsat : ∀ x y : α, S.r x y → (x ∈ P ↔ y ∈ P))
+    (hQsat : ∀ x y : α, S.r x y → (x ∈ Q ↔ y ∈ Q))
+    (hRsat : ∀ x y : α, S.r x y → (x ∈ R ↔ y ∈ R)) :
+    (if ((P ∪ Q).image (Quotient.mk S)).card = 1 then 0
+      else ((P ∪ Q).image (Quotient.mk S)).card) +
+      (if ((Q ∪ R).image (Quotient.mk S)).card = 1 then 0
+        else ((Q ∪ R).image (Quotient.mk S)).card) +
+      (if ((R ∪ P).image (Quotient.mk S)).card = 1 then 0
+        else ((R ∪ P).image (Quotient.mk S)).card) =
+      2 * Fintype.card (Quotient S) := by
+  classical
+  let q : α → Quotient S := Quotient.mk S
+  let s₁ := P.image q
+  let s₂ := Q.image q
+  let s₃ := R.image q
+  have hcoverQ : s₁ ∪ s₂ ∪ s₃ = Finset.univ := by
+    ext z
+    constructor
+    · intro _
+      simp
+    · intro _
+      obtain ⟨x, rfl⟩ := Quotient.mk_surjective z
+      have hx : x ∈ P ∪ Q ∪ R := by rw [hcover]; simp
+      change q x ∈ (s₁ ∪ s₂) ∪ s₃
+      rcases Finset.mem_union.mp hx with hxPQ | hxR
+      · rcases Finset.mem_union.mp hxPQ with hxP | hxQ
+        · exact Finset.mem_union_left _ (Finset.mem_union_left _
+            (Finset.mem_image.mpr ⟨x, hxP, rfl⟩))
+        · exact Finset.mem_union_left _ (Finset.mem_union_right _
+            (Finset.mem_image.mpr ⟨x, hxQ, rfl⟩))
+      · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨x, hxR, rfl⟩)
+  have hPQ' : Disjoint s₁ s₂ := by
+    apply Finset.disjoint_left.mpr
+    intro z hzP hzQ
+    rcases Finset.mem_image.mp hzP with ⟨x, hxP, rfl⟩
+    rcases Finset.mem_image.mp hzQ with ⟨y, hyQ, hzy⟩
+    have hxy : S.r x y := Quotient.exact hzy.symm
+    exact (Finset.disjoint_left.mp hPQ) ((hPsat x y hxy).mp hxP) hyQ
+  have hQR' : Disjoint s₂ s₃ := by
+    apply Finset.disjoint_left.mpr
+    intro z hzQ hzR
+    rcases Finset.mem_image.mp hzQ with ⟨x, hxQ, rfl⟩
+    rcases Finset.mem_image.mp hzR with ⟨y, hyR, hzy⟩
+    have hxy : S.r x y := Quotient.exact hzy.symm
+    exact (Finset.disjoint_left.mp hQR) ((hQsat x y hxy).mp hxQ) hyR
+  have hRP' : Disjoint s₃ s₁ := by
+    apply Finset.disjoint_left.mpr
+    intro z hzR hzP
+    rcases Finset.mem_image.mp hzR with ⟨x, hxR, rfl⟩
+    rcases Finset.mem_image.mp hzP with ⟨y, hyP, hzy⟩
+    have hxy : S.r x y := Quotient.exact hzy.symm
+    exact (Finset.disjoint_left.mp hRP) ((hRsat x y hxy).mp hxR) hyP
+  have hP' : s₁.Nonempty := hP.image q
+  have hQ' : s₂.Nonempty := hQ.image q
+  have hR' : s₃.Nonempty := hR.image q
+  have hcount := pairwise_union_adjusted_count_eq_of_partition s₁ s₂ s₃
+    hcoverQ hPQ' hQR' hRP' hP' hQ' hR'
+  simpa [s₁, s₂, s₃, q, Finset.image_union, Finset.card_univ] using hcount
+
 /-- Any finite set with at least three elements admits a three-block partition whose adjusted
 pairwise-union counts sum exactly to twice its cardinality. -/
 private theorem exists_three_block_partition_adjusted_count_eq {Q : Type*} [Fintype Q]
