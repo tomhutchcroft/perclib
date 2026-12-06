@@ -1620,7 +1620,7 @@ def thresholdSubtree {X : Type*} [MetricSpace X] (A : Finset X)
   T.deleteEdges {e | t < Sym2.lift
     ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e}
 
-private def ultrametricTreeEdgeLength {X : Type*} [MetricSpace X]
+def ultrametricTreeEdgeLength {X : Type*} [MetricSpace X]
     {A : Finset X} (e : Sym2 A) : ℝ :=
   Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e
 
@@ -5861,7 +5861,7 @@ private theorem threePartDistance_eq_diam_mul_minTreeProduct
     {X : Type*} [MetricSpace X] [DecidableEq X] (A : Finset X)
     (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
       dist x z ≤ max (dist x y) (dist y z))
-    (hAcard : 2 ≤ A.card) {T : SimpleGraph A} [Fintype T.edgeSet]
+    (hAcard : 2 ≤ A.card) {T : SimpleGraph A} [instT : Fintype T.edgeSet]
     (hT : T.IsTree)
     (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
       ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
@@ -6103,5 +6103,81 @@ private theorem threePartDistance_eq_diam_mul_minTreeProduct
         simp [hAeq]
       rw [hS, hTreeProd]
       ring
+
+/-- In a finite ultrametric space, the three-part distance and the sweep product both equal
+the diameter times the edge-length product of any minimum-product spanning tree. -/
+theorem threePartDistance_eq_sweepProduct_eq_diam_mul_minTreeProduct
+    {X : Type*} [MetricSpace X] [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hAcard : 2 ≤ A.card) {T : SimpleGraph A} [instT : Fintype T.edgeSet]
+    (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A)) :
+    threePartDistance A = sweepProduct A ∧
+      sweepProduct A = Metric.diam (A : Set X) *
+        ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) := by
+  classical
+  obtain ⟨d, hd⟩ := exists_rooted_parent_nonroot_product A hUltra
+    (Finset.card_pos.mp (by omega : 0 < A.card)) hT hmin
+  let t : A × (A → A) := (d.root, d.parent)
+  have htreeUpper :
+      ∏ x : A, Metric.diam (if x = t.1 then (A : Set X)
+        else insert (t.2 x : X) ((↑) '' {y : A | ∃ n, t.2^[n] y = x})) =
+        Metric.diam (A : Set X) *
+          ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) := by
+    have hfactor := Finset.prod_erase_mul (Finset.univ : Finset A)
+      (fun x => Metric.diam (if x = t.1 then (A : Set X)
+        else insert (t.2 x : X) ((↑) '' {y : A | ∃ n, t.2^[n] y = x})))
+      (Finset.mem_univ t.1)
+    have hnonroot :
+        ∏ x ∈ Finset.univ.erase t.1,
+          Metric.diam (insert (t.2 x : X) ((↑) '' {y : A | ∃ n, t.2^[n] y = x})) =
+        ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) := by
+      simpa [t] using hd
+    calc
+      _ = (∏ x ∈ Finset.univ.erase t.1,
+          Metric.diam (if x = t.1 then (A : Set X)
+            else insert (t.2 x : X) ((↑) '' {y : A | ∃ n, t.2^[n] y = x}))) *
+          Metric.diam (A : Set X) := by
+            rw [← hfactor]
+            simp
+      _ = Metric.diam (A : Set X) *
+          ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) := by
+            rw [Finset.prod_congr rfl]
+            · rw [hnonroot]
+              ring
+            · intro x hx
+              simp [Finset.mem_erase.mp hx]
+  have hupper : sweepProduct A ≤
+      Metric.diam (A : Set X) *
+        ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) := by
+    apply (sweepProduct_le (t := t) d.parent_root d.reaches_root).trans
+    exact htreeUpper.le
+  have hTfinset :
+      @SimpleGraph.edgeFinset _ T instT =
+        @SimpleGraph.edgeFinset _ T T.fintypeEdgeSet := by
+    ext e
+    simp
+  have hlowerCanonical : Metric.diam (A : Set X) *
+      ∏ e ∈ @SimpleGraph.edgeFinset _ T T.fintypeEdgeSet,
+        ultrametricTreeEdgeLength (e : Sym2 A) ≤ sweepProduct A := by
+    simpa [ultrametricTreeEdgeLength] using
+      (diam_mul_prod_le_sweepProduct hT (by
+        intro T' hT'
+        have hminRaw := hmin T' hT'
+        rw [hTfinset] at hminRaw
+        simpa only [ultrametricTreeEdgeLength] using hminRaw))
+  have hlower : Metric.diam (A : Set X) *
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤ sweepProduct A := by
+    rw [hTfinset]
+    exact hlowerCanonical
+  have hsweep : sweepProduct A =
+      Metric.diam (A : Set X) *
+        ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) :=
+    le_antisymm hupper hlower
+  exact ⟨(threePartDistance_eq_diam_mul_minTreeProduct A hUltra hAcard hT hmin).trans hsweep.symm,
+    hsweep⟩
 
 end PercLib.Percolation.Bond
