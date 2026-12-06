@@ -98,6 +98,15 @@
 =q_e(1-q_e)\Phi_{\Delta_e f}(q).$$</div>
 <p>Here the subscripts involving forced configurations denote the corresponding functions of $\omega$. The pairing proof in the coordinate section uses only $q_e+(1-q_e)=1$, so these are polynomial identities on all of $\mathbb R^E$. They become expectation and covariance identities on $[0,1]^E$; positivity of the product weights, needed for nonnegative covariance of an increasing observable, is asserted only there.</p>
 
+:::details The finite score and Fisher information
+<p>Let $p_\theta(\omega)$ be a differentiable family of probability weights on a finite set, with $p_{\theta_0}(\omega)&gt;0$ at every outcome. The score is $S(\omega)=p'_{\theta_0}(\omega)/p_{\theta_0}(\omega)$. Differentiating the normalization gives $\mathbb E_{\theta_0}S=0$. For a fixed observable $f$, differentiation and centering give</p>
+<div class="math-display">$$\left.\frac{d}{d\theta}\mathbb E_\theta f\right|_{\theta=\theta_0}=\operatorname{Cov}_{\theta_0}(f,S),\qquad
+\left(\left.\frac{d}{d\theta}\mathbb E_\theta f\right|_{\theta=\theta_0}\right)^2\leq\operatorname{Var}_{\theta_0}(f)\,\mathbb E_{\theta_0}[S^2].$$</div>
+<p>The inequality is Cauchy–Schwarz. For the intensity family above with $\beta&gt;0$, use the configuration space on $E_+$ since the other bits are deterministically closed. Differentiating the product weights gives $S_\beta=\sum_{e\in E_+}c_\beta(e)(X_e-q_\beta(e))$. This yields the <a href="/tag/DUYN/">covariance coefficients</a> directly. Independence gives the Fisher information</p>
+<div class="math-display">$$\mathbb E_\beta[S_\beta^2]=\sum_{e\in E_+}c_\beta(e)^2q_\beta(e)(1-q_\beta(e))=\sum_{e\in E_+}\frac{J_e^2}{e^{\beta J_e}-1}.$$</div>
+<p>If only a statistic $T$ is observed, the score of its law at a positive-mass value $t$ is the weighted mean of $S$ on the fibre $\{T=t\}$. Indeed, the derivative of the fibre mass is the sum of the derivatives of its weights. Cauchy–Schwarz on each fibre then shows that the expected square of the observed score is at most $\mathbb E[S^2]$. Values outside the image of $T$ have empty fibres and contribute zero. PercLib proves the finite score identities and both inequalities in <a href="https://github.com/tomhutchcroft/perclib/blob/b3f0ce10fdbf96a71536f20ab874e851bf2fbfa0/PercLib/Probability/CramerRao.lean">the finite-family Cramér–Rao module</a>.</p>
+:::
+
 ## History and attribution {#section-history}
 
 <p>The derivative formula is due to Russo (1981) and Margulis (1974). Revealment bounds on covariances go back to O’Donnell, Saks, Schramm and Servedio (2005); Duminil-Copin, Raoufi and Tassion (2019) used them to prove sharpness of phase transitions.</p>
