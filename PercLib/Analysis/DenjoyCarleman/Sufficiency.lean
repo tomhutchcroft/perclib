@@ -35,17 +35,6 @@ namespace ProbabilityTheory
 
 section CarlemanInequality
 
-private lemma finset_prod_rpow_eq {ι : Type*} (s : Finset ι) (f : ι → ℝ) (r : ℝ)
-    (hf : ∀ i ∈ s, 0 ≤ f i) : (∏ i ∈ s, f i) ^ r = ∏ i ∈ s, (f i) ^ r := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha,
-      Real.mul_rpow (hf a (Finset.mem_insert_self a s))
-        (Finset.prod_nonneg fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)),
-      ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi)]
-
 /-- **Carleman's inequality** with the sharp constant $e$: for any nonnegative sequence $x$,
 $\sum_{n=0}^{N-1} (\prod_{k=0}^{n} x_k)^{1/(n+1)} \le e \sum_{k=0}^{N-1} x_k$. -/
 theorem sum_geom_mean_le_exp_mul_sum {x : ℕ → ℝ} (hx : ∀ k : ℕ, 0 ≤ x k) (N : ℕ) :
@@ -70,7 +59,7 @@ theorem sum_geom_mean_le_exp_mul_sum {x : ℕ → ℝ} (hx : ∀ k : ℕ, 0 ≤ 
       (fun _ ↦ (1 : ℝ) / ((n : ℝ) + 1)) (fun k ↦ c k * x k)
       (fun _ _ ↦ by positivity) (by simp [Finset.sum_const, hn1.ne'])
       (fun k _ ↦ mul_nonneg (hc k).le (hx k))
-    rw [← finset_prod_rpow_eq _ _ _ (fun k _ ↦ mul_nonneg (hc k).le (hx k)),
+    rw [Real.finsetProd_rpow _ _ (fun k _ ↦ mul_nonneg (hc k).le (hx k)) _,
       Finset.prod_mul_distrib, Real.mul_rpow (Finset.prod_nonneg fun k _ ↦ (hc k).le)
         (Finset.prod_nonneg fun k _ ↦ hx k), hprod_c n, ← Real.rpow_natCast,
       ← Real.rpow_mul hn2.le, show ((n + 1 : ℕ) : ℝ) * (1 / ((n : ℝ) + 1)) = 1 by
