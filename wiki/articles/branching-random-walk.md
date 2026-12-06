@@ -41,11 +41,35 @@
 <p>All these decompositions count nonnegative terms, so Tonelli justifies the sums even when the second moment is infinite. They apply also to the deterministic one-child law: the family is then a single infinite walk, there are no distinct child subtrees, and only the first three terms remain.</p>
 <p>The two factors of $H$ in the branching term start with separate child steps. Replacing them by $G$ would count visits at the common ancestor again, although those belong to the first three terms. Likewise, the product of first moments for two independent branching walks cannot replace this same-tree identity. Neither identity identifies a visit count with a hitting probability or with the percolation two-point function.</p>
 
+## Hitting a distant site in dimension at least five {#section-single-site-hitting}
+
+<p>Consider a critical branching random walk with finite offspring variance and symmetric, irreducible, finite-range steps on $\mathbb Z^d$, $d\ge5$. For constants depending on the offspring and step laws,</p>
+<div class="math-display">$$
+\mathbb P_0(L_x&gt;0)\asymp (1+|x|)^{2-d}.
+$$</div>
+<p><em>Idea.</em> The <a href="/tag/J1E9/">same-tree occupation identity</a> bounds the second moment by a constant times the first. Square summability of the step Green function controls the contribution from pairs in different branches.</p>
+
+<details><summary>Proof using the two occupation moments</summary>
+
+<p>Write $g(x)=G(0,x)$. The <a href="/tag/02EB/">finite-range Green asymptotic</a> and irreducibility give $g(x)\asymp (1+|x|)^{2-d}$. The first moment gives $\mathbb P_0(L_x&gt;0)\le g(x)$. For the lower bound, set the two target sites in the same-tree identity equal to $x$ and use $0\le H(w,x)\le g(x-w)$. The branching term is then at most $\sigma^2\sum_w g(x-w)g(w)^2$, after reindexing.</p>
+
+<p>Put $R=|x|\ge2$. On $|x-w|\ge R/2$, the sum is at most $C R^{2-d}\sum_w g(w)^2$, which is finite because $d&gt;4$. On $|x-w|&lt;R/2$, use $|w|\ge R/2$ to bound $g(w)^2$ by $C R^{4-2d}$. The sum of $g(x-w)$ there is $O(R^2)$, by summing $(1+|x-w|)^{2-d}$ over dyadic shells. Thus this region contributes $O(R^{6-2d})=O(R^{2-d})$.</p>
+
+<p>The single-particle and ancestor terms are bounded by $[1+2H(x,x)]g(x)$. Therefore $\mathbb E_0 L_x^2\le C g(x)$. Cauchy–Schwarz applied to $L_x\mathbf1_{\{L_x&gt;0\}}$ gives $\mathbb P_0(L_x&gt;0)\ge (\mathbb E_0 L_x)^2/\mathbb E_0 L_x^2\ge g(x)/C$. The finitely many sites with $|x|&lt;2$ have positive hit probability by the positive first moment and can be included by adjusting the constants.</p>
+
+</details>
+
 ## A precise Fourier calculation {#section-diagrams}
 
 <p>Now let $P$ be lazy nearest-neighbour walk on $\mathbb Z^d$: a step stays put with probability $1/2$ and takes each of the $2d$ coordinate steps with probability $1/(4d)$. Write $G(u)=G(0,u)$ and define nonnegative extended sums</p><div class="math-display">$$B=\sum_uG(u)^2,\qquad T=\sum_{u,v}G(u)G(v-u)G(v).$$</div>
 
 <a id="tag-E9BP" data-assertion="theorem" data-title="Green, bubble and triangle thresholds for lazy nearest-neighbour walk"></a><p>For this walk,</p><div class="math-display">$$G(0)&lt;\infty\ \Longleftrightarrow\ d&gt;2,\qquad B&lt;\infty\ \Longleftrightarrow\ d&gt;4,\qquad T&lt;\infty\ \Longleftrightarrow\ d&gt;6.$$</div><p><em>Proof.</em> Introduce $G_r(u)=\sum_{n\geq0}r^nP^n(0,u)$ for $0\leq r&lt;1$. It lies in $\ell^1(\mathbb Z^d)$, with total mass $(1-r)^{-1}$. The one-step Fourier transform on $[-\pi,\pi]^d$ is</p><div class="math-display">$$\varphi(k)=\frac12+\frac1{2d}\sum_{j=1}^d\cos k_j,\qquad \widehat G_r(k)=\frac1{1-r\varphi(k)}.$$</div><p>Absolute summability justifies multiplying transforms and inverting convolutions. Symmetry therefore gives, for $j=1,2,3$,</p><div class="math-display">$$(G_r^{*j})(0)=\frac1{(2\pi)^d}\int_{[-\pi,\pi]^d}\frac{dk}{(1-r\varphi(k))^j}.$$</div><p>The cases $j=1,2,3$ on the left are respectively $G_r(0)$, $\sum_uG_r(u)^2$ and $\sum_{u,v}G_r(u)G_r(v-u)G_r(v)$. As $r\uparrow1$, all their summands increase to the corresponding undamped values. Also $0\leq\varphi\leq1$, so the integrands increase. Monotone convergence on both sides yields the same identity with $r=1$, allowing infinite values.</p><p>The only point of the torus where $\varphi=1$ is zero. Moreover,</p><div class="math-display">$$1-\varphi(k)=\frac1{2d}\sum_{j=1}^d(1-\cos k_j)\asymp |k|^2\quad\text{near zero}.$$</div><p>Away from zero the denominator is bounded below. Thus the integral for convolution order $j$ is finite exactly when $\int_0^\varepsilon \rho^{d-1-2j}\,d\rho$ is finite, which is equivalent to $d&gt;2j$. This proves all three thresholds. At $d=2j$, the spatial-frequency integral with a small ball of radius $a$ removed diverges on the order of $\log(1/a)$ as $a\downarrow0$.</p>
+
+:::details Green mass in a ball from a local walk bound
+<p>For the walk whose step is uniform on the nonzero lattice points of $[-L,L]^d$, write $p_n(x)=P^n(0,x)$. Suppose $L\geq1$, $d&gt;2$, and the local estimate $p_n(x)\leq C_d L^{-d}n^{-d/2}$ holds for $n\geq1$. A Euclidean ball of radius $R\geq L$ contains at most $C'_d R^d$ lattice sites. Since $p_n$ is also a probability distribution,</p>
+<div class="math-display">$$\sum_{|x|_2\leq R}p_n(x)\leq\min\{1,C''_d(R/L)^d n^{-d/2}\}.$$</div>
+<p>Sum the bound one through $N=\lceil(R/L)^2\rceil$. Above $N$, compare the power sum with $\int_N^\infty t^{-d/2}\,dt$. The resulting tail is bounded by a constant times $(R/L)^dN^{1-d/2}\leq(R/L)^2$. Time zero contributes one, which is at most $(R/L)^2$. Thus the Green mass of the ball is at most a dimension-dependent constant times $(R/L)^2$. The same proof bounds the discounted Green mass for any discount in $[0,1]$.</p>
+:::
 
 ## Long-range step distributions {#section-long-range-symbol}
 
@@ -163,7 +187,7 @@ G_p(x)=\sum_{n=0}^{\infty}p^{*n}(x).$$</div>
 (2\pi)^{-d}\int_{[-\pi,\pi]^d}|\widehat p_\lambda(\theta)|^n\,d\theta
 \leq Cn^{-d/2}\qquad(n\geq1),$$</div>
 <p>uniformly in $x$ and in those tilts. The Gaussian bound near zero controls the integral there, and the strict bound elsewhere contributes an exponentially small term.</p>
-<p>Since $p$ is centered and finitely supported, $\log M(\lambda)\leq C_0\|\lambda\|_2^2$ near zero. Let $L$ bound the step length. If $p^{*n}(x)&gt;0$, then $\|x\|_2\leq Ln$. Taking $\lambda=\varepsilon x/n$ with fixed sufficiently small $\varepsilon&gt;0$ in</p>
+<p>Let $L$ bound the step length. When $L\|\lambda\|_2\leq1$, one has $|\lambda\cdot z|\leq1$ on the support. The bound $|e^u-1-u|\leq u^2$ for $|u|\leq1$ and centering, $\sum_zp(z)(\lambda\cdot z)=0$, give $M(\lambda)-1\leq\sum_zp(z)(\lambda\cdot z)^2\leq L^2\|\lambda\|_2^2$. Since $M(\lambda)&gt;0$ and $\log r\leq r-1$ for $r&gt;0$, this proves the local quadratic bound. If $p^{*n}(x)&gt;0$, then $\|x\|_2\leq Ln$. Taking $\lambda=\varepsilon x/n$ with fixed sufficiently small $\varepsilon&gt;0$ in</p>
 <div class="math-display">$$p^{*n}(x)=e^{-\lambda\cdot x}M(\lambda)^n p_\lambda^{*n}(x)$$</div>
 <p>gives</p>
 <div class="math-display">$$p^{*n}(x)\leq Cn^{-d/2}\exp\!\left(-c\frac{\|x\|_2^2}{n}\right)
