@@ -6,15 +6,25 @@ import Mathlib
 ## Main results
 
 The extinction fixed point of a binomial generating function determines a
-subcritical tilted parameter. This file records the scalar normalization
-identities used in the regular-tree root law.
+subcritical tilted parameter in the interval [0, 1]. The normalizers are
+positive, and the tilt is zero at p = 0. Strict subcriticality is proved in
+the companion result.
 -/
 
 namespace PercLib
 namespace Probability
 
-/-- The extinction tilt has positive normalizer and parameter, and its
-complement is the correspondingly normalized closed-edge weight. -/
+private theorem binomialExtinctionTilt_affine {p q w pStar s : ℝ}
+    (hw_def : w = 1 - p + p * q)
+    (hpStar_def : pStar = p * q / w)
+    (hw : 0 < w) :
+    1 - p + p * q * s = w * (1 - pStar + pStar * s) := by
+  rw [hw_def, hpStar_def]
+  field_simp [ne_of_gt hw]
+  ring
+
+/-- The extinction tilt has a positive normalizer, a parameter in [0, 1],
+and the corresponding normalized closed-edge weight. -/
 theorem binomialExtinctionTilt_parameters (n : ℕ) {p q : ℝ}
     (hp0 : 0 ≤ p) (hp1 : p < 1) (hq0 : 0 ≤ q)
     (hq : q = (1 - p + p * q) ^ n) :
@@ -37,6 +47,11 @@ theorem binomialExtinctionTilt_parameters (n : ℕ) {p q : ℝ}
   · rw [div_le_iff₀ hw]
     nlinarith
 
+/-- At p = 0 the extinction tilt is zero. -/
+theorem binomialExtinctionTilt_eq_zero_of_p_eq_zero {p q : ℝ} (hp : p = 0) :
+    p * q / (1 - p + p * q) = 0 := by
+  simp [hp]
+
 /-- The forward binomial generating function is normalized by the
 extinction tilt. -/
 theorem binomialExtinctionTilt_forward_pgf (n : ℕ) {p q s : ℝ}
@@ -53,26 +68,36 @@ theorem binomialExtinctionTilt_forward_pgf (n : ℕ) {p q s : ℝ}
     exact pow_pos hw n
   let w : ℝ := 1 - p + p * q
   let pStar : ℝ := p * q / w
-  have h_affine :
-      1 - p + p * q * s = w * (1 - pStar + pStar * s) := by
-    dsimp [w, pStar]
-    have hw_ne : 1 - p + p * q ≠ 0 := ne_of_gt hw
-    field_simp [hw_ne]
-    ring
+  let a : ℝ := 1 - pStar + pStar * s
+  have hw_def : w = 1 - p + p * q := rfl
+  have hpStar_def : pStar = p * q / w := rfl
+  have h_affine : 1 - p + p * q * s = w * a := by
+    dsimp [a]
+    exact binomialExtinctionTilt_affine hw_def hpStar_def (by simpa [w] using hw)
+  have hq_w : q = w ^ n := by simpa [w] using hq
+  have hw_ne : w ≠ 0 := ne_of_gt (by simpa [w] using hw)
   calc
-    (1 - p + p * q * s) ^ n / q =
-        (w * (1 - pStar + pStar * s)) ^ n / q := by rw [h_affine]
-    _ = (w ^ n * (1 - pStar + pStar * s) ^ n) / q := by rw [mul_pow]
-    _ = (1 - pStar + pStar * s) ^ n := by
-      rw [hq]
-      field_simp [pow_ne_zero n (ne_of_gt hw)]
+    (1 - p + p * q * s) ^ n / q = (w * a) ^ n / q := by rw [h_affine]
+    _ = (w ^ n * a ^ n) / q := by rw [mul_pow]
+    _ = a ^ n := by
+      rw [hq_w, ← mul_pow, ← div_pow]
+      congr 1
+      field_simp [hw_ne]
       ring
+
+/-- The forward generating-function identity includes p = 0. -/
+theorem binomialExtinctionTilt_forward_pgf_at_zero (n : ℕ) (s : ℝ) :
+    (1 - (0 : ℝ) + 0 * 1 * s) ^ n / (1 : ℝ) =
+      (1 - 0 * 1 / (1 - (0 : ℝ) + 0 * 1) +
+        (0 * 1 / (1 - (0 : ℝ) + 0 * 1)) * s) ^ n := by
+  simpa using
+    binomialExtinctionTilt_forward_pgf (n := n) (p := 0) (q := 1) (s := s)
+      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
 
 /-- The root binomial generating function has the same extinction tilt,
 with the root degree exponent and normalizer. -/
 theorem binomialExtinctionTilt_root_pgf (n : ℕ) {p q s : ℝ}
-    (hp0 : 0 ≤ p) (hp1 : p < 1) (hq0 : 0 ≤ q)
-    (hq : q = (1 - p + p * q) ^ n) :
+    (hp0 : 0 ≤ p) (hp1 : p < 1) (hq0 : 0 ≤ q) :
     (1 - p + p * q * s) ^ (n + 1) /
         (1 - p + p * q) ^ (n + 1) =
       (1 - p * q / (1 - p + p * q) +
@@ -82,22 +107,33 @@ theorem binomialExtinctionTilt_root_pgf (n : ℕ) {p q s : ℝ}
     linarith
   let w : ℝ := 1 - p + p * q
   let pStar : ℝ := p * q / w
-  have h_affine :
-      1 - p + p * q * s = w * (1 - pStar + pStar * s) := by
-    dsimp [w, pStar]
-    have hw_ne : 1 - p + p * q ≠ 0 := ne_of_gt hw
-    field_simp [hw_ne]
-    ring
+  let a : ℝ := 1 - pStar + pStar * s
+  have hw_def : w = 1 - p + p * q := rfl
+  have hpStar_def : pStar = p * q / w := rfl
+  have h_affine : 1 - p + p * q * s = w * a := by
+    dsimp [a]
+    exact binomialExtinctionTilt_affine hw_def hpStar_def (by simpa [w] using hw)
+  have hw_ne : w ≠ 0 := ne_of_gt (by simpa [w] using hw)
   calc
     (1 - p + p * q * s) ^ (n + 1) /
         (1 - p + p * q) ^ (n + 1) =
-        (w * (1 - pStar + pStar * s)) ^ (n + 1) /
-          w ^ (n + 1) := by rw [h_affine]
-    _ = (w ^ (n + 1) * (1 - pStar + pStar * s) ^ (n + 1)) /
-        w ^ (n + 1) := by rw [mul_pow]
-    _ = (1 - pStar + pStar * s) ^ (n + 1) := by
-      field_simp [pow_ne_zero (n + 1) (ne_of_gt hw)]
+        (w * a) ^ (n + 1) / w ^ (n + 1) := by rw [h_affine]
+    _ = (w ^ (n + 1) * a ^ (n + 1)) / w ^ (n + 1) := by rw [mul_pow]
+    _ = a ^ (n + 1) := by
+      rw [← mul_pow, ← div_pow]
+      congr 1
+      field_simp [hw_ne]
       ring
+
+/-- The root generating-function identity includes p = 0. -/
+theorem binomialExtinctionTilt_root_pgf_at_zero (n : ℕ) (s : ℝ) :
+    (1 - (0 : ℝ) + 0 * 1 * s) ^ (n + 1) /
+        (1 - (0 : ℝ) + 0 * 1) ^ (n + 1) =
+      (1 - 0 * 1 / (1 - (0 : ℝ) + 0 * 1) +
+        (0 * 1 / (1 - (0 : ℝ) + 0 * 1)) * s) ^ (n + 1) := by
+  simpa using
+    binomialExtinctionTilt_root_pgf (n := n) (p := 0) (q := 1) (s := s)
+      (by norm_num) (by norm_num) (by norm_num)
 
 end Probability
 end PercLib
