@@ -37,6 +37,7 @@ public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.LatticeFourier.Defs
 public import PercLib.Analysis.LatticePowerSums
 public import PercLib.Analysis.LatticeStepCovariance
+public import PercLib.Analysis.LatticeStepFourierStrictModulus
 public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
 public import PercLib.Analysis.LogCorrectedKillingAsymptotics
@@ -385,6 +386,7 @@ public import PercLib.Percolation.Bond.ClusterMassTransport
 public import PercLib.Percolation.Bond.ClusterMoments
 public import PercLib.Percolation.Bond.ClusterPartition
 public import PercLib.Percolation.Bond.ClusterTails
+public import PercLib.Percolation.Bond.CoalescentMomentEquations.Defs
 public import PercLib.Percolation.Bond.ConditionalSeparatedDirectEdges
 public import PercLib.Percolation.Bond.ConnectionDistance.Defs
 public import PercLib.Percolation.Bond.ConnectionKernel
@@ -731,6 +733,7 @@ public import PercLib.Probability.Harris
 public import PercLib.Probability.HarrisDecreasing
 public import PercLib.Probability.HigherCorrelation
 public import PercLib.Probability.HigherCorrelation.Defs
+public import PercLib.Probability.HigherCorrelation.Polarization
 public import PercLib.Probability.IntegratedLowerTail
 public import PercLib.Probability.InvariantTrace
 public import PercLib.Probability.KilledGreen
@@ -771,6 +774,7 @@ public import PercLib.Probability.ProdBernoulli
 public import PercLib.Probability.ProdBernoulliIndependence
 public import PercLib.Probability.ProductExpectation
 public import PercLib.Probability.ProfileBK
+public import PercLib.Probability.ProkhorovSubsequence
 public import PercLib.Probability.RandomMeasure.ExchangeableConstruction
 public import PercLib.Probability.RandomMeasure.FiniteMeasureEmbedding.ClosedEmbedding
 public import PercLib.Probability.RandomMeasure.FiniteMeasureEmbedding.Defs
