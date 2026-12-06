@@ -1,15 +1,32 @@
-import Mathlib
+/-
+Copyright (c) 2026 PercLib contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: PercLib contributors
+-/
+/-
+Proves the affine generating-function normalization for the binomial extinction tilt.
+Source: wiki/articles/regular-tree-percolation.md, “Extinction conditioning and root amplitudes”
+at integration revision 9442573359f1f69b38847d1da9f786eddeffd491.
+-/
+module
+
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.Ring
 
 /-!
 # Binomial extinction tilt
 
 ## Main results
 
-The extinction fixed point of a binomial generating function determines a
-subcritical tilted parameter in the interval [0, 1]. The normalizers are
-positive, and the tilt is zero at p = 0. Strict subcriticality is proved in
-the companion result.
+The forward and root generating functions share one affine normalization.
+The normalizers are positive, and the tilted parameter lies in [0, 1], with
+value zero at p = 0. Strict subcriticality is proved separately.
 -/
+
+@[expose] public section
 
 namespace PercLib
 namespace Probability
