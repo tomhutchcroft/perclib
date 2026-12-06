@@ -508,6 +508,7 @@ public import PercLib.Percolation.Bond.SpatialMoments.Localization
 public import PercLib.Percolation.Bond.SpatialMoments.LocalizationMetric
 public import PercLib.Percolation.Bond.SubconfigurationBK
 public import PercLib.Percolation.Bond.SubcriticalAnalyticity
+public import PercLib.Percolation.Bond.SummableIntensityClusterContinuity
 public import PercLib.Percolation.Bond.SupercriticalDensity
 public import PercLib.Percolation.Bond.Susceptibility
 public import PercLib.Percolation.Bond.SusceptibilityContinuity
@@ -600,6 +601,7 @@ public import PercLib.Percolation.Bond.TruncatedSusceptibility
 public import PercLib.Percolation.Bond.TwoGhostStarCancellation
 public import PercLib.Percolation.Bond.UniformRootVolume
 public import PercLib.Percolation.Bond.UniformVolumeTail
+public import PercLib.Percolation.Bond.UniversalCappedClusterMean
 public import PercLib.Percolation.Bond.VolumeTails
 public import PercLib.Percolation.Bond.WalkSum
 public import PercLib.Percolation.Bond.WeightedDisjointWitnesses
@@ -612,6 +614,7 @@ public import PercLib.Percolation.Bond.Wiring.BoundaryLaw
 public import PercLib.Percolation.Bond.Wiring.Collapse
 public import PercLib.Percolation.Bond.ZeroIntensityGap
 public import PercLib.Percolation.Bond.ZeroOne
+public import PercLib.Probability.AdaptiveEvenParityComparison
 public import PercLib.Probability.AdaptiveHarris
 public import PercLib.Probability.BKEndpoints
 public import PercLib.Probability.BKLowDensity
