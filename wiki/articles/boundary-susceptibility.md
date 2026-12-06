@@ -150,9 +150,13 @@
 
 <p>The last-exit argument first bounds the outgoing mass by a nonnegative boundary sum. Uniformly finite susceptibility makes this sum finite and permits the real-valued Cauchy–Schwarz step. For finite nonempty $S$ and positive $\beta$, the denominator is positive because $Q(S)\geq |S|$ and $\chi_{\max}\geq1$. The empty-set or zero-intensity cases give only the trivial zero bound.</p>
 
+<p>The <a href="/coverage/sources/perclib-22d8485-boundary/">boundary source inventory</a> records the corrected boundary estimate, the deletion bound and the explicit three-vertex counterexample, including their hypotheses and degenerate cases.</p>
+
 ## Row normalization and the triangle obstruction {#section-normalized-source}
 
 <p>The small-intensity estimates in <a href="/tag/1EWX/">1EWX</a> separate the roles of the assumptions. Exact row sum one gives the lower bound $\chi(\beta)\geq1+\beta-\beta^2/2$, while rows at most one give $\chi(\beta)\leq(1-\beta)^{-1}$ and the corresponding triangle bound. Writing $T=I+S$ with nonnegative off-diagonal part, expansion gives $T^3(o,o)=1+3S^2(o,o)+S^3(o,o)$, bounded by the second and third powers of the row sum of $S$.</p>
+
+<p>The <a href="/coverage/sources/perclib-3978a2f-normalization/">normalization source inventory</a> proves these numerical bounds without transitivity and gives the explicit line calculation below.</p>
 
 <p id="section-line-source">On the normalized line, the explicit comparison in <a href="/tag/MTYL/">MTYL</a> is strict throughout $0&lt;\beta&lt;1/48$. Put $E=e^{\beta/2}$ and $p=1-e^{-\beta/2}$. Then $1+\beta/2\leq E\leq1+\beta$, $p\leq\beta/2$, and $1\leq\Delta\leq1+8\beta^2/3\leq2$. These imply $\chi\geq1$, $\chi-\Delta\geq\beta/2$, and</p>
 <div class="math-display">$$\chi'\,3\beta^2\Delta^2&lt;24\beta^2&lt;\frac\beta2\leq\chi(\chi-\Delta),$$</div>
@@ -160,4 +164,4 @@
 
 ## History and attribution {#section-history}
 
-<p>The boundary argument and its transitive susceptibility application are due to T. Hutchcroft, book in preparation. A corresponding boundary estimate appears in Lemma 2.1 of Hutchcroft’s 2022 paper on deriving mean-field exponents from the triangle condition. The nontransitive form requires the positive-part correction demonstrated above; the paper’s stronger quantitative derivative numerator is also contradicted by the small-intensity examples. The squared positive-part derivative bound and its bounded-triangle consequence are the supported replacement.</p>
+<p>The boundary argument and its transitive susceptibility application are due to T. Hutchcroft, book in preparation. A corresponding boundary estimate appears in Lemma 2.1 of Hutchcroft’s 2022 paper on deriving mean-field exponents from the triangle condition. The nontransitive form requires the positive-part correction demonstrated above; the paper’s stronger quantitative derivative numerator is also contradicted by the small-intensity examples. The <a href="/errata/hutchcroft-triangle-2021/#triangle-numerator">provisional triangle-numerator erratum</a> records the status of the paper correction. The squared positive-part derivative bound and its bounded-triangle consequence are the supported replacement.</p>
