@@ -1829,4 +1829,30 @@ private theorem product_lower_bound_of_three_factor_gap_bound
   rw [hlogPow, hlogProd]
   linarith
 
+private theorem product_lower_bound_of_factor_log_identities
+    {F12 F23 F31 F : Type*} [Fintype F12] [Fintype F23] [Fintype F31] [Fintype F]
+    (D p12 p23 p31 p : ℝ) (w12 : F12 → ℝ) (w23 : F23 → ℝ)
+    (w31 : F31 → ℝ) (w : F → ℝ)
+    (hcount : Fintype.card F12 + Fintype.card F23 + Fintype.card F31 =
+      2 * Fintype.card F)
+    (hgap :
+      (Finset.sum Finset.univ (fun f : F12 => Real.log D - Real.log (w12 f)) +
+        Finset.sum Finset.univ (fun f : F23 => Real.log D - Real.log (w23 f)) +
+        Finset.sum Finset.univ (fun f : F31 => Real.log D - Real.log (w31 f))) ≤
+      2 * Finset.sum Finset.univ (fun f : F => Real.log D - Real.log (w f)))
+    (h12 : Finset.sum Finset.univ (fun f : F12 => Real.log D - Real.log (w12 f)) =
+      (Fintype.card F12 : ℝ) * Real.log D - Real.log p12)
+    (h23 : Finset.sum Finset.univ (fun f : F23 => Real.log D - Real.log (w23 f)) =
+      (Fintype.card F23 : ℝ) * Real.log D - Real.log p23)
+    (h31 : Finset.sum Finset.univ (fun f : F31 => Real.log D - Real.log (w31 f)) =
+      (Fintype.card F31 : ℝ) * Real.log D - Real.log p31)
+    (hA : Finset.sum Finset.univ (fun f : F => Real.log D - Real.log (w f)) =
+      (Fintype.card F : ℝ) * Real.log D - Real.log p)
+    (hp12 : 0 < p12) (hp23 : 0 < p23) (hp31 : 0 < p31) (hp : 0 < p) :
+    p12 * p23 * p31 ≥ p ^ 2 := by
+  have hdeficit := hgap
+  rw [h12, h23, h31, hA] at hdeficit
+  exact product_lower_bound_of_three_factor_gap_bound D p12 p23 p31 p hcount
+    hdeficit hp12 hp23 hp31 hp
+
 end PercLib.Percolation.Bond
