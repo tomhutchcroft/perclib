@@ -23,6 +23,8 @@ public import Mathlib.Topology.MetricSpace.Basic
   law with the same mean, with error bounded by the sum of squared probabilities.
 * `tendsto_poissonBinomial_error_bound`: convergence of the means and vanishing squared
   probabilities make the eventwise error bound tend to zero.
+* `tendsto_measureReal_poissonBinomial_uniform`: the Poisson-binomial row laws converge uniformly
+  over all count events to a Poisson law when the means converge and squared probabilities vanish.
 -/
 
 public section
@@ -540,3 +542,38 @@ theorem tendsto_poissonBinomial_error_bound {ι : ℕ → Type*} [∀ n, Fintype
     simpa [Function.comp_def] using
       continuous_abs.continuousAt.tendsto.comp hdiff
   simpa using habs.add hsquare
+
+/-- If the means of finite Poisson-binomial rows converge and their squared parameters vanish,
+then their laws converge uniformly over all count events to the Poisson law at the limiting mean.
+The eventwise error is the sum of the rate error and the squared-parameter sum. -/
+theorem tendsto_measureReal_poissonBinomial_uniform {ι : ℕ → Type*} [∀ n, Fintype (ι n)]
+    (p : ∀ n, ι n → unitInterval) {r : ℝ≥0}
+    (hmean : Tendsto (fun n => ∑ i, (p n i : ℝ)) atTop (𝓝 (r : ℝ)))
+    (hsquare : Tendsto (fun n => ∑ i, (p n i : ℝ) ^ 2) atTop (𝓝 0)) :
+    ∀ ε > 0, ∀ᶠ n in atTop, ∀ A : Set ℕ,
+      |(TauCeti.Probability.poissonBinomialMeasure (p n)).real A -
+        (ProbabilityTheory.poissonMeasure r).real A| < ε := by
+  let rate : ℕ → ℝ≥0 := fun n => ∑ i, unitInterval.toNNReal (p n i)
+  have hrate (n : ℕ) : (rate n : ℝ) = ∑ i, (p n i : ℝ) := by
+    simp [rate]
+  have herror :
+      Tendsto (fun n => |(∑ i, (p n i : ℝ)) - (r : ℝ)| +
+        ∑ i, (p n i : ℝ) ^ 2) atTop (𝓝 0) :=
+    tendsto_poissonBinomial_error_bound p hmean hsquare
+  have hbound (n : ℕ) (A : Set ℕ) :
+      |(TauCeti.Probability.poissonBinomialMeasure (p n)).real A -
+        (ProbabilityTheory.poissonMeasure r).real A| ≤
+          |(∑ i, (p n i : ℝ)) - (r : ℝ)| + ∑ i, (p n i : ℝ) ^ 2 := by
+    calc
+      |(TauCeti.Probability.poissonBinomialMeasure (p n)).real A -
+          (ProbabilityTheory.poissonMeasure r).real A|
+          ≤ |(TauCeti.Probability.poissonBinomialMeasure (p n)).real A -
+              (ProbabilityTheory.poissonMeasure (rate n)).real A| +
+            |(ProbabilityTheory.poissonMeasure (rate n)).real A -
+              (ProbabilityTheory.poissonMeasure r).real A| := abs_sub_le _ _ _
+      _ ≤ (∑ i, (p n i : ℝ) ^ 2) + |(rate n : ℝ) - (r : ℝ)| :=
+        add_le_add (abs_measureReal_sub_poissonBinomial_le (p n) A)
+          (abs_measureReal_sub_poisson_le (rate n) r A)
+      _ = |(∑ i, (p n i : ℝ)) - (r : ℝ)| + ∑ i, (p n i : ℝ) ^ 2 := by
+        rw [hrate n, add_comm]
+  exact tendsto_measureReal_uniform_of_bound hbound herror
