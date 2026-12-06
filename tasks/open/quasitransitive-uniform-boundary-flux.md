@@ -25,7 +25,7 @@ kernel `J` and an intensity `β : ℝ≥0` strictly below
 `rootCriticalIntensity J o` for a fixed root `o`. Find
 `L : ℕ` with `1 ≤ L` and `a : ℝ≥0` with `0 < a < 1` such that every
 vertex `x` admits a finite set `S` containing `x`, all of whose vertices
-`y` satisfy `G.edist x y < L), and
+`y` satisfy `G.edist x y < L`, and
 `boundaryFlux (intensityProfile J β) S x ≤ a`.
 The constants must be chosen before the vertex. Include `β = 0`.
 Give the homogeneous-probability corollary for a parameter below the
