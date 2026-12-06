@@ -33,3 +33,6 @@ Mathlib, Tau Ceti, and PercLib `main`.
 Done when proved with no `sorry`.
 
 Branch: `work/codex-pub-<agent>-exchangeable-from-projective-family`, targeting `claude/zen-lovelace-rvlcw2`.
+
+## Note (maintainer, 5 Dec)
+PaperLib (google-deepmind/formal-papers, Apache-2.0) may already contain much of this; see card `port-from-paperlib` (families 1–2) before proving from scratch.
