@@ -565,6 +565,23 @@ def thresholdSubtree {X : Type*} [MetricSpace X] (A : Finset X)
   T.deleteEdges {e | t < Sym2.lift
     ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e}
 
+private def ultrametricTreeEdgeLength {X : Type*} [MetricSpace X]
+    {A : Finset X} (e : Sym2 A) : ℝ :=
+  Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e
+
+private theorem thresholdSubtree_edgeFinset_eq_filter {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} (T : SimpleGraph A) (t : ℝ)
+    [Fintype T.edgeSet] [Fintype (thresholdSubtree A T t).edgeSet] :
+    (thresholdSubtree A T t).edgeFinset =
+      T.edgeFinset.filter (fun e => ultrametricTreeEdgeLength e ≤ t) := by
+  classical
+  ext e
+  rw [SimpleGraph.mem_edgeFinset]
+  simp only [Finset.mem_filter]
+  rw [SimpleGraph.mem_edgeFinset]
+  simp [thresholdSubtree, ultrametricTreeEdgeLength,
+    SimpleGraph.edgeSet_deleteEdges, not_lt]
+
 /-- The components of the threshold subgraph of a minimum-product tree are the
 distance-threshold classes of the ultrametric. -/
 private theorem thresholdSubtree_reachable_iff {X : Type*} [MetricSpace X]
@@ -648,5 +665,68 @@ theorem threshold_subtree_edge_count_add_class_count {X : Type*} [MetricSpace X]
   rw [hedge, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at hforest
   rw [threshold_subtree_component_card_eq_quotient_card hT hmin hUltra t ht S hS] at hforest
   simpa [H] using hforest
+
+/-- At the diameter threshold, the retained edge factors plus the diameter factor account for
+all vertices. This is the terminal coefficient in the tree-product layer-cake sum. -/
+private theorem threshold_factor_card_eq_sub_class_card {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet]
+    (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤
+      ∏ e ∈ T'.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hA : A.Nonempty)
+    (S : Setoid A) (hS : ∀ x y, S.r x y ↔ dist (x : X) y ≤ Metric.diam (A : Set X))
+    [Fintype (Quotient S)] [Fintype (thresholdSubtree A T (Metric.diam (A : Set X))).edgeSet]
+    [Fintype ((thresholdSubtree A T (Metric.diam (A : Set X))).ConnectedComponent)] :
+    Fintype.card {e : T.edgeSet // Sym2.lift
+      ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ (e : Sym2 A) ≤
+        Metric.diam (A : Set X)} +
+        1 = Fintype.card A := by
+  classical
+  let t := Metric.diam (A : Set X)
+  have hcount := threshold_subtree_edge_count_add_class_count hT hmin hUltra t
+    (Metric.diam_nonneg) S (by simpa [t] using hS)
+  have hfilter := thresholdSubtree_edgeFinset_eq_filter T t
+  rw [hfilter] at hcount
+  have hcard : ((T.edgeFinset.filter fun e => ultrametricTreeEdgeLength e ≤ t).card) =
+      Fintype.card {e : T.edgeSet //
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩
+          (e : Sym2 A) ≤ t} := by
+    classical
+    rw [Fintype.card_subtype]
+    change (T.edgeFinset.filter fun e => ultrametricTreeEdgeLength e ≤ t).card =
+      (Finset.univ.filter fun e : T.edgeSet =>
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩
+          (e : Sym2 A) ≤ t).card
+    apply Finset.card_bij (fun e he => ⟨e, SimpleGraph.mem_edgeFinset.mp
+      (Finset.mem_filter.mp he |>.1)⟩)
+    · intro e he
+      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, by
+        simpa [ultrametricTreeEdgeLength] using (Finset.mem_filter.mp he).2⟩
+    · intro e₁ he₁ e₂ he₂ h
+      exact congrArg Subtype.val h
+    · intro e he
+      refine ⟨(e : Sym2 A), Finset.mem_filter.mpr
+        ⟨SimpleGraph.mem_edgeFinset.mpr e.property, ?_⟩, ?_⟩
+      · simpa [ultrametricTreeEdgeLength] using he
+      · rfl
+  have hdiam : Fintype.card (Quotient S) = 1 := by
+    have hRel : ∀ x y : A, S.r x y := by
+      intro x y
+      exact (hS x y).2 (Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) x.property y.property)
+    rcases hA with ⟨a, ha⟩
+    apply Fintype.card_eq_one_iff.mpr
+    let a' : A := ⟨a, ha⟩
+    refine ⟨Quotient.mk S a', ?_⟩
+    intro q
+    refine Quotient.inductionOn q ?_
+    intro b
+    exact Quotient.sound (hRel b a')
+  rw [hcard, hdiam] at hcount
+  exact hcount
 
 end PercLib.Percolation.Bond
