@@ -1,34 +1,54 @@
 /-
 Copyright (c) 2026 PercLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: PercLib contributors
 -/
 module
 
-public import PercLib.Percolation.Bond.FiniteEdgeClockCoalescent
+public import Mathlib.Algebra.BigOperators.Ring.Finset
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Order.Setoid.Basic
+public import PercLib.Percolation.Bond.Basic
 
-/-!
-# Block power sums of a finite partition
+/-! # Finite coalescent moment definitions
 
-The block containing a quotient point is measured by the finite fiber of the
-quotient projection, as in the edge-clock generator.
+The power sum of a finite setoid partition is the sum of the natural powers of its quotient
+block sizes. These definitions provide the quantities used by the finite edge-clock moment
+equations.
 -/
 
 @[expose] public section
+
+noncomputable section
 
 open Finset SimpleGraph
 
 namespace PercLib.Percolation.Bond
 
-open Classical in
-/-- The real-valued size of the block represented by a point of the quotient. -/
-noncomputable def coalescentBlockSize {V : Type*} [Fintype V] (P : Setoid V)
-    (A : Quotient P) : ℝ :=
-  ((univ.filter fun x => Quotient.mk P x = A).card : ℝ)
+variable {V : Type*}
 
-/-- The sum of the \(p\)-th powers of the block sizes. -/
-noncomputable def coalescentPowerSum {V : Type*} [Fintype V] (P : Setoid V) (p : ℕ) : ℝ :=
+/-- The size of a block of a finite setoid partition, as a real number. -/
+def coalescentBlockSize [Fintype V] (P : Setoid V) (A : Quotient P) : ℝ := by
+  classical
+  exact ((Finset.univ.filter fun v : V => Quotient.mk P v = A).card : ℝ)
+
+/-- The `p`th power sum of the block sizes in a finite setoid partition. -/
+def coalescentPowerSum [Fintype V] (P : Setoid V) (p : ℕ) : ℝ := by
+  classical
   letI := Fintype.ofFinite (Quotient P)
-  ∑ A : Quotient P, coalescentBlockSize P A ^ p
+  exact ∑ A : Quotient P, (coalescentBlockSize P A) ^ p
+
+open Classical in
+/-- The block-size definition unfolds to the cardinality of its vertex fiber. -/
+theorem coalescentBlockSize_eq_card_fiber [Fintype V] (P : Setoid V) (A : Quotient P) :
+    coalescentBlockSize P A =
+      ((Finset.univ.filter fun v : V => Quotient.mk P v = A).card : ℝ) := rfl
+
+/-- The power sum unfolds to the sum of powers over the canonical quotient enumeration. -/
+theorem coalescentPowerSum_eq_sum [Fintype V] (P : Setoid V) (p : ℕ) :
+    coalescentPowerSum P p =
+      letI := Fintype.ofFinite (Quotient P)
+      ∑ A : Quotient P, coalescentBlockSize P A ^ p := rfl
 
 open Classical in
 /-- The unordered block-pair generator of the finite edge-clock coalescent. -/
@@ -56,3 +76,5 @@ noncomputable def coalescentMixedPowerSumDrift {V ι : Type*} [Fintype V] [Finty
             coalescentPowerSum P ((∑ i : J, p i) + 2))
 
 end PercLib.Percolation.Bond
+
+end

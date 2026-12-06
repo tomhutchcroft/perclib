@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PercLib.Percolation.Bond.CoalescentMomentEquations.Defs
+public import PercLib.Percolation.Bond.FiniteEdgeClockCoalescent
 
 /-!
 # Moment equations for the finite edge-clock coalescent

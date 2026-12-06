@@ -187,7 +187,7 @@ G_p(x)=\sum_{n=0}^{\infty}p^{*n}(x).$$</div>
 (2\pi)^{-d}\int_{[-\pi,\pi]^d}|\widehat p_\lambda(\theta)|^n\,d\theta
 \leq Cn^{-d/2}\qquad(n\geq1),$$</div>
 <p>uniformly in $x$ and in those tilts. The Gaussian bound near zero controls the integral there, and the strict bound elsewhere contributes an exponentially small term.</p>
-<p>Since $p$ is centered and finitely supported, $\log M(\lambda)\leq C_0\|\lambda\|_2^2$ near zero. Let $L$ bound the step length. If $p^{*n}(x)&gt;0$, then $\|x\|_2\leq Ln$. Taking $\lambda=\varepsilon x/n$ with fixed sufficiently small $\varepsilon&gt;0$ in</p>
+<p>Let $L$ bound the step length. When $L\|\lambda\|_2\leq1$, one has $|\lambda\cdot z|\leq1$ on the support. The bound $|e^u-1-u|\leq u^2$ for $|u|\leq1$ and centering, $\sum_zp(z)(\lambda\cdot z)=0$, give $M(\lambda)-1\leq\sum_zp(z)(\lambda\cdot z)^2\leq L^2\|\lambda\|_2^2$. Since $M(\lambda)&gt;0$ and $\log r\leq r-1$ for $r&gt;0$, this proves the local quadratic bound. If $p^{*n}(x)&gt;0$, then $\|x\|_2\leq Ln$. Taking $\lambda=\varepsilon x/n$ with fixed sufficiently small $\varepsilon&gt;0$ in</p>
 <div class="math-display">$$p^{*n}(x)=e^{-\lambda\cdot x}M(\lambda)^n p_\lambda^{*n}(x)$$</div>
 <p>gives</p>
 <div class="math-display">$$p^{*n}(x)\leq Cn^{-d/2}\exp\!\left(-c\frac{\|x\|_2^2}{n}\right)
