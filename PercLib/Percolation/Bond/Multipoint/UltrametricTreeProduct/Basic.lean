@@ -343,32 +343,26 @@ private theorem inducedStrictDiameterBlockEdgeFinsets_disjoint {X : Type*}
       ∀ z ∈ A, dist x z ≤ max (dist x y) (dist y z))
     (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A} [DecidableRel T.Adj]
     (q r : Quotient (ultrametricStrictThresholdSetoid A hUltra
-      (Metric.diam (A : Set X)) hDpos)) (hqr : q ≠ r)
-    [DecidablePred (fun x : A => Quotient.mk _ x = q)]
-    [DecidablePred (fun x : A => Quotient.mk _ x = r)] :
-    Disjoint
-      ((T.induce {x : A | Quotient.mk _ x = q}).edgeFinset.map
-        (Function.Embedding.subtype (· ∈ {x : A | Quotient.mk _ x = q})).sym2Map)
-      ((T.induce {x : A | Quotient.mk _ x = r}).edgeFinset.map
-        (Function.Embedding.subtype (· ∈ {x : A | Quotient.mk _ x = r})).sym2Map) := by
+      (Metric.diam (A : Set X)) hDpos)) (hqr : q ≠ r) :
+    Disjoint (inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q)
+      (inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) r) := by
   classical
   rw [Finset.disjoint_left]
-  let Fq := (T.induce {x : A | Quotient.mk _ x = q}).edgeFinset.map
-    (Function.Embedding.subtype (· ∈ {x : A | Quotient.mk _ x = q})).sym2Map
-  let Fr := (T.induce {x : A | Quotient.mk _ x = r}).edgeFinset.map
-    (Function.Embedding.subtype (· ∈ {x : A | Quotient.mk _ x = r})).sym2Map
   intro e heq her
-  refine Sym2.inductionOn (f := fun e : Sym2 A => e ∈ Fq → e ∈ Fr → False) e ?_ heq her
-  intro x y heq her
-  have hqedge := (inducedStrictDiameterBlockEdgeFinset_mem_iff hUltra hDpos q
-    (s(x, y))).1 (by simpa [Fq] using heq)
-  have hredge := (inducedStrictDiameterBlockEdgeFinset_mem_iff hUltra hDpos r
-    (s(x, y))).1 (by simpa [Fr] using her)
+  have hqedge := (inducedStrictDiameterBlockEdgeFinset_mem_iff' hUltra hDpos
+    (T := T) q e).1 heq
+  have hredge := (inducedStrictDiameterBlockEdgeFinset_mem_iff' hUltra hDpos
+    (T := T) r e).1 her
+  refine Sym2.inductionOn (f := fun e : Sym2 A =>
+    e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q →
+    e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) r → False) e ?_ heq her
+  intro x y hqx hry
+  have hqedge := (inducedStrictDiameterBlockEdgeFinset_mem_iff' hUltra hDpos
+    (T := T) q (s(x, y))).1 hqx
+  have hredge := (inducedStrictDiameterBlockEdgeFinset_mem_iff' hUltra hDpos
+    (T := T) r (s(x, y))).1 hry
   have hxmem : x ∈ (s(x, y) : Sym2 A).toFinset := by simp
-  have hxq := hqedge.2 x hxmem
-  have hxr := hredge.2 x hxmem
-  exact hqr (hxq.symm.trans hxr)
-
+  exact hqr ((hqedge.2 x hxmem).symm.trans (hredge.2 x hxmem))
 
 private theorem exists_pair_dist_eq_diam {X : Type*} [MetricSpace X] [DecidableEq X]
     (A : Finset X) (hA : 2 ≤ A.card) :
