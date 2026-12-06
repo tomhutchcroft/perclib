@@ -1760,6 +1760,56 @@ private theorem quotient_image_eq_univ_of_class_representatives {α : Type*}
     obtain ⟨y, hyB, hxy⟩ := hrep x hxA
     exact Finset.mem_image.mpr ⟨y, hyB, (Quotient.sound hxy).symm.trans hxz⟩
 
+private theorem pairwise_union_class_image_count_eq_of_middle_block
+    {α : Type*} [Fintype α] [DecidableEq α] (S : Setoid α)
+    [Fintype (Quotient S)] [DecidableEq (Quotient S)]
+    (P Q B C : Finset α) (hcover : B ∪ C = Finset.univ) (hPQ : P ∪ Q = B)
+    (hP : P.Nonempty) (hQ : Q.Nonempty)
+    (hBrel : ∀ x ∈ B, ∀ y ∈ B, S.r x y) :
+    (if ((P ∪ Q).image (Quotient.mk S)).card = 1 then 0
+      else ((P ∪ Q).image (Quotient.mk S)).card) +
+      (if ((Q ∪ C).image (Quotient.mk S)).card = 1 then 0
+        else ((Q ∪ C).image (Quotient.mk S)).card) +
+      (if ((C ∪ P).image (Quotient.mk S)).card = 1 then 0
+        else ((C ∪ P).image (Quotient.mk S)).card) =
+      2 * (if (Finset.univ : Finset (Quotient S)).card = 1 then 0
+        else (Finset.univ : Finset (Quotient S)).card) := by
+  classical
+  let q : α → Quotient S := Quotient.mk S
+  have hPB : P ⊆ B := by rw [← hPQ]; exact Finset.subset_union_left
+  have hQB : Q ⊆ B := by rw [← hPQ]; exact Finset.subset_union_right
+  have hB : B.Nonempty := by
+    rcases hP with ⟨x, hx⟩
+    exact ⟨x, hPB hx⟩
+  have h12 : ((P ∪ Q).image q).card = 1 := by
+    rw [show (P ∪ Q).image q = B.image q by rw [hPQ]]
+    exact quotient_image_card_eq_one_of_related S B hB hBrel
+  have hsurj : ∀ z : Quotient S, ∃ x ∈ (Finset.univ : Finset α), q x = z := by
+    intro z
+    obtain ⟨x, rfl⟩ := Quotient.mk_surjective z
+    exact ⟨x, Finset.mem_univ _, rfl⟩
+  have hrepQC : ∀ x ∈ (Finset.univ : Finset α), ∃ y ∈ Q ∪ C, S.r x y := by
+    intro x hx
+    have hxBC : x ∈ B ∪ C := by rw [hcover]; exact hx
+    rcases Finset.mem_union.mp hxBC with hxB | hxC
+    · rcases hQ with ⟨y, hy⟩
+      exact ⟨y, Finset.mem_union_left C hy, hBrel x hxB y (hQB hy)⟩
+    · exact ⟨x, Finset.mem_union_right Q hxC, S.refl x⟩
+  have hrepCP : ∀ x ∈ (Finset.univ : Finset α), ∃ y ∈ C ∪ P, S.r x y := by
+    intro x hx
+    have hxBC : x ∈ B ∪ C := by rw [hcover]; exact hx
+    rcases Finset.mem_union.mp hxBC with hxB | hxC
+    · rcases hP with ⟨y, hy⟩
+      exact ⟨y, Finset.mem_union_right C hy, hBrel x hxB y (hPB hy)⟩
+    · exact ⟨x, Finset.mem_union_left P hxC, S.refl x⟩
+  have h23 : (Q ∪ C).image q = Finset.univ :=
+    quotient_image_eq_univ_of_class_representatives S Finset.univ (Q ∪ C) hsurj hrepQC
+  have h31 : (C ∪ P).image q = Finset.univ :=
+    quotient_image_eq_univ_of_class_representatives S Finset.univ (C ∪ P) hsurj hrepCP
+  exact adjusted_pairwise_count_eq_of_middle_merge
+    ((P ∪ Q).image q) ((Q ∪ C).image q) ((C ∪ P).image q)
+    h12 h23 h31
+
 /-- Any finite set with at least three elements admits a three-block partition whose adjusted
 pairwise-union counts sum exactly to twice its cardinality. -/
 private theorem exists_three_block_partition_adjusted_count_eq {Q : Type*} [Fintype Q]
