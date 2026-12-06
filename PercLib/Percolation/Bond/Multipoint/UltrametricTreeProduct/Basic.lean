@@ -1666,6 +1666,75 @@ private theorem strict_diameter_long_edge_product_eq_diam_pow {X : Type*}
   congr 1
   omega
 
+private theorem strict_diameter_tree_product_eq_diameter_pow_mul_block_products
+    {X : Type*} [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hA : 2 ≤ A.card)
+    (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A}
+    [DecidableRel T.Adj] [Fintype T.edgeSet] (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A))
+    [Fintype (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))] :
+    ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) =
+      (Metric.diam (A : Set X)) ^
+        (Fintype.card (Quotient (ultrametricStrictThresholdSetoid A hUltra
+          (Metric.diam (A : Set X)) hDpos)) - 1) *
+      ∏ q ∈ (Finset.univ : Finset (Quotient
+        (ultrametricStrictThresholdSetoid A hUltra
+          (Metric.diam (A : Set X)) hDpos))),
+        ∏ e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q,
+          ultrametricTreeEdgeLength e := by
+  classical
+  let t := largest_strict_diameter_threshold A hA
+  let S := ultrametricStrictThresholdSetoid A hUltra
+    (Metric.diam (A : Set X)) hDpos
+  have hsplit := Finset.prod_filter_mul_prod_filter_not T.edgeFinset
+    (fun e => ultrametricTreeEdgeLength e ≤ t) ultrametricTreeEdgeLength
+  have hsplit' :
+      (∏ e ∈ T.edgeFinset.filter (fun e => ultrametricTreeEdgeLength e ≤ t),
+        ultrametricTreeEdgeLength e) *
+      ∏ e ∈ T.edgeFinset.filter (fun e => t < ultrametricTreeEdgeLength e),
+        ultrametricTreeEdgeLength e =
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength e := by
+    simpa [t, not_le] using hsplit
+  have hshort := threshold_internal_edge_product_eq_block_products
+    hUltra hA hDpos (T := T)
+  have hlong := strict_diameter_long_edge_product_eq_diam_pow
+    hA hDpos hT hUltra hmin
+  have hedge : @SimpleGraph.edgeFinset A T (SimpleGraph.fintypeEdgeSet T) =
+      T.edgeFinset := by
+    ext e
+    simp [SimpleGraph.edgeFinset]
+  have hshort' :
+      (∏ e ∈ T.edgeFinset.filter (fun e => ultrametricTreeEdgeLength e ≤ t),
+        ultrametricTreeEdgeLength e) =
+      ∏ q ∈ (Finset.univ : Finset (Quotient S)),
+        ∏ e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q,
+          ultrametricTreeEdgeLength e := by
+    calc
+      _ = ∏ e ∈ (@SimpleGraph.edgeFinset A T (SimpleGraph.fintypeEdgeSet T)).filter
+          (fun e => ultrametricTreeEdgeLength e ≤ t), ultrametricTreeEdgeLength e := by
+        rw [← hedge]
+      _ = _ := by simpa [t, S] using hshort
+  have hlong' :
+      (∏ e ∈ T.edgeFinset.filter (fun e => t < ultrametricTreeEdgeLength e),
+        ultrametricTreeEdgeLength e) = (Metric.diam (A : Set X)) ^
+        (Fintype.card (Quotient S) - 1) := by simpa [t, S] using hlong
+  calc
+    _ = (∏ e ∈ T.edgeFinset.filter
+        (fun e => ultrametricTreeEdgeLength e ≤ t), ultrametricTreeEdgeLength e) *
+        ∏ e ∈ T.edgeFinset.filter
+          (fun e => t < ultrametricTreeEdgeLength e), ultrametricTreeEdgeLength e :=
+      hsplit'.symm
+    _ = (Metric.diam (A : Set X)) ^
+          (Fintype.card (Quotient S) - 1) *
+        ∏ q ∈ (Finset.univ : Finset (Quotient S)),
+          ∏ e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q,
+            ultrametricTreeEdgeLength e := by rw [hshort', hlong']; exact mul_comm _ _
+    _ = _ := rfl
+
 private theorem minimum_tree_induce_strict_diameter_block_isTree {X : Type*}
     [MetricSpace X] [DecidableEq X] (A : Finset X)
     (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
