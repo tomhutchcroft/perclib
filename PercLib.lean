@@ -33,6 +33,7 @@ public import PercLib.Analysis.LazyGreenTransfer
 public import PercLib.Analysis.LazyWalkThresholds
 public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.LatticeFourier.Defs
+public import PercLib.Analysis.LatticeFourier.PowerEnvelope
 public import PercLib.Analysis.LatticePowerSums
 public import PercLib.Analysis.LatticeStepCenteredLogMGF
 public import PercLib.Analysis.LatticeStepCovariance
