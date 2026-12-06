@@ -37,46 +37,50 @@ open scoped BigOperators
 
 /-- A finite sum of logarithmic factor gaps can be rearranged as a sum over adjacent thresholds.
 The coefficient at threshold `i` is the number of factor indices at most `i`. -/
-theorem log_factor_sum_eq_threshold_increment_sum (K : ℕ) (J : Finset ℕ)
-    (hJ : ∀ j ∈ J, j ≤ K) (r : ℕ → ℝ) :
-    Finset.sum J (fun j => Real.log (r K) - Real.log (r j)) =
+theorem log_factor_sum_eq_threshold_increment_sum {F : Type*} [Fintype F]
+    (K : ℕ) (j : F → ℕ) (hJ : ∀ f, j f ≤ K) (r : ℕ → ℝ) :
+    Finset.sum Finset.univ (fun f : F => Real.log (r K) - Real.log (r (j f))) =
       Finset.sum (Finset.Ico 0 K) (fun i =>
-        ((J.filter (fun j => j ≤ i)).card : ℝ) *
-          (Real.log (r (i + 1)) - Real.log (r i))) := by
+        ((Fintype.card {f : F // j f ≤ i} : ℝ) *
+          (Real.log (r (i + 1)) - Real.log (r i)))) := by
   classical
-  have htelescope (j : ℕ) (hj : j ∈ J) :
-      Finset.sum (Finset.Ico j K) (fun i =>
+  have htelescope (f : F) :
+      Finset.sum (Finset.Ico (j f) K) (fun i =>
         Real.log (r (i + 1)) - Real.log (r i)) =
-        Real.log (r K) - Real.log (r j) := by
-    exact Finset.sum_Ico_sub (fun i => Real.log (r i)) (hJ j hj)
+        Real.log (r K) - Real.log (r (j f)) := by
+    exact Finset.sum_Ico_sub (fun i => Real.log (r i)) (hJ f)
   calc
-    Finset.sum J (fun j => Real.log (r K) - Real.log (r j)) =
-        Finset.sum J (fun j => Finset.sum (Finset.Ico j K) (fun i =>
+    Finset.sum Finset.univ (fun f : F => Real.log (r K) - Real.log (r (j f))) =
+        Finset.sum Finset.univ (fun f : F => Finset.sum (Finset.Ico (j f) K) (fun i =>
           Real.log (r (i + 1)) - Real.log (r i))) := by
       apply Finset.sum_congr rfl
-      intro j hj
-      exact (htelescope j hj).symm
-    _ = Finset.sum J (fun j => Finset.sum (Finset.Ico 0 K) (fun i =>
-          if j ≤ i then Real.log (r (i + 1)) - Real.log (r i) else 0)) := by
+      intro f hf
+      exact (htelescope f).symm
+    _ = Finset.sum Finset.univ (fun f : F => Finset.sum (Finset.Ico 0 K) (fun i =>
+          if j f ≤ i then Real.log (r (i + 1)) - Real.log (r i) else 0)) := by
       apply Finset.sum_congr rfl
-      intro j hj
-      have hset : Finset.Ico j K = (Finset.Ico 0 K).filter (fun i => j ≤ i) := by
+      intro f hf
+      have hset : Finset.Ico (j f) K =
+          (Finset.Ico 0 K).filter (fun i => j f ≤ i) := by
         ext i
         simp [Finset.mem_Ico, and_comm]
       rw [hset, Finset.sum_filter]
-    _ = Finset.sum (Finset.Ico 0 K) (fun i => Finset.sum J (fun j =>
-          if j ≤ i then Real.log (r (i + 1)) - Real.log (r i) else 0)) := by
+    _ = Finset.sum (Finset.Ico 0 K) (fun i => Finset.sum Finset.univ (fun f : F =>
+          if j f ≤ i then Real.log (r (i + 1)) - Real.log (r i) else 0)) := by
       rw [Finset.sum_comm]
     _ = Finset.sum (Finset.Ico 0 K) (fun i =>
-          ((J.filter (fun j => j ≤ i)).card : ℝ) *
-            (Real.log (r (i + 1)) - Real.log (r i))) := by
+          ((Fintype.card {f : F // j f ≤ i} : ℝ) *
+            (Real.log (r (i + 1)) - Real.log (r i)))) := by
       apply Finset.sum_congr rfl
       intro i hi
       let z := Real.log (r (i + 1)) - Real.log (r i)
-      have hsum : Finset.sum J (fun j => if j ≤ i then z else 0) =
-          ((J.filter (fun j => j ≤ i)).card : ℝ) * z := by
+      have hsum : Finset.sum Finset.univ (fun f : F => if j f ≤ i then z else 0) =
+          ((Fintype.card {f : F // j f ≤ i} : ℝ) * z) := by
+        have hcard : (Finset.univ.filter (fun f : F => j f ≤ i)).card =
+            Fintype.card {f : F // j f ≤ i} := by
+          rw [Fintype.card_subtype]
         rw [← Finset.sum_filter]
-        simp
+        simp [hcard]
       simpa only [z] using hsum
 
 /-- On a finite subset satisfying the ultrametric inequality, being at distance at most a
