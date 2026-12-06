@@ -29,11 +29,13 @@ public import PercLib.Analysis.IntegratedFourierDifferences
 public import PercLib.Analysis.InvariantPositiveOperatorSqrt
 public import PercLib.Analysis.InverseSquareBlock
 public import PercLib.Analysis.JordanProductCoordinates
+public import PercLib.Analysis.JordanProductSets
 public import PercLib.Analysis.LaplaceUniqueness
 public import PercLib.Analysis.LazyGreenTransfer
 public import PercLib.Analysis.LazyWalkThresholds
 public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.LatticeFourier.Defs
+public import PercLib.Analysis.LatticeFourier.PowerEnvelope
 public import PercLib.Analysis.LatticePowerSums
 public import PercLib.Analysis.LatticeStepCenteredLogMGF
 public import PercLib.Analysis.LatticeStepCovariance
@@ -128,6 +130,7 @@ public import PercLib.Combinatorics.InvariantWeightTest
 public import PercLib.Combinatorics.MultigraphEarlierDegreeSum
 public import PercLib.Combinatorics.SAWGenerating
 public import PercLib.Combinatorics.ShortConnectorCycle
+public import PercLib.Combinatorics.SubcubicLeafPortTree
 public import PercLib.Combinatorics.Tags.BooleanCoefficients
 public import PercLib.Combinatorics.Tags.DFSPivot
 public import PercLib.Combinatorics.Tags.ForestConnections

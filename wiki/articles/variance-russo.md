@@ -59,6 +59,7 @@
 ## Examples and non-examples {#section-examples}
 
 <p>For a single coordinate the variance bound is an equality. If the event is that this coordinate is open, $F(p)=p$ and the odds bound is also an equality, even if the ambient product has other coordinates. For an arbitrary event, the squared increment of its indicator records a change in membership in either direction.</p>
+<p>For a strict two-coordinate example, let $A$ be the event that both independent coordinates are open. Then $F(p)=p^2$, so the left and right sides of GI8Q are $2p^2(1-p)$ and $p^2(1-p^2)$. Their difference, left minus right, is $p^2(1-p)^2$, which is strictly positive for $0&lt;p&lt;1$ and zero at $p=0$ and $p=1$.</p>
 <p>Both constant events satisfy the derivative inequality, with both sides zero. At $p=0$ and $p=1$, the polynomial extension also satisfies the displayed inequality with both sides zero; these endpoint identities cannot be divided by $p(1-p)$.</p>
 
 ## Idea of the proof {#section-idea}
