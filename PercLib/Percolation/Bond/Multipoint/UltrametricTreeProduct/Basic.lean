@@ -1547,14 +1547,21 @@ private theorem exists_three_block_partition_adjusted_count_eq {Q : Type*} [Fint
 /-- A finite set with at least three equivalence classes can be partitioned into three
 nonempty unions of classes. -/
 private theorem exists_three_class_union_partition {X : Type*} [DecidableEq X]
-    (A : Finset X) (S : Setoid A) [Fintype (Quotient S)]
+    (A : Finset X) (S : Setoid A) [Fintype (Quotient S)] [DecidableEq (Quotient S)]
     (hcard : 2 < Fintype.card (Quotient S)) :
     ∃ P Q R : Finset A,
       P ∪ Q ∪ R = Finset.univ ∧ Disjoint P Q ∧ Disjoint Q R ∧ Disjoint R P ∧
       P.Nonempty ∧ Q.Nonempty ∧ R.Nonempty ∧
       (∀ x y : A, S.r x y → (x ∈ P ↔ y ∈ P)) ∧
       (∀ x y : A, S.r x y → (x ∈ Q ↔ y ∈ Q)) ∧
-      (∀ x y : A, S.r x y → (x ∈ R ↔ y ∈ R)) := by
+      (∀ x y : A, S.r x y → (x ∈ R ↔ y ∈ R)) ∧
+      (if ((P ∪ Q).image (Quotient.mk S)).card = 1 then 0
+        else ((P ∪ Q).image (Quotient.mk S)).card) +
+        (if ((Q ∪ R).image (Quotient.mk S)).card = 1 then 0
+          else ((Q ∪ R).image (Quotient.mk S)).card) +
+        (if ((R ∪ P).image (Quotient.mk S)).card = 1 then 0
+          else ((R ∪ P).image (Quotient.mk S)).card) =
+        2 * Fintype.card (Quotient S) := by
   classical
   have hcard' : 2 < (Finset.univ : Finset (Quotient S)).card := by simpa using hcard
   obtain ⟨a, b, c, -, -, -, hab, hac, hbc⟩ :=
@@ -1616,7 +1623,110 @@ private theorem exists_three_class_union_partition {X : Type*} [DecidableEq X]
     have hQs := hQsat x y hxy
     simp only [R, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_union]
     rw [hPs, hQs]
-  exact ⟨P, Q, R, hcover, hPQ, hQR, hRP, hP, hQ, hR, hPsat, hQsat, hRsat⟩
+  have hPimg : P.image q = {a} := by
+    ext z
+    constructor
+    · intro hz
+      rcases Finset.mem_image.mp hz with ⟨x, hx, rfl⟩
+      exact Finset.mem_singleton.mpr (Finset.mem_filter.mp hx).2
+    · intro hz
+      have hza : z = a := Finset.mem_singleton.mp hz
+      subst z
+      obtain ⟨x, hx⟩ := Quotient.mk_surjective a
+      exact Finset.mem_image.mpr ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, hx⟩
+  have hQimg : Q.image q = {b} := by
+    ext z
+    constructor
+    · intro hz
+      rcases Finset.mem_image.mp hz with ⟨x, hx, rfl⟩
+      exact Finset.mem_singleton.mpr (Finset.mem_filter.mp hx).2
+    · intro hz
+      have hzb : z = b := Finset.mem_singleton.mp hz
+      subst z
+      obtain ⟨x, hx⟩ := Quotient.mk_surjective b
+      exact Finset.mem_image.mpr ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, hx⟩
+  have hRimg : R.image q = Finset.univ \ {a, b} := by
+    ext z
+    constructor
+    · intro hz
+      rcases Finset.mem_image.mp hz with ⟨x, hx, rfl⟩
+      have hxnot : x ∉ P ∪ Q := (Finset.mem_sdiff.mp hx).2
+      have hza : q x ≠ a := by
+        intro hxa
+        exact hxnot (Finset.mem_union_left Q
+          (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxa⟩))
+      have hzb : q x ≠ b := by
+        intro hxb
+        exact hxnot (Finset.mem_union_right P
+          (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxb⟩))
+      simp only [Finset.mem_sdiff, Finset.mem_univ, true_and,
+        Finset.mem_insert, Finset.mem_singleton, not_or]
+      exact ⟨hza, hzb⟩
+    · intro hz
+      have hzab : z ≠ a ∧ z ≠ b := by
+        simpa only [Finset.mem_sdiff, Finset.mem_univ, true_and,
+          Finset.mem_insert, Finset.mem_singleton, not_or] using hz
+      obtain ⟨x, hx⟩ := Quotient.mk_surjective z
+      have hxP : x ∉ P := by
+        intro hxP
+        exact hzab.1 (hx.symm.trans (Finset.mem_filter.mp hxP).2)
+      have hxQ : x ∉ Q := by
+        intro hxQ
+        exact hzab.2 (hx.symm.trans (Finset.mem_filter.mp hxQ).2)
+      apply Finset.mem_image.mpr
+      refine ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ?_⟩, hx⟩
+      intro hxPQ
+      rcases Finset.mem_union.mp hxPQ with hxP' | hxQ'
+      · exact hxP hxP'
+      · exact hxQ hxQ'
+  let s₁ : Finset (Quotient S) := {a}
+  let s₂ : Finset (Quotient S) := {b}
+  let s₃ : Finset (Quotient S) := Finset.univ \ {a, b}
+  have hscover : s₁ ∪ s₂ ∪ s₃ = Finset.univ := by
+    ext z
+    simp only [s₁, s₂, s₃, Finset.mem_union, Finset.mem_singleton,
+      Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_insert,
+      Finset.mem_singleton]
+    tauto
+  have hs₁₂ : Disjoint s₁ s₂ := by
+    apply Finset.disjoint_left.mpr
+    intro z hz₁ hz₂
+    exact hab ((Finset.mem_singleton.mp hz₁).symm.trans (Finset.mem_singleton.mp hz₂))
+  have hs₂₃ : Disjoint s₂ s₃ := by
+    apply Finset.disjoint_left.mpr
+    intro z hz₂ hz₃
+    have hnz := (Finset.mem_sdiff.mp hz₃).2
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnz
+    exact hnz.2 (Finset.mem_singleton.mp hz₂)
+  have hs₃₁ : Disjoint s₃ s₁ := by
+    apply Finset.disjoint_left.mpr
+    intro z hz₃ hz₁
+    have hnz := (Finset.mem_sdiff.mp hz₃).2
+    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnz
+    exact hnz.1 (Finset.mem_singleton.mp hz₁)
+  have hs₁ : s₁.Nonempty := ⟨a, by simp [s₁]⟩
+  have hs₂ : s₂.Nonempty := ⟨b, by simp [s₂]⟩
+  have hs₃ : s₃.Nonempty := ⟨c, by
+    simp only [s₃, Finset.mem_sdiff, Finset.mem_univ, true_and,
+      Finset.mem_insert, Finset.mem_singleton, not_or]
+    exact ⟨fun h => hac h.symm, fun h => hbc h.symm⟩⟩
+  have hcounts := pairwise_union_adjusted_count_eq_of_partition s₁ s₂ s₃
+    hscover hs₁₂ hs₂₃ hs₃₁ hs₁ hs₂ hs₃
+  have h12 : (P ∪ Q).image q = s₁ ∪ s₂ := by
+    simp [Finset.image_union, hPimg, hQimg, s₁, s₂]
+  have h23 : (Q ∪ R).image q = s₂ ∪ s₃ := by
+    simp [Finset.image_union, hQimg, hRimg, s₂, s₃]
+  have h31 : (R ∪ P).image q = s₃ ∪ s₁ := by
+    simp [Finset.image_union, hRimg, hPimg, s₃, s₁]
+  have hcountImage :
+      (if ((P ∪ Q).image q).card = 1 then 0 else ((P ∪ Q).image q).card) +
+        (if ((Q ∪ R).image q).card = 1 then 0 else ((Q ∪ R).image q).card) +
+        (if ((R ∪ P).image q).card = 1 then 0 else ((R ∪ P).image q).card) =
+        2 * (Finset.univ : Finset (Quotient S)).card := by
+    rw [h12, h23, h31]
+    exact hcounts
+  refine ⟨P, Q, R, hcover, hPQ, hQR, hRP, hP, hQ, hR, hPsat, hQsat, hRsat, ?_⟩
+  simpa only [q, Finset.card_univ] using hcountImage
 
 private theorem sum_three_weighted_coefficients_le {K : ℕ} (c₁ c₂ c₃ c g : ℕ → ℝ)
     (hcoeff : ∀ i ∈ Finset.Ico 0 K, c₁ i + c₂ i + c₃ i ≤ 2 * c i)
