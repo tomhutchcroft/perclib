@@ -2,6 +2,10 @@
 Copyright (c) 2026 PercLib contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: PercLib contributors
+
+Ported from google-deepmind/formal-papers (PaperLib), Apache-2.0,
+PaperLib/Probability/Percolation/QuasiTransitiveSharpness.lean@642cfe616ff9cac7357068d0bb3f4043ef4a7be6.
+Adapts the finite-orbit contraction step to PercLib’s root thresholds and bond boundary flux.
 -/
 module
 
