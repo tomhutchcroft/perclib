@@ -1098,6 +1098,7 @@ private theorem prod_subtype_parent_factor_eq_ambient {X α β : Type*}
     (val : α → X) (cls : α → β) (q : β) (root : β → α)
     (P : α → Prop) [DecidablePred P] (hP : ∀ x, P x ↔ cls x = q)
     (rootB : {x : α // P x}) (hrootB : (rootB : α) = root q)
+    [Fintype {x : α // P x}]
     (p : {x : α // P x} → {x : α // P x})
     (pA : α → α)
     (hp : ∀ x : {x : α // P x}, pA (x : α) = (p x : α)) :
@@ -5530,6 +5531,331 @@ private theorem pairwise_union_tree_factor_product_lower_bound_of_partition
     (mul_pos hdiam12 hp12) (mul_pos hdiam23 hp23) (mul_pos hdiam31 hp31)
     (mul_pos hDpos hpA)
   simpa only [U12, U23, U31, r12, r23, r31, rA, p12, p23, p31, pA] using hbound
+
+universe u
+
+private structure RootedParentMap {X : Type u} [MetricSpace X] (A : Finset X) where
+  root : A
+  parent : A → A
+  parent_root : parent root = root
+  reaches_root : ∀ x, ∃ n, parent^[n] x = root
+
+set_option linter.style.haveILetI false in
+set_option linter.unnecessarySimpa false in
+private theorem exists_rooted_parent_nonroot_product {X : Type u}
+    [MetricSpace X] [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hAne : A.Nonempty)
+    {T : SimpleGraph A} [Fintype T.edgeSet] (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A)) :
+    ∃ d : RootedParentMap A,
+      ∏ x ∈ Finset.univ.erase d.root,
+        Metric.diam (insert (d.parent x : X)
+          ((↑) '' {y : A | ∃ n, d.parent^[n] y = x})) =
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) := by
+  classical
+  suffices hrec : ∀ n {Y : Type u} [MetricSpace Y] [DecidableEq Y]
+      (B : Finset Y), B.card = n → B.Nonempty →
+      (hB : ∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B,
+        dist x z ≤ max (dist x y) (dist y z)) →
+      ∀ {G : SimpleGraph B} [Fintype G.edgeSet], G.IsTree →
+        (∀ (G' : SimpleGraph B) [Fintype G'.edgeSet], G'.IsTree →
+          ∏ e ∈ G.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) ≤
+          ∏ e ∈ G'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B)) →
+        ∃ d : RootedParentMap B,
+          ∏ x ∈ Finset.univ.erase d.root,
+            Metric.diam (insert (d.parent x : Y)
+              ((↑) '' {y : B | ∃ n, d.parent^[n] y = x})) =
+          ∏ e ∈ G.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) by
+    exact hrec A.card (Y := X) A rfl hAne hUltra (G := T) hT hmin
+  intro n
+  induction n using Nat.strong_induction_on with
+  | ind n ih =>
+    intro Y instY instDecEq B hBn hBne hB G hGfin hG hminG
+    by_cases hBcard : B.card = 1
+    · obtain ⟨r, p, hpr, hreach, -, hnonroot⟩ :=
+        exists_rooted_parent_factor_eq_diam_of_card_eq_one B hBcard
+      have htreeEdges : G.edgeFinset.card = 0 := by
+        have hcard := hG.card_edgeFinset
+        have hvertices : Fintype.card B = 1 := by simp [Fintype.card_coe, hBcard]
+        have hcard' : G.edgeFinset.card + 1 = 1 := by simpa [hvertices] using hcard
+        omega
+      have hempty : G.edgeFinset = ∅ := Finset.card_eq_zero.mp htreeEdges
+      refine ⟨⟨r, p, hpr, hreach⟩, ?_⟩
+      simpa [hempty] using hnonroot
+    · have hBcard' : 2 ≤ B.card := by
+        have hpos := hBne.card_pos
+        omega
+      have hDpos : 0 < Metric.diam (B : Set Y) := by
+        obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < B.card)
+        exact lt_of_lt_of_le (dist_pos.mpr hxy)
+          (Metric.dist_le_diam_of_mem (B.finite_toSet.isBounded) hx hy)
+      let S := ultrametricStrictThresholdSetoid B hB (Metric.diam (B : Set Y)) hDpos
+      let β := Quotient S
+      letI : Fintype β := Fintype.ofFinite β
+      letI : DecidableEq β := Classical.decEq β
+      let cls : B → β := Quotient.mk S
+      let block (q : β) := strictDiameterBlock B hB hDpos q
+      let blockTree (q : β) := G.induce (block q : Set B)
+      have hBlockNonempty (q : β) : (block q).Nonempty := by
+        simpa [block] using strictDiameterBlock_nonempty B hB hDpos q
+      have hBlockProper (q : β) : (block q).card < B.card := by
+        simpa [block] using strictDiameterBlock_card_lt B hB hBcard' hDpos q
+      have hBlockUltra (q : β) : ∀ x ∈ block q, ∀ y ∈ block q, ∀ z ∈ block q,
+          dist x z ≤ max (dist x y) (dist y z) := by
+        intro x hx y hy z hz
+        exact hB x x.property y y.property z z.property
+      have hBlockData (q : β) : ∃ d : RootedParentMap (block q),
+          ∏ x ∈ Finset.univ.erase d.root,
+            Metric.diam (insert (d.parent x : B)
+              ((↑) '' {y : block q | ∃ n, d.parent^[n] y = x})) =
+          ∏ e ∈ (blockTree q).edgeFinset,
+            ultrametricTreeEdgeLength (e : Sym2 (block q)) := by
+        have hBlockTree : (blockTree q).IsTree := by
+          simpa [blockTree, block] using
+            (minimum_tree_induce_strict_diameter_block_isTree B hB hBcard' hDpos hG hminG q)
+        have hBlockMin : ∀ (G' : SimpleGraph (block q)) [Fintype G'.edgeSet],
+            G'.IsTree →
+            ∏ e ∈ (blockTree q).edgeFinset,
+                ultrametricTreeEdgeLength (e : Sym2 (block q)) ≤
+              ∏ e ∈ G'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 (block q)) := by
+          intro G' inst hG'
+          simpa [blockTree, block] using
+            (minimum_tree_induce_strict_diameter_block_isMinimum hB hBcard' hDpos
+              hG hminG q G' hG')
+        obtain ⟨d, hd⟩ := ih (block q).card (by simpa [hBn] using hBlockProper q)
+          (Y := B) (block q) rfl (hBlockNonempty q)
+          (hBlockUltra q) (G := blockTree q) hBlockTree hBlockMin
+        refine ⟨d, ?_⟩
+        convert hd using 1
+      choose localData localProduct using hBlockData
+      let root : β → B := fun q => localData q |>.root
+      let localParent : (q : β) → block q → block q := fun q => (localData q).parent
+      let parent : β → B → B := fun q x =>
+        if hx : x ∈ block q then localParent q ⟨x, hx⟩ else root q
+      have hrootClass : ∀ q, cls (root q) = q := by
+        intro q
+        have hx : root q ∈ block q := by
+          simpa [root] using (localData q).root.property
+        have hx' : root q ∈ strictDiameterBlock B hB hDpos q := by simpa [block] using hx
+        exact (mem_strictDiameterBlock B hB hDpos q (root q)).1 hx'
+      have hparentClass : ∀ q x, cls x = q → cls (parent q x) = q := by
+        intro q x hx
+        have hxBlock : x ∈ block q := by
+          exact (mem_strictDiameterBlock B hB hDpos q x).2 (by simpa [cls] using hx)
+        have hparentValue : parent q x = localParent q ⟨x, hxBlock⟩ := by
+          simp [parent, hxBlock]
+        rw [hparentValue]
+        exact (mem_strictDiameterBlock B hB hDpos q
+          (localParent q ⟨x, hxBlock⟩ : B)).1
+          (by simpa [block] using (localParent q ⟨x, hxBlock⟩).property)
+      have hparentRoot : ∀ q, parent q (root q) = root q := by
+        intro q
+        have hxBlock : root q ∈ block q := by
+          simpa [root, block] using (localData q).root.property
+        simpa [parent, localParent, root, hxBlock] using (localData q).parent_root
+      have hlocalReach : ∀ q x, cls x = q → ∃ n, (parent q)^[n] x = root q := by
+        intro q x hx
+        have hxBlock : x ∈ block q := by
+          exact (mem_strictDiameterBlock B hB hDpos q x).2 (by simpa [cls] using hx)
+        let xB : block q := ⟨x, hxBlock⟩
+        have hp : ∀ y : block q, parent q (y : B) = ((localParent q y : block q) : B) := by
+          intro y
+          simp [parent, y.property]
+        obtain ⟨n, hn⟩ := (localData q).reaches_root xB
+        refine ⟨n, ?_⟩
+        have hiter := iterate_coe_parent_eq (fun y : B => y ∈ block q)
+          (localParent q) (parent q) hp n xB
+        exact hiter.trans (congrArg Subtype.val hn)
+      let q₀ : β := cls (Classical.choice hBne.to_subtype)
+      let pGlobal := gluedBlockParent cls q₀ root parent
+      have hrootFixed : pGlobal (root q₀) = root q₀ := by
+        simp [pGlobal, gluedBlockParent, hrootClass q₀, hparentRoot q₀]
+      have hglobalReach : ∀ x, ∃ n, pGlobal^[n] x = root q₀ :=
+        gluedBlockParent_reaches_root cls q₀ root hrootClass parent hparentClass hlocalReach
+      have hSrel : ∀ x y : B, S.r x y ↔ dist (x : Y) y < Metric.diam (B : Set Y) := by
+        intro x y
+        rfl
+      have hcross : ∀ q, q ≠ q₀ →
+          dist (root q₀ : Y) (root q : Y) = Metric.diam (B : Set Y) := by
+        intro q hq
+        apply dist_eq_diam_of_strict_classes_ne hSrel
+        intro h
+        exact hq.symm (hrootClass q₀ |>.symm.trans (h.trans (hrootClass q)))
+      have hglue := gluedBlockParent_sweep_factor_product_eq
+        (val := fun x : B => (x : Y)) (hval := fun x => x.property) cls q₀ root
+        hrootClass parent hparentClass hparentRoot hlocalReach hcross
+      have hlocalAmbient (q : β) :
+          ∏ x ∈ Finset.univ.filter (fun x : B => cls x = q ∧ x ≠ root q),
+            Metric.diam (insert (parent q x : Y)
+              ((↑) '' {y : B | cls y = q ∧ ∃ n, (parent q)^[n] y = x})) =
+          ∏ e ∈ (blockTree q).edgeFinset,
+            ultrametricTreeEdgeLength (e : Sym2 (block q)) := by
+        have hp : ∀ x : block q, parent q (x : B) = ((localParent q x : block q) : B) := by
+          intro x
+          simp [parent, x.property]
+        letI : Fintype {x : B // x ∈ block q} := Finset.Subtype.fintype (block q)
+        have htransport := prod_subtype_parent_factor_eq_ambient
+          (val := fun x : B => (x : Y)) cls q root
+          (fun x : B => x ∈ block q)
+          (by intro x; exact mem_strictDiameterBlock B hB hDpos q x)
+          (localData q).root (rfl) (localParent q) (parent q) hp
+        have hfactorIso (x : block q) :
+            Metric.diam (insert (localParent q x : B)
+              ((↑) '' {y : block q | ∃ n, (localParent q)^[n] y = x})) =
+            Metric.diam (insert ((localParent q x : B) : Y)
+              ((Subtype.val : B → Y) ''
+                ((Subtype.val : block q → B) ''
+                  {y : block q | ∃ n, (localParent q)^[n] y = x}))) := by
+          let s : Set B := insert (localParent q x : B)
+            ((Subtype.val : block q → B) ''
+              {y : block q | ∃ n, (localParent q)^[n] y = x})
+          have h := isometry_subtype_coe.diam_image s
+          have himage : (Subtype.val : B → Y) '' s =
+              insert ((localParent q x : B) : Y)
+                ((Subtype.val : B → Y) ''
+                  ((Subtype.val : block q → B) ''
+                    {y : block q | ∃ n, (localParent q)^[n] y = x})) := by
+            ext z
+            simp [s, Set.image_insert_eq, Set.image_image]
+          rw [← himage]
+          exact h.symm
+        have hprodIso :
+            ∏ x ∈ Finset.univ.erase (localData q).root,
+              Metric.diam (insert ((localParent q x : B) : Y)
+                ((Subtype.val : B → Y) ''
+                  ((Subtype.val : block q → B) ''
+                    {y : block q | ∃ n, (localParent q)^[n] y = x}))) =
+              ∏ e ∈ (blockTree q).edgeFinset,
+                ultrametricTreeEdgeLength (e : Sym2 (block q)) := by
+          calc
+            _ = ∏ x ∈ Finset.univ.erase (localData q).root,
+                Metric.diam (insert (localParent q x : B)
+                  ((↑) '' {y : block q | ∃ n, (localParent q)^[n] y = x})) := by
+              apply Finset.prod_congr rfl
+              intro x hx
+              exact (hfactorIso x).symm
+            _ = _ := by simpa [localParent] using localProduct q
+        have hprodIso' :
+            ∏ x ∈ Finset.univ.erase (localData q).root,
+              Metric.diam (insert ((localParent q x : B) : Y)
+                ((fun y : block q => ((y : B) : Y)) ''
+                  {y : block q | ∃ n, (localParent q)^[n] y = x})) =
+            ∏ e ∈ (blockTree q).edgeFinset,
+              ultrametricTreeEdgeLength (e : Sym2 (block q)) := by
+          simpa only [Set.image_image] using hprodIso
+        exact htransport.symm.trans hprodIso'
+      have hglue' :
+          ∏ x : B, (if x = root q₀ then Metric.diam (B : Set Y) else
+            Metric.diam (insert (pGlobal x : Y)
+              ((↑) '' {y : B | ∃ n, pGlobal^[n] y = x}))) =
+          Metric.diam (B : Set Y) ^ Fintype.card β *
+            ∏ q : β, ∏ e ∈ (blockTree q).edgeFinset,
+              ultrametricTreeEdgeLength (e : Sym2 (block q)) := by
+        rw [hglue]
+        congr 1
+        apply Finset.prod_congr rfl
+        intro q hq
+        rw [hlocalAmbient q]
+      have hblockprod := strict_diameter_tree_product_eq_diameter_pow_mul_block_products
+        hB hBcard' hDpos hG hminG
+      have hdecomp : ∏ e ∈ G.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) =
+          Metric.diam (B : Set Y) ^ (Fintype.card β - 1) *
+            ∏ q : β, ∏ e ∈ (blockTree q).edgeFinset,
+              ultrametricTreeEdgeLength (e : Sym2 (block q)) := by
+        simpa [blockTree, block, S] using hblockprod
+      have hfull :
+          ∏ x : B, (if x = root q₀ then Metric.diam (B : Set Y) else
+            Metric.diam (insert (pGlobal x : Y)
+              ((↑) '' {y : B | ∃ n, pGlobal^[n] y = x}))) =
+          Metric.diam (B : Set Y) *
+            ∏ e ∈ G.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) := by
+        rw [hglue', hdecomp]
+        have hc : 2 ≤ Fintype.card β := by
+          simpa [β, S] using strict_diameter_quotient_card_ge_two B hB hBcard' hDpos
+        have hc' : Fintype.card β - 1 + 1 = Fintype.card β := by omega
+        have hpow : (Metric.diam (B : Set Y)) ^ Fintype.card β =
+            Metric.diam (B : Set Y) *
+              (Metric.diam (B : Set Y)) ^ (Fintype.card β - 1) := by
+          calc
+            _ = (Metric.diam (B : Set Y)) ^ (Fintype.card β - 1 + 1) := by rw [hc']
+            _ = (Metric.diam (B : Set Y)) ^ (Fintype.card β - 1) *
+                Metric.diam (B : Set Y) := by rw [pow_succ]
+            _ = _ := by ring
+        rw [hpow]
+        ring
+      have hnonroot :
+          ∏ x ∈ Finset.univ.erase (root q₀),
+            Metric.diam (insert (pGlobal x : Y)
+              ((↑) '' {y : B | ∃ n, pGlobal^[n] y = x})) =
+          ∏ e ∈ G.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) := by
+        have hfactor := Finset.prod_erase_mul (Finset.univ : Finset B)
+          (fun x => if x = root q₀ then Metric.diam (B : Set Y) else
+            Metric.diam (insert (pGlobal x : Y)
+              ((↑) '' {y : B | ∃ n, pGlobal^[n] y = x})))
+          (Finset.mem_univ (root q₀))
+        rw [← hfactor] at hfull
+        have hprodErase :
+            ∏ x ∈ Finset.univ.erase (root q₀),
+              (if x = root q₀ then Metric.diam (B : Set Y) else
+                Metric.diam (insert (pGlobal x : Y)
+                  ((↑) '' {y : B | ∃ n, pGlobal^[n] y = x}))) =
+            ∏ x ∈ Finset.univ.erase (root q₀),
+              Metric.diam (insert (pGlobal x : Y)
+                ((↑) '' {y : B | ∃ n, pGlobal^[n] y = x})) := by
+          apply Finset.prod_congr rfl
+          intro x hx
+          simp [Finset.mem_erase.mp hx]
+        have hwhole :
+            (∏ x ∈ Finset.univ.erase (root q₀),
+              (if x = root q₀ then Metric.diam (B : Set Y) else
+                Metric.diam (insert (pGlobal x : Y)
+                  ((↑) '' {y : B | ∃ n, pGlobal^[n] y = x})))) *
+              Metric.diam (B : Set Y) =
+            ∏ x,
+              if x = root q₀ then Metric.diam (B : Set Y) else
+                Metric.diam (insert (pGlobal x : Y)
+                  ((↑) '' {y : B | ∃ n, pGlobal^[n] y = x})) := by
+          calc
+            _ = (∏ x ∈ Finset.univ.erase (root q₀),
+                  (if x = root q₀ then Metric.diam (B : Set Y) else
+                    Metric.diam (insert (pGlobal x : Y)
+                      ((↑) '' {y : B | ∃ n, pGlobal^[n] y = x})))) *
+                Metric.diam (B : Set Y) := by
+                  rw [hprodErase]
+            _ = _ := by
+              simpa [Finset.prod_erase_mul, Finset.mem_univ] using hfactor
+        have hfull' :
+            (∏ x,
+              if x = root q₀ then Metric.diam (B : Set Y) else
+                Metric.diam (insert (pGlobal x : Y)
+                  ((↑) '' {y : B | ∃ n, pGlobal^[n] y = x}))) =
+              Metric.diam (B : Set Y) *
+                ∏ e ∈ G.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) := by
+          calc
+            _ = _ := hfactor.symm
+            _ = _ := hfull
+        have hcancel : Metric.diam (B : Set Y) *
+            (∏ x ∈ Finset.univ.erase (root q₀),
+              Metric.diam (insert (pGlobal x : Y)
+                ((↑) '' {y : B | ∃ n, pGlobal^[n] y = x}))) =
+            Metric.diam (B : Set Y) *
+              ∏ e ∈ G.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 B) := by
+          calc
+            _ = (∏ x ∈ Finset.univ.erase (root q₀),
+                  (if x = root q₀ then Metric.diam (B : Set Y) else
+                    Metric.diam (insert (pGlobal x : Y)
+                      ((↑) '' {y : B | ∃ n, pGlobal^[n] y = x})))) *
+                Metric.diam (B : Set Y) := by
+                  rw [mul_comm]
+                  rw [← hprodErase]
+            _ = _ := hwhole
+            _ = _ := hfull'
+        exact mul_left_cancel₀ hDpos.ne' hcancel
+      refine ⟨⟨root q₀, pGlobal, hrootFixed, hglobalReach⟩, ?_⟩
+      exact hnonroot
 
 private theorem threePartDistance_eq_diam_mul_minTreeProduct
     {X : Type*} [MetricSpace X] [DecidableEq X] (A : Finset X)
