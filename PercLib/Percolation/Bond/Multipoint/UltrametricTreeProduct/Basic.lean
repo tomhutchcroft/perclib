@@ -666,9 +666,9 @@ theorem threshold_subtree_edge_count_add_class_count {X : Type*} [MetricSpace X]
   rw [threshold_subtree_component_card_eq_quotient_card hT hmin hUltra t ht S hS] at hforest
   simpa [H] using hforest
 
-/-- At the diameter threshold, the retained edge factors plus the diameter factor account for
-all vertices. This is the terminal coefficient in the tree-product layer-cake sum. -/
-private theorem threshold_factor_card_eq_sub_class_card {X : Type*} [MetricSpace X]
+/-- The retained tree-edge factors and the diameter factor, together with the number of
+threshold classes, give the layer-cake coefficient at any threshold. -/
+private theorem threshold_factor_card_add_class_card {X : Type*} [MetricSpace X]
     [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet]
     (hT : T.IsTree)
     (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
@@ -678,18 +678,17 @@ private theorem threshold_factor_card_eq_sub_class_card {X : Type*} [MetricSpace
         Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e)
     (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
       dist x z ≤ max (dist x y) (dist y z))
-    (hA : A.Nonempty)
-    (S : Setoid A) (hS : ∀ x y, S.r x y ↔ dist (x : X) y ≤ Metric.diam (A : Set X))
-    [Fintype (Quotient S)] [Fintype (thresholdSubtree A T (Metric.diam (A : Set X))).edgeSet]
-    [Fintype ((thresholdSubtree A T (Metric.diam (A : Set X))).ConnectedComponent)] :
+    (hA : A.Nonempty) (t : ℝ) (ht : 0 ≤ t)
+    (S : Setoid A) (hS : ∀ x y, S.r x y ↔ dist (x : X) y ≤ t)
+    [Fintype (Quotient S)] [Fintype (thresholdSubtree A T t).edgeSet]
+    [Fintype ((thresholdSubtree A T t).ConnectedComponent)] :
     Fintype.card {e : T.edgeSet // Sym2.lift
       ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ (e : Sym2 A) ≤
-        Metric.diam (A : Set X)} +
-        1 = Fintype.card A := by
+        t} + (if Metric.diam (A : Set X) ≤ t then 1 else 0) +
+        Fintype.card (Quotient S) = Fintype.card A +
+          (if Metric.diam (A : Set X) ≤ t then 1 else 0) := by
   classical
-  let t := Metric.diam (A : Set X)
-  have hcount := threshold_subtree_edge_count_add_class_count hT hmin hUltra t
-    (Metric.diam_nonneg) S (by simpa [t] using hS)
+  have hcount := threshold_subtree_edge_count_add_class_count hT hmin hUltra t ht S hS
   have hfilter := thresholdSubtree_edgeFinset_eq_filter T t
   rw [hfilter] at hcount
   have hcard : ((T.edgeFinset.filter fun e => ultrametricTreeEdgeLength e ≤ t).card) =
@@ -714,19 +713,25 @@ private theorem threshold_factor_card_eq_sub_class_card {X : Type*} [MetricSpace
         ⟨SimpleGraph.mem_edgeFinset.mpr e.property, ?_⟩, ?_⟩
       · simpa [ultrametricTreeEdgeLength] using he
       · rfl
-  have hdiam : Fintype.card (Quotient S) = 1 := by
-    have hRel : ∀ x y : A, S.r x y := by
-      intro x y
-      exact (hS x y).2 (Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) x.property y.property)
-    rcases hA with ⟨a, ha⟩
-    apply Fintype.card_eq_one_iff.mpr
-    let a' : A := ⟨a, ha⟩
-    refine ⟨Quotient.mk S a', ?_⟩
-    intro q
-    refine Quotient.inductionOn q ?_
-    intro b
-    exact Quotient.sound (hRel b a')
-  rw [hcard, hdiam] at hcount
-  exact hcount
+  by_cases hd : Metric.diam (A : Set X) ≤ t
+  · have hdiam : Fintype.card (Quotient S) = 1 := by
+      have hRel : ∀ x y : A, S.r x y := by
+        intro x y
+        apply (hS x y).2
+        exact (Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded)
+          x.property y.property).trans hd
+      rcases hA with ⟨a, ha⟩
+      apply Fintype.card_eq_one_iff.mpr
+      let a' : A := ⟨a, ha⟩
+      refine ⟨Quotient.mk S a', ?_⟩
+      intro q
+      refine Quotient.inductionOn q ?_
+      intro b
+      exact Quotient.sound (hRel b a')
+    rw [hcard, hdiam] at hcount
+    simpa [hd, hdiam, Nat.add_assoc] using
+      congrArg (fun n : ℕ => n + 1) hcount
+  · rw [hcard] at hcount
+    simpa [hd] using hcount
 
 end PercLib.Percolation.Bond
