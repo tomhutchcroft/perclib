@@ -118,6 +118,46 @@ theorem hypercubeWordEndpoint_snoc {m n : ℕ} (w : Fin n → Fin m) (a : Fin m)
   simp only [hypercubeWordEndpoint, Fin.sum_univ_castSucc,
     Fin.snoc_castSucc, Fin.snoc_last]
 
+/-- Appending a coordinate currently equal to one removes it from the Hamming support. -/
+theorem hypercube_hammingNorm_endpoint_snoc_of_downward {m n : ℕ}
+    (w : Fin (n + 1) → Fin m) (a : Fin m)
+    (ha : hypercubeWordEndpoint w a = 1) :
+    hammingNorm (hypercubeWordEndpoint (Fin.snoc w a)) + 1 =
+      hammingNorm (hypercubeWordEndpoint w) := by
+  classical
+  let x := hypercubeWordEndpoint w
+  let y := hypercubeWordEndpoint (Fin.snoc w a)
+  have hy : y = x + hypercubeCoordinateStep a := by
+    simp only [x, y, hypercubeWordEndpoint_snoc]
+  let sx : Finset (Fin m) := Finset.univ.filter fun i => x i ≠ 0
+  let sy : Finset (Fin m) := Finset.univ.filter fun i => y i ≠ 0
+  have hmem : a ∈ sx := by
+    simp [sx, x, ha, one_ne_zero]
+  have hsupport : sy = sx.erase a := by
+    ext i
+    by_cases hi : i = a
+    · subst i
+      have hya : y a = 0 := by
+        rw [hy]
+        change x a + (hypercubeCoordinateStep a) a = 0
+        simp only [hypercubeCoordinateStep]
+        rw [show x a = 1 by exact ha]
+        decide
+      simp [sx, sy, hya, hmem]
+    · have hyi : y i = x i := by
+        rw [hy]
+        simp [hypercubeCoordinateStep, hi]
+      simp [sx, sy, hyi, hi]
+  have hcard : sy.card + 1 = sx.card := by
+    rw [hsupport]
+    exact Finset.card_erase_add_one hmem
+  have hxcard : hammingNorm x = sx.card := by
+    simp [hammingNorm, sx]
+  have hycard : hammingNorm y = sy.card := by
+    simp [hammingNorm, sy]
+  rw [hycard, hxcard]
+  exact hcard
+
 private def hypercubeWordTwo {m : ℕ} (a b : Fin m) : Fin 2 → Fin m :=
   fun k => if k = 0 then a else b
 
