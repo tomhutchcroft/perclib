@@ -223,6 +223,19 @@ theorem log_factor_sum_eq_list_value_threshold_sum {F : Type*} [Fintype F]
   rw [threshold_rank_card_eq_value_card hSorted w hmem hi']
   simp only [List.get_eq_getElem]
 
+private theorem log_factor_sum_eq_list_value_threshold_sum_nat {F : Type*} [Fintype F]
+    (L : List ℝ) (hSorted : L.SortedLT) (R : ℝ) (w : F → ℝ)
+    (hmem : ∀ f, w f ∈ L) :
+    Finset.sum Finset.univ (fun f : F => Real.log R - Real.log (w f)) =
+      Finset.sum (Finset.Ico 0 L.length) (fun i =>
+        ((Nat.card {f : F // w f ≤ L.getD i R} : ℝ) *
+          (Real.log (L.getD (i + 1) R) - Real.log (L.getD i R)))) := by
+  rw [log_factor_sum_eq_list_value_threshold_sum L hSorted R w hmem]
+  apply Finset.sum_congr rfl
+  intro i hi
+  congr 1
+  exact (congrArg (fun n : ℕ => (n : ℝ)) Nat.card_eq_fintype_card).symm
+
 /-- On a finite subset satisfying the ultrametric inequality, being at distance at most a
 nonnegative threshold is an equivalence relation. -/
 theorem dist_le_equivalence_of_ultrametric_on_finset {X : Type*} [MetricSpace X]
@@ -911,5 +924,100 @@ private theorem threshold_factor_card_add_class_card {X : Type*} [MetricSpace X]
       congrArg (fun n : ℕ => n + 1) hcount
   · rw [hcard] at hcount
     simpa [hd] using hcount
+
+private theorem tree_factor_card_add_class_card {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet]
+    (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤
+      ∏ e ∈ T'.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hA : A.Nonempty) (t : ℝ) (ht : 0 ≤ t)
+    (S : Setoid A) (hS : ∀ x y, S.r x y ↔ dist (x : X) y ≤ t)
+    [Fintype (Quotient S)] [Fintype (thresholdSubtree A T t).edgeSet]
+    [Fintype ((thresholdSubtree A T t).ConnectedComponent)] :
+    Nat.card {f : Option T.edgeSet // ultrametricTreeFactorWeight f ≤ t} +
+      Fintype.card (Quotient S) = Fintype.card A +
+        (if Metric.diam (A : Set X) ≤ t then 1 else 0) := by
+  classical
+  have hoption := option_tree_factor_card_le (A := A) (T := T) t
+  have hedge : Nat.card {e : T.edgeSet // ultrametricTreeEdgeLength (e : Sym2 A) ≤ t} =
+      Nat.card {e : T.edgeSet // Sym2.lift
+        ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ (e : Sym2 A) ≤ t} := by
+    exact Nat.card_congr (Equiv.subtypeEquivRight (fun _ => by
+      simp [ultrametricTreeEdgeLength]))
+  have hclasses := threshold_factor_card_add_class_card hT hmin hUltra hA t ht S hS
+  rw [← Nat.card_eq_fintype_card] at hclasses
+  calc
+    Nat.card {f : Option T.edgeSet // ultrametricTreeFactorWeight f ≤ t} +
+        Fintype.card (Quotient S) =
+      (Nat.card {e : T.edgeSet // Sym2.lift
+        ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ (e : Sym2 A) ≤ t} +
+        (if Metric.diam (A : Set X) ≤ t then 1 else 0)) + Fintype.card (Quotient S) := by
+          rw [hoption, hedge]
+    _ = Fintype.card A + (if Metric.diam (A : Set X) ≤ t then 1 else 0) := hclasses
+
+private theorem tree_factor_card_add_adjusted_class_card {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet]
+    (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤
+      ∏ e ∈ T'.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hA : A.Nonempty) (t : ℝ) (ht : 0 ≤ t)
+    (S : Setoid A) (hS : ∀ x y, S.r x y ↔ dist (x : X) y ≤ t)
+    [Fintype (Quotient S)] [Fintype (thresholdSubtree A T t).edgeSet]
+    [Fintype ((thresholdSubtree A T t).ConnectedComponent)] :
+    Nat.card {f : Option T.edgeSet // ultrametricTreeFactorWeight f ≤ t} +
+      (if Fintype.card (Quotient S) = 1 then 0 else Fintype.card (Quotient S)) =
+        Fintype.card A := by
+  classical
+  have hclasses := tree_factor_card_add_class_card hT hmin hUltra hA t ht S hS
+  by_cases hd : Metric.diam (A : Set X) ≤ t
+  · have hrel : ∀ x y : A, S.r x y := by
+      intro x y
+      apply (hS x y).2
+      exact (Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded)
+        x.property y.property).trans hd
+    rcases hA with ⟨a, ha⟩
+    have hcardF : Fintype.card (Quotient S) = 1 := by
+      apply Fintype.card_eq_one_iff.mpr
+      refine ⟨Quotient.mk S (⟨a, ha⟩ : A), ?_⟩
+      intro q
+      refine Quotient.inductionOn q ?_
+      intro b
+      exact Quotient.sound (hrel b ⟨a, ha⟩)
+    rw [hcardF] at hclasses
+    simp [hd, hcardF] at hclasses ⊢
+    omega
+  · have hcardNe : Fintype.card (Quotient S) ≠ 1 := by
+      intro hcard
+      have hsub : Subsingleton (Quotient S) := by
+        rcases Fintype.card_eq_one_iff_nonempty_unique.mp hcard with ⟨u⟩
+        exact ⟨fun a b => (u.uniq a).trans (u.uniq b).symm⟩
+      have hdiam : Metric.diam (A : Set X) ≤ t :=
+        Metric.diam_le_of_forall_dist_le ht (by
+          intro x hx y hy
+          apply (hS ⟨x, hx⟩ ⟨y, hy⟩).1
+          exact Quotient.exact (Subsingleton.elim
+            (Quotient.mk S (⟨x, hx⟩ : A)) (Quotient.mk S (⟨y, hy⟩ : A))))
+      exact hd hdiam
+    simpa [hd, hcardNe] using hclasses
+
+private def ultrametricThresholdSetoid {X : Type*} [MetricSpace X]
+    (A : Finset X) (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (t : ℝ) (ht : 0 ≤ t) : Setoid A :=
+  ⟨fun x y => dist (x : X) y ≤ t,
+    dist_le_equivalence_of_ultrametric_on_finset A hUltra t ht⟩
+
+private def ultrametricAdjustedClassCard {X : Type*} [MetricSpace X]
+    {A : Finset X} (S : Setoid A) [Fintype (Quotient S)] : ℕ :=
+  if Fintype.card (Quotient S) = 1 then 0 else Fintype.card (Quotient S)
 
 end PercLib.Percolation.Bond
