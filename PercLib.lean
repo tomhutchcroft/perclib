@@ -49,6 +49,7 @@ public import PercLib.Analysis.MobiusMultipointClassification
 public import PercLib.Analysis.ModelNorm.Defs
 public import PercLib.Analysis.MomentHierarchy
 public import PercLib.Analysis.MonotoneDerivLimit
+public import PercLib.Analysis.MultigraphKernelHolderStep
 public import PercLib.Analysis.MultigraphRootedTupleTranslation
 public import PercLib.Analysis.MultiplicativeDecrement
 public import PercLib.Analysis.NonbacktrackingLatticeCounts
