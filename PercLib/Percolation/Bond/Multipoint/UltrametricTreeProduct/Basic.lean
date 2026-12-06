@@ -2624,6 +2624,232 @@ private theorem sum_three_weighted_coefficients_le {K : ℕ} (c₁ c₂ c₃ c g
       intro i hi
       ring
 
+private theorem sum_three_weighted_coefficients_eq {K : ℕ} (c₁ c₂ c₃ c g : ℕ → ℝ)
+    (hcoeff : ∀ i ∈ Finset.Ico 0 K, c₁ i + c₂ i + c₃ i = 2 * c i) :
+    Finset.sum (Finset.Ico 0 K) (fun i => (c₁ i + c₂ i + c₃ i) * g i) =
+      2 * Finset.sum (Finset.Ico 0 K) (fun i => c i * g i) := by
+  calc
+    _ = Finset.sum (Finset.Ico 0 K) (fun i => (2 * c i) * g i) := by
+      apply Finset.sum_congr rfl
+      intro i hi
+      rw [hcoeff i hi]
+    _ = 2 * Finset.sum (Finset.Ico 0 K) (fun i => c i * g i) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro i hi
+      ring
+
+private theorem pairwise_union_adjusted_class_deficit_eq_at {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (P Q R : Finset X) (hPA : P ⊆ A) (hQA : Q ⊆ A) (hRA : R ⊆ A)
+    (hcover : (P ∪ Q) ∪ R = A)
+    (hPQ : Disjoint P Q) (hQR : Disjoint Q R) (hRP : Disjoint R P)
+    (i : ℕ)
+    (hclassEq :
+      ultrametricAdjustedClassCardAt A (P ∪ Q)
+        (fun x hx y hy z hz => hUltra x (Finset.union_subset hPA hQA hx)
+          y (Finset.union_subset hPA hQA hy) z (Finset.union_subset hPA hQA hz)) i +
+      ultrametricAdjustedClassCardAt A (Q ∪ R)
+        (fun x hx y hy z hz => hUltra x (Finset.union_subset hQA hRA hx)
+          y (Finset.union_subset hQA hRA hy) z (Finset.union_subset hQA hRA hz)) i +
+      ultrametricAdjustedClassCardAt A (R ∪ P)
+        (fun x hx y hy z hz => hUltra x (Finset.union_subset hRA hPA hx)
+          y (Finset.union_subset hRA hPA hy) z (Finset.union_subset hRA hPA hz)) i =
+      2 * ultrametricAdjustedClassCardAt A A hUltra i) :
+    (((P ∪ Q).card : ℝ) - (ultrametricAdjustedClassCardAt A (P ∪ Q)
+        (fun x hx y hy z hz => hUltra x (Finset.union_subset hPA hQA hx)
+          y (Finset.union_subset hPA hQA hy) z (Finset.union_subset hPA hQA hz)) i : ℝ)) +
+      (((Q ∪ R).card : ℝ) - (ultrametricAdjustedClassCardAt A (Q ∪ R)
+        (fun x hx y hy z hz => hUltra x (Finset.union_subset hQA hRA hx)
+          y (Finset.union_subset hQA hRA hy) z (Finset.union_subset hQA hRA hz)) i : ℝ)) +
+      (((R ∪ P).card : ℝ) - (ultrametricAdjustedClassCardAt A (R ∪ P)
+        (fun x hx y hy z hz => hUltra x (Finset.union_subset hRA hPA hx)
+          y (Finset.union_subset hRA hPA hy) z (Finset.union_subset hRA hPA hz)) i : ℝ)) =
+      2 * ((Fintype.card A : ℝ) - (ultrametricAdjustedClassCardAt A A hUltra i : ℝ)) := by
+  have hcardsNat := pairwise_union_card_sum_eq_of_partition A P Q R hcover hPQ hQR hRP
+  have hcardsCast : ((P ∪ Q).card : ℝ) + (Q ∪ R).card + (R ∪ P).card =
+      2 * (A.card : ℝ) := by exact_mod_cast hcardsNat
+  have hcards : ((P ∪ Q).card : ℝ) + (Q ∪ R).card + (R ∪ P).card =
+      2 * (Fintype.card A : ℝ) := by simpa only [Fintype.card_coe] using hcardsCast
+  have hclassCast :
+      (ultrametricAdjustedClassCardAt A (P ∪ Q)
+        (fun x hx y hy z hz => hUltra x (Finset.union_subset hPA hQA hx)
+          y (Finset.union_subset hPA hQA hy) z (Finset.union_subset hPA hQA hz)) i : ℝ) +
+      ultrametricAdjustedClassCardAt A (Q ∪ R)
+        (fun x hx y hy z hz => hUltra x (Finset.union_subset hQA hRA hx)
+          y (Finset.union_subset hQA hRA hy) z (Finset.union_subset hQA hRA hz)) i +
+      ultrametricAdjustedClassCardAt A (R ∪ P)
+        (fun x hx y hy z hz => hUltra x (Finset.union_subset hRA hPA hx)
+          y (Finset.union_subset hRA hPA hy) z (Finset.union_subset hRA hPA hz)) i =
+      2 * (ultrametricAdjustedClassCardAt A A hUltra i : ℝ) := by exact_mod_cast hclassEq
+  linarith
+
+private theorem pairwise_union_adjusted_class_count_eq_at_of_image_count_eq
+    {X : Type*} [MetricSpace X] [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (P' Q' R' : Finset A) (i : ℕ)
+    [Fintype (Quotient (ultrametricThresholdSetoid A hUltra
+      ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X)))
+      (ultrametricThresholdList_getD_nonneg A i)))]
+    [DecidableEq (Quotient (ultrametricThresholdSetoid A hUltra
+      ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X)))
+      (ultrametricThresholdList_getD_nonneg A i)))]
+    (hcount :
+      (if ((P' ∪ Q').image (Quotient.mk (ultrametricThresholdSetoid A hUltra
+        ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X)))
+        (ultrametricThresholdList_getD_nonneg A i)))).card = 1 then 0 else
+        ((P' ∪ Q').image (Quotient.mk (ultrametricThresholdSetoid A hUltra
+          ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X)))
+          (ultrametricThresholdList_getD_nonneg A i)))).card) +
+      (if ((Q' ∪ R').image (Quotient.mk (ultrametricThresholdSetoid A hUltra
+        ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X)))
+        (ultrametricThresholdList_getD_nonneg A i)))).card = 1 then 0 else
+        ((Q' ∪ R').image (Quotient.mk (ultrametricThresholdSetoid A hUltra
+          ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X)))
+          (ultrametricThresholdList_getD_nonneg A i)))).card) +
+      (if ((R' ∪ P').image (Quotient.mk (ultrametricThresholdSetoid A hUltra
+        ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X)))
+        (ultrametricThresholdList_getD_nonneg A i)))).card = 1 then 0 else
+        ((R' ∪ P').image (Quotient.mk (ultrametricThresholdSetoid A hUltra
+          ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X)))
+          (ultrametricThresholdList_getD_nonneg A i)))).card) =
+      2 * (if Fintype.card (Quotient (ultrametricThresholdSetoid A hUltra
+        ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X)))
+        (ultrametricThresholdList_getD_nonneg A i))) = 1 then 0 else
+        Fintype.card (Quotient (ultrametricThresholdSetoid A hUltra
+          ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X)))
+          (ultrametricThresholdList_getD_nonneg A i))))) :
+    ultrametricAdjustedClassCardAt A (P'.image Subtype.val ∪ Q'.image Subtype.val)
+        (fun x hx y hy z hz => hUltra x (by
+          rcases Finset.mem_union.mp hx with hp | hq
+          · rcases Finset.mem_image.mp hp with ⟨p, _hp, rfl⟩; exact p.property
+          · rcases Finset.mem_image.mp hq with ⟨q, _hq, rfl⟩; exact q.property)
+          y (by
+          rcases Finset.mem_union.mp hy with hp | hq
+          · rcases Finset.mem_image.mp hp with ⟨p, _hp, rfl⟩; exact p.property
+          · rcases Finset.mem_image.mp hq with ⟨q, _hq, rfl⟩; exact q.property)
+          z (by
+          rcases Finset.mem_union.mp hz with hp | hq
+          · rcases Finset.mem_image.mp hp with ⟨p, _hp, rfl⟩; exact p.property
+          · rcases Finset.mem_image.mp hq with ⟨q, _hq, rfl⟩; exact q.property)) i +
+      ultrametricAdjustedClassCardAt A (Q'.image Subtype.val ∪ R'.image Subtype.val)
+        (fun x hx y hy z hz => hUltra x (by
+          rcases Finset.mem_union.mp hx with hq | hr
+          · rcases Finset.mem_image.mp hq with ⟨q, _hq, rfl⟩; exact q.property
+          · rcases Finset.mem_image.mp hr with ⟨r, _hr, rfl⟩; exact r.property)
+          y (by
+          rcases Finset.mem_union.mp hy with hq | hr
+          · rcases Finset.mem_image.mp hq with ⟨q, _hq, rfl⟩; exact q.property
+          · rcases Finset.mem_image.mp hr with ⟨r, _hr, rfl⟩; exact r.property)
+          z (by
+          rcases Finset.mem_union.mp hz with hq | hr
+          · rcases Finset.mem_image.mp hq with ⟨q, _hq, rfl⟩; exact q.property
+          · rcases Finset.mem_image.mp hr with ⟨r, _hr, rfl⟩; exact r.property)) i +
+      ultrametricAdjustedClassCardAt A (R'.image Subtype.val ∪ P'.image Subtype.val)
+        (fun x hx y hy z hz => hUltra x (by
+          rcases Finset.mem_union.mp hx with hr | hp
+          · rcases Finset.mem_image.mp hr with ⟨r, _hr, rfl⟩; exact r.property
+          · rcases Finset.mem_image.mp hp with ⟨p, _hp, rfl⟩; exact p.property)
+          y (by
+          rcases Finset.mem_union.mp hy with hr | hp
+          · rcases Finset.mem_image.mp hr with ⟨r, _hr, rfl⟩; exact r.property
+          · rcases Finset.mem_image.mp hp with ⟨p, _hp, rfl⟩; exact p.property)
+          z (by
+          rcases Finset.mem_union.mp hz with hr | hp
+          · rcases Finset.mem_image.mp hr with ⟨r, _hr, rfl⟩; exact r.property
+          · rcases Finset.mem_image.mp hp with ⟨p, _hp, rfl⟩; exact p.property)) i =
+      2 * ultrametricAdjustedClassCardAt A A hUltra i := by
+  classical
+  let t := (ultrametricThresholdList A).getD i (Metric.diam (A : Set X))
+  let S := ultrametricThresholdSetoid A hUltra t (ultrametricThresholdList_getD_nonneg A i)
+  let P : Finset X := P'.image Subtype.val
+  let Q : Finset X := Q'.image Subtype.val
+  let R : Finset X := R'.image Subtype.val
+  let U12 : Finset X := P ∪ Q
+  let U23 : Finset X := Q ∪ R
+  let U31 : Finset X := R ∪ P
+  have hU12A : U12 ⊆ A := by
+    intro x hx
+    rcases Finset.mem_union.mp hx with hp | hq
+    · rcases Finset.mem_image.mp hp with ⟨p, -, rfl⟩; exact p.property
+    · rcases Finset.mem_image.mp hq with ⟨q, -, rfl⟩; exact q.property
+  have hU23A : U23 ⊆ A := by
+    intro x hx
+    rcases Finset.mem_union.mp hx with hq | hr
+    · rcases Finset.mem_image.mp hq with ⟨q, -, rfl⟩; exact q.property
+    · rcases Finset.mem_image.mp hr with ⟨r, -, rfl⟩; exact r.property
+  have hU31A : U31 ⊆ A := by
+    intro x hx
+    rcases Finset.mem_union.mp hx with hr | hp
+    · rcases Finset.mem_image.mp hr with ⟨r, -, rfl⟩; exact r.property
+    · rcases Finset.mem_image.mp hp with ⟨p, -, rfl⟩; exact p.property
+  let hUltra12 : ∀ x ∈ U12, ∀ y ∈ U12, ∀ z ∈ U12,
+      dist x z ≤ max (dist x y) (dist y z) :=
+    fun x hx y hy z hz => hUltra x (hU12A hx) y (hU12A hy) z (hU12A hz)
+  let hUltra23 : ∀ x ∈ U23, ∀ y ∈ U23, ∀ z ∈ U23,
+      dist x z ≤ max (dist x y) (dist y z) :=
+    fun x hx y hy z hz => hUltra x (hU23A hx) y (hU23A hy) z (hU23A hz)
+  let hUltra31 : ∀ x ∈ U31, ∀ y ∈ U31, ∀ z ∈ U31,
+      dist x z ≤ max (dist x y) (dist y z) :=
+    fun x hx y hy z hz => hUltra x (hU31A hx) y (hU31A hy) z (hU31A hz)
+  have hLift12 : ultrametricLiftFinset hU12A = P' ∪ Q' := by
+    ext x
+    simp [P, Q, U12, ultrametricLiftFinset, Finset.mem_union]
+  have hLift23 : ultrametricLiftFinset hU23A = Q' ∪ R' := by
+    ext x
+    simp [Q, R, U23, ultrametricLiftFinset, Finset.mem_union]
+  have hLift31 : ultrametricLiftFinset hU31A = R' ∪ P' := by
+    ext x
+    simp [R, P, U31, ultrametricLiftFinset, Finset.mem_union]
+  have hImage12 : (U12.attach.image (fun x : U12 =>
+      Quotient.mk S (⟨x, hU12A x.property⟩ : A))).card =
+      ((P' ∪ Q').image (Quotient.mk S)).card := by
+    calc
+      _ = ((ultrametricLiftFinset hU12A).image (Quotient.mk S)).card :=
+        ultrametricLift_image_card hU12A S
+      _ = _ := congrArg (fun B : Finset A => (B.image (Quotient.mk S)).card) hLift12
+  have hImage23 : (U23.attach.image (fun x : U23 =>
+      Quotient.mk S (⟨x, hU23A x.property⟩ : A))).card =
+      ((Q' ∪ R').image (Quotient.mk S)).card := by
+    calc
+      _ = ((ultrametricLiftFinset hU23A).image (Quotient.mk S)).card :=
+        ultrametricLift_image_card hU23A S
+      _ = _ := congrArg (fun B : Finset A => (B.image (Quotient.mk S)).card) hLift23
+  have hImage31 : (U31.attach.image (fun x : U31 =>
+      Quotient.mk S (⟨x, hU31A x.property⟩ : A))).card =
+      ((R' ∪ P').image (Quotient.mk S)).card := by
+    calc
+      _ = ((ultrametricLiftFinset hU31A).image (Quotient.mk S)).card :=
+        ultrametricLift_image_card hU31A S
+      _ = _ := congrArg (fun B : Finset A => (B.image (Quotient.mk S)).card) hLift31
+  have hAt12 : ultrametricAdjustedClassCardAt A U12 hUltra12 i =
+      (if ((P' ∪ Q').image (Quotient.mk S)).card = 1 then 0
+        else ((P' ∪ Q').image (Quotient.mk S)).card) := by
+    have h := ultrametricAdjustedClassCard_eq_image_card hU12A hUltra hUltra12 t
+      (ultrametricThresholdList_getD_nonneg A i)
+    simpa [ultrametricAdjustedClassCardAt, t, S, hImage12] using h
+  have hAt23 : ultrametricAdjustedClassCardAt A U23 hUltra23 i =
+      (if ((Q' ∪ R').image (Quotient.mk S)).card = 1 then 0
+        else ((Q' ∪ R').image (Quotient.mk S)).card) := by
+    have h := ultrametricAdjustedClassCard_eq_image_card hU23A hUltra hUltra23 t
+      (ultrametricThresholdList_getD_nonneg A i)
+    simpa [ultrametricAdjustedClassCardAt, t, S, hImage23] using h
+  have hAt31 : ultrametricAdjustedClassCardAt A U31 hUltra31 i =
+      (if ((R' ∪ P').image (Quotient.mk S)).card = 1 then 0
+        else ((R' ∪ P').image (Quotient.mk S)).card) := by
+    have h := ultrametricAdjustedClassCard_eq_image_card hU31A hUltra hUltra31 t
+      (ultrametricThresholdList_getD_nonneg A i)
+    simpa [ultrametricAdjustedClassCardAt, t, S, hImage31] using h
+  have hAtA : ultrametricAdjustedClassCardAt A A hUltra i =
+      (if Fintype.card (Quotient S) = 1 then 0 else Fintype.card (Quotient S)) := by
+    simp [ultrametricAdjustedClassCardAt, t, S, ultrametricAdjustedClassCard,
+      Nat.card_eq_fintype_card]
+  rw [hAt12, hAt23, hAt31, hAtA]
+  simpa [S, t] using hcount
+
 private theorem pairwise_union_adjusted_class_deficit_bound_at {X : Type*} [MetricSpace X]
     [DecidableEq X] (A : Finset X)
     (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
@@ -2748,7 +2974,7 @@ private theorem tree_factor_log_gap_eq_adjusted_class_sum_on_subset {X : Type*} 
   simpa [L, R] using congrArg (fun x : ℝ => x *
     (Real.log (L.getD (i + 1) R) - Real.log (L.getD i R))) hcoeff'
 
-private theorem pairwise_union_tree_factor_log_deficit_le {X : Type*} [MetricSpace X]
+private theorem pairwise_union_tree_factor_log_deficit_eq {X : Type*} [MetricSpace X]
     [DecidableEq X] {A : Finset X} (P Q R : Finset X)
     {T : SimpleGraph A} {T12 : SimpleGraph (P ∪ Q : Finset X)}
     {T23 : SimpleGraph (Q ∪ R : Finset X)} {T31 : SimpleGraph (R ∪ P : Finset X)}
@@ -2772,13 +2998,24 @@ private theorem pairwise_union_tree_factor_log_deficit_le {X : Type*} [MetricSpa
       ∏ e ∈ T31.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 (R ∪ P : Finset X)) ≤
       ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 (R ∪ P : Finset X)))
     (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
-      dist x z ≤ max (dist x y) (dist y z)) :
+      dist x z ≤ max (dist x y) (dist y z))
+    (hclassEq : ∀ i ∈ Finset.Ico 0 (ultrametricThresholdList A).length,
+      ultrametricAdjustedClassCardAt A (P ∪ Q)
+          (fun x hx y hy z hz => hUltra x (Finset.union_subset hPA hQA hx)
+            y (Finset.union_subset hPA hQA hy) z (Finset.union_subset hPA hQA hz)) i +
+        ultrametricAdjustedClassCardAt A (Q ∪ R)
+          (fun x hx y hy z hz => hUltra x (Finset.union_subset hQA hRA hx)
+            y (Finset.union_subset hQA hRA hy) z (Finset.union_subset hQA hRA hz)) i +
+        ultrametricAdjustedClassCardAt A (R ∪ P)
+          (fun x hx y hy z hz => hUltra x (Finset.union_subset hRA hPA hx)
+            y (Finset.union_subset hRA hPA hy) z (Finset.union_subset hRA hPA hz)) i =
+        2 * ultrametricAdjustedClassCardAt A A hUltra i) :
     Finset.sum Finset.univ (fun f : Option T12.edgeSet =>
         Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) +
       Finset.sum Finset.univ (fun f : Option T23.edgeSet =>
         Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) +
       Finset.sum Finset.univ (fun f : Option T31.edgeSet =>
-        Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) ≤
+        Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) =
       2 * Finset.sum Finset.univ (fun f : Option T.edgeSet =>
         Real.log (Metric.diam (A : Set X)) - Real.log (ultrametricTreeFactorWeight f)) := by
   classical
@@ -2817,26 +3054,14 @@ private theorem pairwise_union_tree_factor_log_deficit_le {X : Type*} [MetricSpa
   let g : ℕ → ℝ := fun i =>
     Real.log ((ultrametricThresholdList A).getD (i + 1) (Metric.diam (A : Set X))) -
       Real.log ((ultrametricThresholdList A).getD i (Metric.diam (A : Set X)))
-  have hcoeff : ∀ i ∈ Finset.Ico 0 (ultrametricThresholdList A).length,
-      c12 i + c23 i + c31 i ≤ 2 * cA i := by
+  have hcoeffEq : ∀ i ∈ Finset.Ico 0 (ultrametricThresholdList A).length,
+      c12 i + c23 i + c31 i = 2 * cA i := by
     intro i hi
+    have hAt := hclassEq i hi
     simpa [c12, c23, c31, cA, U12, U23, U31, hUltra12, hUltra23, hUltra31] using
-      pairwise_union_adjusted_class_deficit_bound_at A hUltra P Q R
-        hPA hQA hRA hcover hPQ hQR hRP hP hQ hR i
-  have hzero : c12 0 + c23 0 + c31 0 = 2 * cA 0 := by
-    have hA : A.Nonempty := by
-      rcases hP with ⟨x, hx⟩
-      exact ⟨x, hPA hx⟩
-    have h12 := ultrametricAdjustedClassCardAt_zero_eq_card hA hUltra12 hU12card
-    have h23 := ultrametricAdjustedClassCardAt_zero_eq_card hA hUltra23 hU23card
-    have h31 := ultrametricAdjustedClassCardAt_zero_eq_card hA hUltra31 hU31card
-    have hA0 := ultrametricAdjustedClassCardAt_zero_eq_card hA hUltra hAcard
-    simp [c12, c23, c31, cA, h12, h23, h31, hA0]
-  have hgap : ∀ i ∈ Finset.Ico 0 (ultrametricThresholdList A).length,
-      0 < i → 0 ≤ g i := by
-    intro i hi hi0
-    exact ultrametricThresholdList_log_gap_nonneg hAcard hi0
-  have hweighted := sum_three_weighted_coefficients_le c12 c23 c31 cA g hcoeff hzero hgap
+      pairwise_union_adjusted_class_deficit_eq_at A hUltra P Q R hPA hQA hRA
+        hcover hPQ hQR hRP i hAt
+  have hweighted := sum_three_weighted_coefficients_eq c12 c23 c31 cA g hcoeffEq
   have hFactorA := tree_factor_log_gap_eq_adjusted_class_sum_on_subset
     (A := A) (B := A) (T := T) (Finset.Subset.rfl) hAcard hT hminA hUltra
   have hFactor12 := tree_factor_log_gap_eq_adjusted_class_sum_on_subset
@@ -2875,7 +3100,7 @@ private theorem pairwise_union_tree_factor_log_deficit_le {X : Type*} [MetricSpa
         ring
       _ = _ := by rw [Finset.sum_add_distrib, Finset.sum_add_distrib]
   rw [← hsplit]
-  linarith
+  exact hweighted
 
 private theorem ultrametricTreeEdgeLength_pos_of_mem {X : Type*} [MetricSpace X]
     [DecidableEq X] {A : Finset X} {T : SimpleGraph A} (e : T.edgeSet) :
