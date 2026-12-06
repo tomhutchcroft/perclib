@@ -1457,6 +1457,28 @@ private theorem pairwise_union_card_sum_eq_of_partition {X : Type*} [DecidableEq
   have h31 := Finset.card_union_of_disjoint hRP
   omega
 
+private theorem sum_three_weighted_coefficients_le {K : ℕ} (c₁ c₂ c₃ c g : ℕ → ℝ)
+    (hcoeff : ∀ i ∈ Finset.Ico 0 K, c₁ i + c₂ i + c₃ i ≤ 2 * c i)
+    (hzero : c₁ 0 + c₂ 0 + c₃ 0 = 2 * c 0)
+    (hgap : ∀ i ∈ Finset.Ico 0 K, 0 < i → 0 ≤ g i) :
+    Finset.sum (Finset.Ico 0 K) (fun i => (c₁ i + c₂ i + c₃ i) * g i) ≤
+      2 * Finset.sum (Finset.Ico 0 K) (fun i => c i * g i) := by
+  have hterm : ∀ i ∈ Finset.Ico 0 K,
+      (c₁ i + c₂ i + c₃ i) * g i ≤ 2 * c i * g i := by
+    intro i hi
+    by_cases hi0 : i = 0
+    · subst i
+      rw [hzero]
+    · exact mul_le_mul_of_nonneg_right (hcoeff i hi) (hgap i hi (Nat.pos_of_ne_zero hi0))
+  calc
+    Finset.sum (Finset.Ico 0 K) (fun i => (c₁ i + c₂ i + c₃ i) * g i) ≤
+        Finset.sum (Finset.Ico 0 K) (fun i => 2 * c i * g i) := Finset.sum_le_sum hterm
+    _ = 2 * Finset.sum (Finset.Ico 0 K) (fun i => c i * g i) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro i hi
+      ring
+
 /-- The logarithmic tree product is the finite layer-cake sum of the adjusted threshold class
 counts, using an ambient threshold list for every subset. -/
 private theorem tree_factor_log_gap_eq_adjusted_class_sum_on_subset {X : Type*} [MetricSpace X]
