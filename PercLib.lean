@@ -452,6 +452,7 @@ public import PercLib.Percolation.Bond.Exploration.BFS.Poisson.Nonvacuous
 public import PercLib.Percolation.Bond.Exploration.BFS.Poisson.Rows.Defs
 public import PercLib.Percolation.Bond.Exploration.BFS.RevealData.Defs
 public import PercLib.Percolation.Bond.FiniteEdgeClockCoalescent
+public import PercLib.Percolation.Bond.FiniteGraphPivotalOrientations
 public import PercLib.Percolation.Bond.FiniteSetCriterion
 public import PercLib.Percolation.Bond.FiniteTriangle
 public import PercLib.Percolation.Bond.FiniteVolume
