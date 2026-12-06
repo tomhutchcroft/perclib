@@ -750,6 +750,8 @@ $$</div>
 
 <p>The linear small-displacement bound in 5QU6 uses only the first volume moment. A second volume moment gives a quadratic bound. The extra information comes from controlling the variation of the kernel across the ball. For ordinary walk, averaging two adjacent times removes the obstruction from the negative part of the spectrum.</p>
 
+<p>For a concrete parity check, take ordinary simple random walk on the integer line with root $o=0$. Its degree is $\pi(0)=2$. At $n=1$ the walk cannot return to $0$, so $q_1(0,0)=0$, while $\mathbf P_0(X_2=0)=1/2$ and hence $q_2(0,0)=1/4$. The adjacent average is therefore $\tfrac12(q_1(0,0)+q_2(0,0))=1/8>0$. This shows why one cannot demand positivity at each ordinary time: on a bipartite graph every odd-time return vanishes. But among $n,n+1$ one time is even, and on a connected graph a path followed by its reversal gives a positive return probability at every positive even time. Since the other diagonal kernel is nonnegative, averaging adjacent times is always positive.</p>
+
 <a id="tag-05B3" data-assertion="proposition" data-title="Averaging adjacent ordinary kernels gives a spatial energy bound at every time"></a>
 <p>On an infinite connected locally finite simple graph with unit conductances, retain the degree measure $\pi$, intrinsic balls $B(r)$, volume $V(r)$ and degree-normalized kernels above. Put $Q=(I+P)/2$, $h=\mathbf1_{\{o\}}/\pi(o)$ and, for $n\ge1$,</p>
 <div class="math-display">$$
