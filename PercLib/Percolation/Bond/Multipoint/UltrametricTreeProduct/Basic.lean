@@ -982,6 +982,34 @@ private theorem iterate_coe_parent_eq {α : Type*} (P : α → Prop)
     rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
     rw [hp x, ih (p x)]
 
+private theorem subtype_descendants_eq_ambient {α : Type*} (P : α → Prop)
+    [DecidablePred P] (p : {x : α // P x} → {x : α // P x}) (pA : α → α)
+    (hp : ∀ x : {x : α // P x}, pA x = (p x : α)) (x : {x : α // P x}) :
+    {y : α | P y ∧ ∃ n, pA^[n] y = (x : α)} =
+      Subtype.val '' {y : {x : α // P x} | ∃ n, p^[n] y = x} := by
+  ext y
+  constructor
+  · rintro ⟨hy, n, hn⟩
+    refine ⟨⟨y, hy⟩, ?_, rfl⟩
+    refine ⟨n, ?_⟩
+    apply Subtype.val_injective
+    exact (iterate_coe_parent_eq P p pA hp n ⟨y, hy⟩).symm.trans hn
+  · rintro ⟨z, ⟨n, hn⟩, rfl⟩
+    refine ⟨z.property, n, ?_⟩
+    exact (iterate_coe_parent_eq P p pA hp n z).trans (congrArg Subtype.val hn)
+
+private theorem subtype_parent_factor_eq_ambient {X α : Type*} (val : α → X)
+    (P : α → Prop) [DecidablePred P] (p : {x : α // P x} → {x : α // P x})
+    (pA : α → α) (hp : ∀ x : {x : α // P x}, pA x = (p x : α))
+    (x : {x : α // P x}) :
+    insert (val (pA (x : α)))
+        (val '' {y : α | P y ∧ ∃ n, pA^[n] y = (x : α)}) =
+      insert (val (p x))
+        ((fun y : {x : α // P x} => val y) ''
+          {y : {x : α // P x} | ∃ n, p^[n] y = x}) := by
+  rw [hp x, subtype_descendants_eq_ambient P p pA hp x]
+  simp only [Set.image_image]
+
 
 private theorem reachable_in_induce_of_walk {V : Type*} (H T : SimpleGraph V)
     (P : V → Prop) [DecidablePred P]
