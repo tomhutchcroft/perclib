@@ -37,6 +37,8 @@ is why the strips are long and thin (`exists_law_separable_ge_strip` of any widt
 * `IsArm.append_left`: replacing the start of an arm.
 * `exists_append_eq_far`: the first visit of a walk to the far row of a frame.
 * `ArmsDisjoint.of_landingPos_eq`: the barrier for new starts (colour sequences without packs).
+* `exists_reroute_of_frame_of_mem`: rerouting the initial pieces of the arms starting on one side,
+  read through a frame of the dual lattice, inside a region containing the strip and the old arms.
 * `exists_reroute_of_frame`: rerouting the initial pieces of the arms starting on one side, read
   through a frame of the dual lattice.
 * `exists_reroute_inner_bottom`, `_right`, `_top`, `_left`: the four sides, with inner positions
@@ -265,17 +267,20 @@ theorem ArmsDisjoint.of_landingPos_eq {j : ℕ} {σ : Fin j → Bool} {a b : Fin
 
 /-! ### Rerouting the initial pieces on one side -/
 
-/-- **Rerouting the arms starting on one side, through a frame.** Let `Y` be a frame configuration
-of the dual lattice (`separable_of_frame`) with the separation property in the strip `Icc lo hi`,
-and let the frame `F` map the side of `B_ρ(z)` to the top row `hi₁` of the strip: points of the
-frame in the strip's columns on the rows `hi₁`, `hi₁ + 1` lie in `B_ρ(z)` (the faces touching it),
-the other points of the strip lie outside it and inside the interior of `B_R(z)`. Let `γ` be a
-disjoint family of arms from `B_ρ(z)` to the boundary of `B_R(z)`, and `P` a set of arms starting
-on the top row of the frame and never visiting the two columns next to the strip on its rows.
-Then each arm of `P` can be replaced by an arm with the same colour and landing position, starting
-on the top row of the frame, whose doubled frame columns `D i` are at least `4 √η N` apart and from
-the ends of the strip, and which carries a fence read through the frame. -/
-theorem exists_reroute_of_frame {η : ℝ} {N ρ R : ℕ} {lo hi : LatticeSite 2}
+/-- **Rerouting the arms starting on one side, through a frame, inside a region.** Let `Y` be a
+frame configuration of the dual lattice (`separable_of_frame`) with the separation property in the
+strip `Icc lo hi`, and let the frame `F` map the side of `B_ρ(z)` to the top row `hi₁` of the strip:
+points of the frame in the strip's columns on the rows `hi₁`, `hi₁ + 1` lie in `B_ρ(z)` (the faces
+touching it), the other points of the strip lie outside it and inside the interior of `B_R(z)`. Let
+`γ` be a disjoint family of arms from `B_ρ(z)` to the boundary of `B_R(z)`, and `P` a set of arms
+starting on the top row of the frame and never visiting the two columns next to the strip on its
+rows. Let `H` be a set of vertices (faces) containing the points of the strip read through the frame
+(`hHs`) and the arms of `P` (`hγH`). Then each arm of `P` can be replaced by an arm in `H` with the
+same colour and landing position, starting on the top row of the frame, whose doubled frame columns
+`D i` are at least `4 √η N` apart and from the ends of the strip, and which carries a fence read
+through the frame. The new arm is a new crossing of the strip followed by a final part of the old
+arm. -/
+theorem exists_reroute_of_frame_of_mem {η : ℝ} {N ρ R : ℕ} {lo hi : LatticeSite 2}
     (F : Bool → zdGraph 2 ≃g zdGraph 2) {Y : Config (LatticeSite 2)}
     (hY : Y ∩ (zdGraph 2).edgeSet = Sym2.map (F false) '' dualConfig ω)
     (hYd : dualConfig Y = Sym2.map (F true) '' (ω ∩ (zdGraph 2).edgeSet))
@@ -332,10 +337,15 @@ theorem exists_reroute_of_frame {η : ℝ} {N ρ R : ℕ} {lo hi : LatticeSite 2
       F (σ i) (a i) 0 ≤ hi 0 - cond (σ i) 1 0)
     (hcor : ∀ i, P i → ∀ v ∈ (γ i).support,
       (F (σ i) v 0 = lo 0 - 1 ∨ F (σ i) v 0 = hi 0 - cond (σ i) 1 0 + 1) →
-      lo 1 - cond (σ i) 1 0 < F (σ i) v 1 → F (σ i) v 1 ≤ hi 1 → False) :
+      lo 1 - cond (σ i) 1 0 < F (σ i) v 1 → F (σ i) v 1 ≤ hi 1 → False)
+    {H : Set (LatticeSite 2)}
+    (hHs : ∀ (c : Bool) (v : LatticeSite 2), lo 0 ≤ F c v 0 → F c v 0 ≤ hi 0 - cond c 1 0 →
+      lo 1 - cond c 1 0 ≤ F c v 1 → F c v 1 ≤ hi 1 → v ∈ H)
+    (hγH : ∀ i, P i → ∀ v ∈ (γ i).support, v ∈ H) :
     ∃ D : Fin j → ℤ,
       (∀ i, P i → ∃ (a' : LatticeSite 2) (Γ : (zdGraph 2).Walk a' (b i)),
         IsArm ω (σ i) z ρ (z - R) (z + R) Γ ∧
+        (∀ v ∈ Γ.support, v ∈ H) ∧
         landingPos (z - R) (z + R) (σ i) Γ = landingPos (z - R) (z + R) (σ i) (γ i) ∧
         F (σ i) a' 1 = hi 1 ∧ lo 0 ≤ F (σ i) a' 0 ∧ F (σ i) a' 0 ≤ hi 0 - cond (σ i) 1 0 ∧
         2 * F (σ i) a' 0 + cond (σ i) 1 0 = D i ∧
@@ -522,8 +532,16 @@ theorem exists_reroute_of_frame {η : ℝ} {N ρ R : ℕ} {lo hi : LatticeSite 2
       · rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at he
         exact hE'' e he
     obtain ⟨y, hy, l, r, hl, hr, hlr, hyl⟩ := H6 ⟨i, hi'⟩
-    refine ⟨b'' ⟨i, hi'⟩, (γ'' ⟨i, hi'⟩).reverse.append (q i hi'), hArm, ?_, hb1, hend.1,
-      hend.2.1, by simp [hi'], y, ?_, l, r, hl, hr, hlr, hyl⟩
+    refine ⟨b'' ⟨i, hi'⟩, (γ'' ⟨i, hi'⟩).reverse.append (q i hi'), hArm, fun v hv => ?_, ?_, hb1,
+      hend.1, hend.2.1, by simp [hi'], y, ?_, l, r, hl, hr, hlr, hyl⟩
+    · -- the new crossing lies in the strip, the rest of the old arm in `H`
+      rcases (SimpleGraph.Walk.mem_support_append_iff _ _).1 hv with hv | hv
+      · rw [SimpleGraph.Walk.support_reverse, List.mem_reverse] at hv
+        have hb := hpt'' v hv
+        exact hHs _ _ hb.1 hb.2.1 hb.2.2.1 hb.2.2.2
+      · refine hγH i hi' v ?_
+        rw [← hpq i hi']
+        exact (SimpleGraph.Walk.mem_support_append_iff _ _).2 (Or.inr hv)
     · rw [landingPos_append _ (hqne i hi')]
       conv_rhs => rw [← hpq i hi', landingPos_append _ (hqne i hi')]
     · refine (SimpleGraph.Walk.mem_support_append_iff _ _).2 (Or.inl ?_)
@@ -536,6 +554,98 @@ theorem exists_reroute_of_frame {η : ℝ} {N ρ R : ℕ} {lo hi : LatticeSite 2
   · have := H5 ⟨i, hi'⟩
     simp only [hi', dite_true]
     exact this
+
+/-- **Rerouting the arms starting on one side, through a frame.** Let `Y` be a frame configuration
+of the dual lattice (`separable_of_frame`) with the separation property in the strip `Icc lo hi`,
+and let the frame `F` map the side of `B_ρ(z)` to the top row `hi₁` of the strip: points of the
+frame in the strip's columns on the rows `hi₁`, `hi₁ + 1` lie in `B_ρ(z)` (the faces touching it),
+the other points of the strip lie outside it and inside the interior of `B_R(z)`. Let `γ` be a
+disjoint family of arms from `B_ρ(z)` to the boundary of `B_R(z)`, and `P` a set of arms starting
+on the top row of the frame and never visiting the two columns next to the strip on its rows.
+Then each arm of `P` can be replaced by an arm with the same colour and landing position, starting
+on the top row of the frame, whose doubled frame columns `D i` are at least `4 √η N` apart and from
+the ends of the strip, and which carries a fence read through the frame. This is
+`exists_reroute_of_frame_of_mem` with `H` the whole lattice. -/
+theorem exists_reroute_of_frame {η : ℝ} {N ρ R : ℕ} {lo hi : LatticeSite 2}
+    (F : Bool → zdGraph 2 ≃g zdGraph 2) {Y : Config (LatticeSite 2)}
+    (hY : Y ∩ (zdGraph 2).edgeSet = Sym2.map (F false) '' dualConfig ω)
+    (hYd : dualConfig Y = Sym2.map (F true) '' (ω ∩ (zdGraph 2).edgeSet))
+    (hE : Y ∈ {ω | ∀ (ι : Type) [Finite ι] (σ : ι → Bool) (a b : ι → LatticeSite 2)
+      (γ : ∀ i, (zdGraph 2).Walk (a i) (b i)),
+      (∀ i, cond (σ i)
+        (a i 1 = lo 1 ∧ b i 1 = hi 1 ∧ (∀ x ∈ (γ i).support, x ∈ Icc lo hi) ∧
+          ∀ e ∈ (γ i).edges, e ∈ ω)
+        (a i 1 = lo 1 - 1 ∧ b i 1 = hi 1 ∧
+          (∀ x ∈ (γ i).support, x ∈ Icc (![lo 0, lo 1 - 1] : LatticeSite 2)
+            ![hi 0 - 1, hi 1]) ∧
+          ∀ e ∈ (γ i).edges, e ∈ dualConfig ω ∩ dualEdge '' {e | e ∈ (zdGraph 2).edgeSet ∧
+            ∀ x ∈ e, x ∈ Icc lo hi})) →
+      (∀ i k, i ≠ k → σ i = σ k → ∀ x ∈ (γ i).support, x ∉ (γ k).support) →
+      ∃ (b' : ι → LatticeSite 2) (γ' : ∀ i, (zdGraph 2).Walk (a i) (b' i)),
+        (∀ i, cond (σ i)
+          (a i 1 = lo 1 ∧ b' i 1 = hi 1 ∧ (∀ x ∈ (γ' i).support, x ∈ Icc lo hi) ∧
+            ∀ e ∈ (γ' i).edges, e ∈ ω)
+          (a i 1 = lo 1 - 1 ∧ b' i 1 = hi 1 ∧
+            (∀ x ∈ (γ' i).support, x ∈ Icc (![lo 0, lo 1 - 1] : LatticeSite 2)
+              ![hi 0 - 1, hi 1]) ∧
+            ∀ e ∈ (γ' i).edges, e ∈ dualConfig ω ∩ dualEdge '' {e | e ∈ (zdGraph 2).edgeSet ∧
+              ∀ x ∈ e, x ∈ Icc lo hi})) ∧
+        (∀ i k, i ≠ k → σ i = σ k → ∀ x ∈ (γ' i).support, x ∉ (γ' k).support) ∧
+        (∀ i, ∀ x ∈ (γ' i).support.dropLast, x 1 ≠ hi 1) ∧
+        (∀ i k, i ≠ k → 4 * Real.sqrt η * N ≤
+          |((2 * b' i 0 + cond (σ i) 0 1 : ℤ) : ℝ) - ((2 * b' k 0 + cond (σ k) 0 1 : ℤ) : ℝ)|) ∧
+        (∀ i, 4 * Real.sqrt η * N ≤ ((2 * b' i 0 + cond (σ i) 0 1 - 2 * lo 0 : ℤ) : ℝ) ∧
+          4 * Real.sqrt η * N ≤ ((2 * hi 0 - (2 * b' i 0 + cond (σ i) 0 1) : ℤ) : ℝ)) ∧
+        ∀ i, ∃ x ∈ (γ' i).support, ∃ l r : LatticeSite 2,
+          l 0 = b' i 0 - ⌊η * N⌋₊ ∧ r 0 = b' i 0 + ⌊η * N⌋₊ ∧
+          cond (σ i) ω (dualConfig ω) ∩ (zdGraph 2).edgeSet ∈ localConn
+            (Icc ![b' i 0 - ⌊η * N⌋₊, hi 1]
+              ![b' i 0 + ⌊η * N⌋₊, hi 1 + ⌊Real.sqrt η * N⌋₊]) l r ∧
+          cond (σ i) ω (dualConfig ω) ∩ (zdGraph 2).edgeSet ∈ localConn
+            (Icc (b' i - (⌊Real.sqrt η * N⌋₊ : LatticeSite 2))
+              (b' i + (⌊Real.sqrt η * N⌋₊ : LatticeSite 2))) x l})
+    (hlh : lo 1 + 1 ≤ hi 1)
+    (hGB : ∀ (c : Bool) (v : LatticeSite 2), lo 0 ≤ F c v 0 → F c v 0 ≤ hi 0 - cond c 1 0 →
+      hi 1 ≤ F c v 1 → F c v 1 ≤ hi 1 + 1 →
+      v ∈ cond c (Icc (z - ρ) (z + ρ)) (Icc (z - ρ - 1) (z + ρ)))
+    (hGD : ∀ (c : Bool) (v : LatticeSite 2), lo 0 ≤ F c v 0 → F c v 0 ≤ hi 0 - cond c 1 0 →
+      lo 1 - cond c 1 0 ≤ F c v 1 → F c v 1 < hi 1 →
+      v ∉ cond c (Icc (z - ρ) (z + ρ)) (Icc (z - ρ - 1) (z + ρ)) ∧
+        v ∈ cond c (Icc (z - R + 1) (z + R - 1)) (Icc (z - R) (z + R - 1)))
+    (hGF : ∀ (c : Bool) (v : LatticeSite 2),
+      v ∈ cond c (Icc (z - ρ) (z + ρ)) (Icc (z - ρ - 1) (z + ρ)) →
+        v ∈ cond c (Icc (z - R + 1) (z + R - 1)) (Icc (z - R) (z + R - 1)))
+    {j : ℕ} {σ : Fin j → Bool} {a b : Fin j → LatticeSite 2}
+    {γ : ∀ i, (zdGraph 2).Walk (a i) (b i)}
+    (hγ : ∀ i, IsArm ω (σ i) z ρ (z - R) (z + R) (γ i)) (hd : ArmsDisjoint σ γ)
+    (P : Fin j → Prop)
+    (hP : ∀ i, P i → F (σ i) (a i) 1 = hi 1 ∧ lo 0 ≤ F (σ i) (a i) 0 ∧
+      F (σ i) (a i) 0 ≤ hi 0 - cond (σ i) 1 0)
+    (hcor : ∀ i, P i → ∀ v ∈ (γ i).support,
+      (F (σ i) v 0 = lo 0 - 1 ∨ F (σ i) v 0 = hi 0 - cond (σ i) 1 0 + 1) →
+      lo 1 - cond (σ i) 1 0 < F (σ i) v 1 → F (σ i) v 1 ≤ hi 1 → False) :
+    ∃ D : Fin j → ℤ,
+      (∀ i, P i → ∃ (a' : LatticeSite 2) (Γ : (zdGraph 2).Walk a' (b i)),
+        IsArm ω (σ i) z ρ (z - R) (z + R) Γ ∧
+        landingPos (z - R) (z + R) (σ i) Γ = landingPos (z - R) (z + R) (σ i) (γ i) ∧
+        F (σ i) a' 1 = hi 1 ∧ lo 0 ≤ F (σ i) a' 0 ∧ F (σ i) a' 0 ≤ hi 0 - cond (σ i) 1 0 ∧
+        2 * F (σ i) a' 0 + cond (σ i) 1 0 = D i ∧
+        ∃ x ∈ Γ.support, ∃ l r : LatticeSite 2,
+          F (σ i) l 0 = F (σ i) a' 0 - ⌊η * N⌋₊ ∧ F (σ i) r 0 = F (σ i) a' 0 + ⌊η * N⌋₊ ∧
+          cond (σ i) ω (dualConfig ω) ∩ (zdGraph 2).edgeSet ∈ localConn
+            {v | F (σ i) v ∈ Icc ![F (σ i) a' 0 - ⌊η * N⌋₊, hi 1]
+              ![F (σ i) a' 0 + ⌊η * N⌋₊, hi 1 + ⌊Real.sqrt η * N⌋₊]} l r ∧
+          cond (σ i) ω (dualConfig ω) ∩ (zdGraph 2).edgeSet ∈ localConn
+            {v | F (σ i) v ∈ Icc (F (σ i) a' - (⌊Real.sqrt η * N⌋₊ : LatticeSite 2))
+              (F (σ i) a' + (⌊Real.sqrt η * N⌋₊ : LatticeSite 2))} x l) ∧
+      (∀ i k, P i → P k → i ≠ k → 4 * Real.sqrt η * N ≤ |((D i - D k : ℤ) : ℝ)|) ∧
+      (∀ i, P i → 4 * Real.sqrt η * N ≤ ((D i - 2 * lo 0 : ℤ) : ℝ) ∧
+        4 * Real.sqrt η * N ≤ ((2 * hi 0 - D i : ℤ) : ℝ)) := by
+  obtain ⟨D, hD1, hD2, hD3⟩ := exists_reroute_of_frame_of_mem F hY hYd hE hlh hGB hGD hGF hγ hd P
+    hP hcor (H := univ) (fun _ _ _ _ _ _ => mem_univ _) (fun _ _ _ _ => mem_univ _)
+  refine ⟨D, fun i hi' => ?_, hD2, hD3⟩
+  obtain ⟨a', Γ, h₁, -, h₂⟩ := hD1 i hi'
+  exact ⟨a', Γ, h₁, h₂⟩
 
 /-! ### The four sides -/
 

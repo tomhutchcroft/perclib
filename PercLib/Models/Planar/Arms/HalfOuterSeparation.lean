@@ -1170,8 +1170,8 @@ theorem armsDisjoint_and_strictMono_of_innerPos_eq_half {j : ℕ} {σ : Fin j �
 
 /-- **Separation of the arms of a half-plane at the outer boundary, event form** (the half-plane
 outer step of Nolin's proof of Theorem 11). Let `σ` have no two consecutive arms of one colour
-(`σ i ≠ σ (i + 1)`, as for `OC` and `OCO`). For every `δ > 0` there are `0 < η ≤ 1` and `N₀` such
-that, uniformly over the laws with crossing bounds `c` up to `L`, for every centre `z`,
+(`σ i ≠ σ (i + 1)`, as for `OC` and `OCO`). For every `δ > 0` there are `0 < η ≤ 1 / 256` and
+`N₀` such that, uniformly over the laws with crossing bounds `c` up to `L`, for every centre `z`,
 `R = 2N + 1` and `N₀ ≤ N ≤ L`, there is an event `G` of probability at least `1 - δ`, determined by
 the edges of the annulus `B_{2R}(z) \ B_N(z)`, such that for `r < N` and all windows `J` of inner
 positions, on the half-plane `j`-arm event from `B_r(z)` to the boundary of `B_R(z)` with inner
@@ -1190,7 +1190,8 @@ new arms stay in the half-plane, and the barrier of the half-plane
 theorem exists_half_separating_event {j : ℕ} (σ : Fin j → Bool)
     (hσ : ∀ i k : Fin j, i.val + 1 = k.val → σ i ≠ σ k) (c : ℕ → ℝ≥0∞) {δ : ℝ≥0∞}
     (hδ : 0 < δ) :
-    ∃ η : ℝ, 0 < η ∧ η ≤ 1 ∧ ∃ N₀ : ℕ, ∀ (q : Sym2 (LatticeSite 2) → unitInterval) (L : ℕ∞),
+    ∃ η : ℝ, 0 < η ∧ η ≤ 1 / 256 ∧ ∃ N₀ : ℕ,
+      ∀ (q : Sym2 (LatticeSite 2) → unitInterval) (L : ℕ∞),
       CrossingBounds q L c → ∀ (z : LatticeSite 2) (N R : ℕ), R = 2 * N + 1 → N₀ ≤ N →
       (N : ℕ∞) ≤ L → ∃ G : Set (Config (LatticeSite 2)), MeasurableSet G ∧
         (∀ ω ω' : Config (LatticeSite 2), ω ∩ {e | ∀ v ∈ e,
@@ -1215,17 +1216,16 @@ theorem exists_half_separating_event {j : ℕ} (σ : Fin j → Bool)
   obtain ⟨J₂, hhalf⟩ := exists_law_separable_ge_top_half c hδ3
   set J := max J₁ J₂ with hJdef
   set η : ℝ := (1 / ((16 * 8 ^ J : ℕ) : ℝ)) ^ 2 with hetaJ
-  have hD1 : (1 : ℝ) ≤ ((16 * 8 ^ J : ℕ) : ℝ) := by
-    have : 1 ≤ 16 * 8 ^ J := Nat.one_le_iff_ne_zero.2 (by positivity)
+  have hD16 : (16 : ℝ) ≤ ((16 * 8 ^ J : ℕ) : ℝ) := by
+    have : 16 ≤ 16 * 8 ^ J := Nat.le_mul_of_pos_right 16 (by positivity)
     exact_mod_cast this
-  have hη1 : η ≤ 1 := by
-    have h₁ : 1 / ((16 * 8 ^ J : ℕ) : ℝ) ≤ 1 := by
-      rw [div_le_one (by positivity)]
-      exact hD1
+  have hη256 : η ≤ 1 / 256 := by
+    have h₁ : 1 / ((16 * 8 ^ J : ℕ) : ℝ) ≤ 1 / 16 := one_div_le_one_div_of_le (by norm_num) hD16
     have h₂ : (0 : ℝ) ≤ 1 / ((16 * 8 ^ J : ℕ) : ℝ) := by positivity
-    calc η ≤ 1 ^ 2 := pow_le_pow_left₀ h₂ h₁ 2
-      _ = 1 := one_pow 2
-  refine ⟨η, by positivity, hη1, (16 * 8 ^ J) ^ 2 + 4, fun q L h z N R hR hN hNL => ?_⟩
+    calc η ≤ (1 / 16) ^ 2 := pow_le_pow_left₀ h₂ h₁ 2
+      _ = 1 / 256 := by norm_num
+  have hη1 : η ≤ 1 := hη256.trans (by norm_num)
+  refine ⟨η, by positivity, hη256, (16 * 8 ^ J) ^ 2 + 4, fun q L h z N R hR hN hNL => ?_⟩
   have hM : ⌊Real.sqrt η * N⌋₊ ≤ N := by
     refine Nat.floor_le_of_le ?_
     have h₁ : Real.sqrt η ≤ 1 := Real.sqrt_le_one.2 hη1
@@ -1693,7 +1693,8 @@ away from the line) is at most `δ` times the probability of the half-plane `j`-
 theorem exists_law_halfArmEventIn_diff_separated_le {j : ℕ} (σ : Fin j → Bool)
     (hσ : ∀ i k : Fin j, i.val + 1 = k.val → σ i ≠ σ k) (c : ℕ → ℝ≥0∞) {δ : ℝ≥0∞}
     (hδ : 0 < δ) :
-    ∃ η : ℝ, 0 < η ∧ η ≤ 1 ∧ ∃ N₀ : ℕ, ∀ (q : Sym2 (LatticeSite 2) → unitInterval) (L : ℕ∞),
+    ∃ η : ℝ, 0 < η ∧ η ≤ 1 / 256 ∧ ∃ N₀ : ℕ,
+      ∀ (q : Sym2 (LatticeSite 2) → unitInterval) (L : ℕ∞),
       CrossingBounds q L c → ∀ (z : LatticeSite 2) (r N R : ℕ) (J : Fin j → Set ℤ),
       R = 2 * N + 1 → N₀ ≤ N → r < N → (N : ℕ∞) ≤ L →
       law q (halfArmEventIn σ z r R J (fun _ => univ) \

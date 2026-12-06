@@ -19,7 +19,8 @@ public import PercLib.Probability.Transport.Reindexing
 # Local separation in wide strips and in the dual lattice
 
 Nolin's local separation lemma (Lemma 15) for strips `[lo₀, lo₀ + wN] × [lo₁, lo₁ + N]` of any
-width `w ≥ 1` (`exists_law_separable_ge_strip`), the finite box of edges that determines its event
+width `w ≥ 1` (`exists_law_separable_ge_strip`, and `exists_law_separable_ge_strip_of_le` with an
+explicit `η`), the finite box of edges that determines its event
 (`mem_separable_strip_of_inter_eq`), and its use for the dual configuration.
 
 At the inner boundary of an annulus the crossings to be rerouted run towards the inner box, and
@@ -33,6 +34,9 @@ relabelling of every edge by its dual edge. Its law is a product law with the sa
 
 ## Main results
 
+* `exists_law_separable_ge_strip_of_le`: Lemma 15 in a strip of any width, at any position, with
+  the explicit `η = (1 / (16 · 8^J))²` for every `J` from some `J₀` on, so that strips of different
+  widths have a common `η`.
 * `exists_law_separable_ge_strip`: Lemma 15 in a strip of any width, at any position.
 * `mem_separable_strip_of_inter_eq`: its event is determined by a finite box of edges.
 * `exists_equiv_dualEdge`, `exists_measurableEquiv_dualConfig`: the dual configuration as a
@@ -49,8 +53,87 @@ namespace PercLib.Models.Planar
 
 /-! ### Lemma 15 in a wide strip -/
 
+/-- **Local separation in a strip of any width, at every scale parameter from some on.** The form
+of `exists_law_separable_ge_strip` in which the separation scale is explicit
+(`exists_law_separable_ge_aux_wide_of_le` at `k = 0`): there is `J₀` such that for every `J ≥ J₀`
+the separation property of the strip `Icc lo hi` holds with probability at least `1 - δ` with
+`η = (1 / (16 · 8^J))²` and `N₀ = (16 · 8^J)² + w`. Strips of different widths thus have a common
+`η` (take `J` at least both thresholds). -/
+theorem exists_law_separable_ge_strip_of_le (c : ℕ → ℝ≥0∞) (w : ℕ) (hw : 1 ≤ w) {δ : ℝ≥0∞}
+    (hδ : 0 < δ) :
+    ∃ J₀ : ℕ, ∀ J : ℕ, J₀ ≤ J → ∀ η : ℝ, η = (1 / ((16 * 8 ^ J : ℕ) : ℝ)) ^ 2 →
+      ∀ (q : Sym2 (LatticeSite 2) → unitInterval) (L : ℕ∞), CrossingBounds q L c →
+      ∀ (lo hi : LatticeSite 2) (N : ℕ), hi 0 = lo 0 + w * N → hi 1 = lo 1 + N →
+      (16 * 8 ^ J) ^ 2 + w ≤ N → (N : ℕ∞) ≤ L →
+      1 - δ ≤ law q {ω | ∀ (ι : Type) [Finite ι] (σ : ι → Bool) (a b : ι → LatticeSite 2)
+        (γ : ∀ i, (zdGraph 2).Walk (a i) (b i)),
+        (∀ i, cond (σ i)
+          (a i 1 = lo 1 ∧ b i 1 = hi 1 ∧ (∀ x ∈ (γ i).support, x ∈ Icc lo hi) ∧
+            ∀ e ∈ (γ i).edges, e ∈ ω)
+          (a i 1 = lo 1 - 1 ∧ b i 1 = hi 1 ∧
+            (∀ x ∈ (γ i).support, x ∈ Icc (![lo 0, lo 1 - 1] : LatticeSite 2)
+              ![hi 0 - 1, hi 1]) ∧
+            ∀ e ∈ (γ i).edges, e ∈ dualConfig ω ∩ dualEdge '' {e | e ∈ (zdGraph 2).edgeSet ∧
+              ∀ x ∈ e, x ∈ Icc lo hi})) →
+        (∀ i k, i ≠ k → σ i = σ k → ∀ x ∈ (γ i).support, x ∉ (γ k).support) →
+        ∃ (b' : ι → LatticeSite 2) (γ' : ∀ i, (zdGraph 2).Walk (a i) (b' i)),
+          (∀ i, cond (σ i)
+            (a i 1 = lo 1 ∧ b' i 1 = hi 1 ∧ (∀ x ∈ (γ' i).support, x ∈ Icc lo hi) ∧
+              ∀ e ∈ (γ' i).edges, e ∈ ω)
+            (a i 1 = lo 1 - 1 ∧ b' i 1 = hi 1 ∧
+              (∀ x ∈ (γ' i).support, x ∈ Icc (![lo 0, lo 1 - 1] : LatticeSite 2)
+                ![hi 0 - 1, hi 1]) ∧
+              ∀ e ∈ (γ' i).edges, e ∈ dualConfig ω ∩ dualEdge '' {e | e ∈ (zdGraph 2).edgeSet ∧
+                ∀ x ∈ e, x ∈ Icc lo hi})) ∧
+          (∀ i k, i ≠ k → σ i = σ k → ∀ x ∈ (γ' i).support, x ∉ (γ' k).support) ∧
+          (∀ i, ∀ x ∈ (γ' i).support.dropLast, x 1 ≠ hi 1) ∧
+          (∀ i k, i ≠ k → 4 * Real.sqrt η * N ≤
+            |((2 * b' i 0 + cond (σ i) 0 1 : ℤ) : ℝ) - ((2 * b' k 0 + cond (σ k) 0 1 : ℤ) : ℝ)|) ∧
+          (∀ i, 4 * Real.sqrt η * N ≤ ((2 * b' i 0 + cond (σ i) 0 1 - 2 * lo 0 : ℤ) : ℝ) ∧
+            4 * Real.sqrt η * N ≤ ((2 * hi 0 - (2 * b' i 0 + cond (σ i) 0 1) : ℤ) : ℝ)) ∧
+          ∀ i, ∃ x ∈ (γ' i).support, ∃ l r : LatticeSite 2,
+            l 0 = b' i 0 - ⌊η * N⌋₊ ∧ r 0 = b' i 0 + ⌊η * N⌋₊ ∧
+            cond (σ i) ω (dualConfig ω) ∩ (zdGraph 2).edgeSet ∈ localConn
+              (Icc ![b' i 0 - ⌊η * N⌋₊, hi 1]
+                ![b' i 0 + ⌊η * N⌋₊, hi 1 + ⌊Real.sqrt η * N⌋₊]) l r ∧
+            cond (σ i) ω (dualConfig ω) ∩ (zdGraph 2).edgeSet ∈ localConn
+              (Icc (b' i - (⌊Real.sqrt η * N⌋₊ : LatticeSite 2))
+                (b' i + (⌊Real.sqrt η * N⌋₊ : LatticeSite 2))) x l} := by
+  obtain ⟨J₀, hsep⟩ := exists_law_separable_ge_aux_wide_of_le c w hw hδ
+  refine ⟨J₀, fun J hJ η hη q L h lo hi N hhi0 hhi1 hN hNL => (hsep J hJ η hη q L h N hN hNL
+    0 0 lo hi ![lo 0, lo 1 - 1] ![hi 0 - 1, hi 1] lo hi le_rfl zero_le_one le_rfl zero_le_one
+    (eq_vec_two_iff.2 ⟨hhi0, hhi1⟩) (eq_vec_two_iff.2 ⟨by simp, by simp⟩)
+    (eq_vec_two_iff.2 ⟨by simp, by simp⟩) (eq_vec_two_iff.2 ⟨by simp, by simp⟩)
+    (eq_vec_two_iff.2 ⟨by simp, by simp⟩)).trans
+    (measure_mono fun ω hω => ?_)⟩
+  intro ι _ σ a b γ hcr hdisj
+  obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
+  obtain ⟨b'', γ'', h1, h2, h3, h4, h5, h6⟩ := hω m (fun k => σ (e.symm k))
+    (fun k => a (e.symm k)) (fun k => b (e.symm k)) (fun k => γ (e.symm k))
+    (fun k => hcr (e.symm k))
+    (fun k k' hkk' hσ => hdisj _ _ (fun h => hkk' (e.symm.injective h)) hσ)
+  refine ⟨fun i => b'' (e i),
+    fun i => (γ'' (e i)).copy (congrArg a (e.symm_apply_apply i)) rfl, fun i => ?_,
+    fun i k hik hσ x hx => ?_, fun i x hx => ?_, fun i k hik => ?_, fun i => ?_, fun i => ?_⟩
+  · have := h1 (e i)
+    simp only [Equiv.symm_apply_apply, Matrix.cons_val_one, Matrix.cons_val_zero] at this
+    simpa only [SimpleGraph.Walk.support_copy, SimpleGraph.Walk.edges_copy] using this
+  · simp only [SimpleGraph.Walk.support_copy] at hx ⊢
+    refine h2 (e i) (e k) (e.injective.ne hik) ?_ x hx
+    simpa only [Equiv.symm_apply_apply] using hσ
+  · simp only [SimpleGraph.Walk.support_copy] at hx
+    exact h5 (e i) x hx
+  · have := h3 (e i) (e k) (e.injective.ne hik)
+    simpa only [Equiv.symm_apply_apply] using this
+  · have := h4 (e i)
+    simpa only [Equiv.symm_apply_apply] using this
+  · have := h6 (e i)
+    simp only [Equiv.symm_apply_apply] at this
+    simpa only [SimpleGraph.Walk.support_copy] using this
+
 /-- **Local separation in a strip of any width** (Nolin's Lemma 15,
-`exists_law_separable_ge_aux_wide` at `k = 0`), for families indexed by any finite type. For every
+`exists_law_separable_ge_aux_wide` at `k = 0`, read off `exists_law_separable_ge_strip_of_le` at
+`J = J₀`), for families indexed by any finite type. For every
 width `w ≥ 1` and every `δ > 0` there are `0 < η ≤ 1 / 256` and `N₀` such that, uniformly over the
 laws with crossing bounds `c` up to `L`, for `N₀ ≤ N ≤ L`, with probability at least `1 - δ` the
 separation property holds in the open box `Icc lo hi = [lo₀, lo₀ + wN] × [lo₁, lo₁ + N]` with the
@@ -94,37 +177,16 @@ theorem exists_law_separable_ge_strip (c : ℕ → ℝ≥0∞) (w : ℕ) (hw : 1
             cond (σ i) ω (dualConfig ω) ∩ (zdGraph 2).edgeSet ∈ localConn
               (Icc (b' i - (⌊Real.sqrt η * N⌋₊ : LatticeSite 2))
                 (b' i + (⌊Real.sqrt η * N⌋₊ : LatticeSite 2))) x l} := by
-  obtain ⟨η, hη, hη1, N₀, hsep⟩ := exists_law_separable_ge_aux_wide c w hw hδ
-  refine ⟨η, hη, hη1, N₀, fun q L h lo hi N hhi0 hhi1 hN hNL => (hsep q L h N hN hNL 0 0
-    lo hi ![lo 0, lo 1 - 1] ![hi 0 - 1, hi 1] lo hi le_rfl zero_le_one le_rfl zero_le_one
-    (eq_vec_two_iff.2 ⟨hhi0, hhi1⟩) (eq_vec_two_iff.2 ⟨by simp, by simp⟩)
-    (eq_vec_two_iff.2 ⟨by simp, by simp⟩) (eq_vec_two_iff.2 ⟨by simp, by simp⟩)
-    (eq_vec_two_iff.2 ⟨by simp, by simp⟩)).trans
-    (measure_mono fun ω hω => ?_)⟩
-  intro ι _ σ a b γ hcr hdisj
-  obtain ⟨m, ⟨e⟩⟩ := Finite.exists_equiv_fin ι
-  obtain ⟨b'', γ'', h1, h2, h3, h4, h5, h6⟩ := hω m (fun k => σ (e.symm k))
-    (fun k => a (e.symm k)) (fun k => b (e.symm k)) (fun k => γ (e.symm k))
-    (fun k => hcr (e.symm k))
-    (fun k k' hkk' hσ => hdisj _ _ (fun h => hkk' (e.symm.injective h)) hσ)
-  refine ⟨fun i => b'' (e i),
-    fun i => (γ'' (e i)).copy (congrArg a (e.symm_apply_apply i)) rfl, fun i => ?_,
-    fun i k hik hσ x hx => ?_, fun i x hx => ?_, fun i k hik => ?_, fun i => ?_, fun i => ?_⟩
-  · have := h1 (e i)
-    simp only [Equiv.symm_apply_apply, Matrix.cons_val_one, Matrix.cons_val_zero] at this
-    simpa only [SimpleGraph.Walk.support_copy, SimpleGraph.Walk.edges_copy] using this
-  · simp only [SimpleGraph.Walk.support_copy] at hx ⊢
-    refine h2 (e i) (e k) (e.injective.ne hik) ?_ x hx
-    simpa only [Equiv.symm_apply_apply] using hσ
-  · simp only [SimpleGraph.Walk.support_copy] at hx
-    exact h5 (e i) x hx
-  · have := h3 (e i) (e k) (e.injective.ne hik)
-    simpa only [Equiv.symm_apply_apply] using this
-  · have := h4 (e i)
-    simpa only [Equiv.symm_apply_apply] using this
-  · have := h6 (e i)
-    simp only [Equiv.symm_apply_apply] at this
-    simpa only [SimpleGraph.Walk.support_copy] using this
+  obtain ⟨J₀, hsep⟩ := exists_law_separable_ge_strip_of_le c w hw hδ
+  have hD16 : (16 : ℝ) ≤ ((16 * 8 ^ J₀ : ℕ) : ℝ) := by
+    have : 16 ≤ 16 * 8 ^ J₀ := Nat.le_mul_of_pos_right 16 (by positivity)
+    exact_mod_cast this
+  have hη256 : (1 / ((16 * 8 ^ J₀ : ℕ) : ℝ)) ^ 2 ≤ 1 / 256 := by
+    have h₁ : 1 / ((16 * 8 ^ J₀ : ℕ) : ℝ) ≤ 1 / 16 := one_div_le_one_div_of_le (by norm_num) hD16
+    have h₂ : (0 : ℝ) ≤ 1 / ((16 * 8 ^ J₀ : ℕ) : ℝ) := by positivity
+    calc (1 / ((16 * 8 ^ J₀ : ℕ) : ℝ)) ^ 2 ≤ (1 / 16) ^ 2 := pow_le_pow_left₀ h₂ h₁ 2
+      _ = 1 / 256 := by norm_num
+  exact ⟨_, by positivity, hη256, _, hsep J₀ le_rfl _ rfl⟩
 
 /-- **Determination of the strip event.** The event of `exists_law_separable_ge_strip` depends
 only on the edges with both ends in the box

@@ -21,7 +21,10 @@ public import PercLib.Models.Planar.Arms.HalfOuterSeparation
 At `1/2`, the probability that the boundary vertex `0` of the upper half-plane has three arms to
 distance `R` inside the half-plane, a dual arm, then counterclockwise an open arm, then a dual arm
 (`halfArmEvent ![false, true, false] 0 0 R`), is of order `1/R²`. The proof is Werner's elementary
-count of lowest points of clusters; it uses no separation of arms.
+count of lowest points of clusters; it uses no separation of arms. The same holds for the colours
+open, dual, open (`halfArmEvent ![true, false, true] 0 0 R`): the lower bound repeats the
+construction for the dual configuration, and the upper bound reduces to the dual–open–dual one by
+a local surgery and self-duality, again without separation of arms.
 
 * **The arms at a dual–open–dual point.** The open arm leaves `x` upwards: if it stepped to the
   right, both faces above `x` would lie on its left, and the dual arm landing before it would
@@ -48,11 +51,35 @@ count of lowest points of clusters; it uses no separation of arms.
   open path); cut at `∂B_R(x')`, these are three arms, in the right order by the landing lemmas.
   Opening one edge and closing three costs a factor `16`, so `c ≤ 336 R² P(A₃⁺(R))` for `R ≥ 2`;
   `R = 1` follows by monotonicity in `R`.
+* **Open–dual–open, upper bound.** Let `x` have three arms to distance `R ≥ 3`, open, dual, open.
+  The dual arm starts at one of the two faces above `x`. If it is the face `x`, the open arm
+  landing first leaves `x` to the right: otherwise it avoids the edge on the right of `x`, and the
+  dual arm would land before it (`lt_landingPos_of_dualWalk_right`); on the left, the mirror image
+  (`landingPos_lt_of_dualWalk_left`). Close that edge `{u, v}` and open the two vertical edges of
+  the face `c` below it. In the dual configuration, the face `c` is joined across `{u, v}` to the
+  dual arm, the edges on the left and on the right of `c` are closed, and the two open arms, the
+  one through `{u, v}` without its first step, translated by `(-1, -1)`, are disjoint walks of the
+  dual of the dual configuration: `c` has three arms dual, open, dual to distance `R - 1`. Each of
+  the three edge changes costs a factor `2`, and self-duality and translation invariance give
+  `P(A⁺(R)) ≤ 16 P(A₃⁺(R - 1))`.
 
 ## Main results
 
 * `exists_halfArmEvent_three_bounds`: `c / R² ≤ P(A₃⁺(R)) ≤ C / R²` for `R ≥ 1`, at `1/2`, for
   the colours dual, open, dual.
+* `exists_halfArmEvent_open_dual_open_bounds`: `c / R² ≤ P(A⁺(R)) ≤ C / R²` for `R ≥ 1`, at
+  `1/2`, for the colours open, dual, open; `exists_halfArmEvent_open_dual_open_lower_bound` and
+  `exists_halfArmEvent_open_dual_open_upper_bound` are its two halves.
+* `exists_mul_sq_law_halfArmEvent_three_open_le`: `R² P(A⁺(R)) ≤ C` for the colours open, dual,
+  open.
+* `dualConfig_mem_halfArmEvent_three_or_of_mem_halfArmEvent_three_open`,
+  `dualConfig_mem_halfArmEvent_three_of_walks`: the surgery turning an open–dual–open point into a
+  dual–open–dual point of the dual configuration, at a neighbouring centre and distance `R - 1`.
+* `mem_halfArmEvent_three_of_walk_of_dualWalks`: three arms dual, open, dual at a point joined by
+  an open walk out of the interior of `B_R`, with dual walks from the faces above the closed edges
+  at it.
+* `law_setOf_dualConfig_insert_insert_sdiff_mem_le`: closing one edge, opening two and
+  self-duality.
 * `exists_mul_sq_law_halfArmEvent_three_le`, `exists_pos_le_mul_sq_law_halfArmEvent_three`: the
   two bounds, `R² P(A₃⁺(R)) ≤ C` and `c ≤ 336 R² P(A₃⁺(R))` for `R ≥ 2`.
 * `exists_arms_of_mem_halfArmEvent_three`: the open arm of a dual–open–dual point leaves it
@@ -1533,33 +1560,28 @@ theorem exists_isDualArm_of_walk {x f g : LatticeSite 2} {R : ℕ} (hR : 1 ≤ R
   refine ⟨g₁, δ₁, c', β, hβ, fun h hh => hδ₁s h (hβs h hh), ?_, hδ₁n, hδ₁, hg₁, hδ₁s, hδ₁e⟩
   rw [← hqβ, SimpleGraph.Walk.penultimate_append_of_not_nil _ hβn]
 
-/-- **Three half-plane arms from the walks at an extended lowest point** (the lower bound,
-assembly). Let `x'` be a point of the bottom row of the box `Icc lo hi`, joined inside the box to
-a point `w` of its top side, with the edges on its left and on its right closed, and let dual
-walks, sharing no face, go from the faces above these edges, at or above the bottom row, to
-faces outside the faces of the box. If `B_R(x')`, `R ≥ 2`, fits in the box above the row, then
-`x'` has three arms to distance `R` in the half-plane, dual, open, dual. -/
-theorem mem_halfArmEvent_three_of_dualWalks {R : ℕ} (hR : 2 ≤ R)
-    {x' xl xr w gl gr : LatticeSite 2} (hx'1 : x' 1 = lo 1)
-    (hfit : lo 0 + R ≤ x' 0 ∧ x' 0 + R ≤ hi 0 ∧ x' 1 + R ≤ hi 1)
-    (hxl : xl 0 + 1 = x' 0 ∧ xl 1 = x' 1) (hxr : xr 0 = x' 0 + 1 ∧ xr 1 = x' 1)
-    (hw1 : w 1 = hi 1) (hx'w : ω ∩ (zdGraph 2).edgeSet ∈ localConn (Icc lo hi) x' w)
+/-- **Three half-plane arms from an open walk and two dual walks** (assembly). Let `x'` be joined
+by an open walk, at or above the line through `x'`, to a point outside the interior of `B_R(x')`,
+with the edges on the left and on the right of `x'` closed, and let dual walks, sharing no face,
+go from the faces above these edges, at or above the line, to faces outside the faces of
+`B_R(x')`. Then, for `R ≥ 2`, `x'` has three arms to distance `R` in the half-plane, dual, open,
+dual: the open arm is cut from the open walk, the dual arms from the dual walks, and the landing
+lemmas give their order. -/
+theorem mem_halfArmEvent_three_of_walk_of_dualWalks {R : ℕ} (hR : 2 ≤ R)
+    {x' xl xr w gl gr : LatticeSite 2} (hxl : xl 0 + 1 = x' 0 ∧ xl 1 = x' 1)
+    (hxr : xr 0 = x' 0 + 1 ∧ xr 1 = x' 1) (pw : (zdGraph 2).Walk x' w)
+    (hpwe : ∀ e ∈ pw.edges, e ∈ ω) (hpw1 : ∀ v ∈ pw.support, x' 1 ≤ v 1)
+    (hwT : w ∉ Icc (x' - (R : LatticeSite 2) + 1) (x' + R - 1))
     (hel : s(xl, x') ∉ ω) (her : s(x', xr) ∉ ω)
-    (δl : (zdGraph 2).Walk xl gl) (hgl : gl ∉ Icc lo (hi - 1))
-    (hδl1 : ∀ h ∈ δl.support, lo 1 ≤ h 1) (hδlE : ∀ E ∈ δl.edges, E ∈ dualConfig ω)
-    (δr : (zdGraph 2).Walk x' gr) (hgr : gr ∉ Icc lo (hi - 1))
-    (hδr1 : ∀ h ∈ δr.support, lo 1 ≤ h 1) (hδrE : ∀ E ∈ δr.edges, E ∈ dualConfig ω)
+    (δl : (zdGraph 2).Walk xl gl) (hgl : gl ∉ Icc (x' - (R : LatticeSite 2)) (x' + R - 1))
+    (hδl1 : ∀ h ∈ δl.support, x' 1 ≤ h 1) (hδlE : ∀ E ∈ δl.edges, E ∈ dualConfig ω)
+    (δr : (zdGraph 2).Walk x' gr) (hgr : gr ∉ Icc (x' - (R : LatticeSite 2)) (x' + R - 1))
+    (hδr1 : ∀ h ∈ δr.support, x' 1 ≤ h 1) (hδrE : ∀ E ∈ δr.edges, E ∈ dualConfig ω)
     (hdisj : ∀ h ∈ δl.support, h ∉ δr.support) :
     ω ∈ halfArmEvent ![false, true, false] x' 0 R := by
   classical
   have hR1 : 1 ≤ R := by omega
   -- the open arm
-  obtain ⟨pw, hpws, hpwe⟩ := exists_walk_of_mem_localConn hx'w
-  have hwT : w ∉ Icc (x' - (R : LatticeSite 2) + 1) (x' + R - 1) := by
-    intro h
-    rw [mem_Icc_two_iff] at h
-    simp only [Pi.add_apply, Pi.sub_apply, Pi.natCast_apply, Pi.one_apply] at h
-    omega
   obtain ⟨c, d, α, hαc, hαs, hαe⟩ := pw.exists_isCrossing_of_start_mem
     (S := Icc (x' - ((0 : ℕ) : LatticeSite 2)) (x' + ((0 : ℕ) : LatticeSite 2))) (by simp) hwT
   have hcx : c = x' := by
@@ -1567,10 +1589,7 @@ theorem mem_halfArmEvent_three_of_dualWalks {R : ℕ} (hR : 2 ≤ R)
     simpa using this
   subst hcx
   have hα : IsOpenArm ω c 0 (c - R) (c + R) α := ⟨hαc, fun e he => hpwe e (hαe e he)⟩
-  have hαH : ∀ v ∈ α.support, c 1 ≤ v 1 := fun v hv => by
-    have := hpws v (hαs v hv)
-    rw [mem_Icc_two_iff] at this
-    omega
+  have hαH : ∀ v ∈ α.support, c 1 ≤ v 1 := fun v hv => hpw1 v (hαs v hv)
   have hB : Icc (c - ((0 : ℕ) : LatticeSite 2)) (c + ((0 : ℕ) : LatticeSite 2)) ⊆
       Icc (c - R + 1) (c + R - 1) := by
     intro v hv
@@ -1584,28 +1603,19 @@ theorem mem_halfArmEvent_three_of_dualWalks {R : ℕ} (hR : 2 ≤ R)
     fun v hv => hα.mem_Icc hαn hv
   have hpB := hα.end_mem_boxBoundary hαn
   -- the dual arms
-  have hout : ∀ g : LatticeSite 2, g ∉ Icc lo (hi - 1) → lo 1 ≤ g 1 →
-      g ∉ Icc (c - (R : LatticeSite 2)) (c + R - 1) := fun g hg hg1 h => hg (by
-    rw [mem_Icc_two_iff] at h ⊢
-    simp only [Pi.sub_apply, Pi.add_apply, Pi.natCast_apply, Pi.one_apply] at h ⊢
-    omega)
   obtain ⟨gl₁, δl₁, cl, βl, hβl, hβls, hβlp, hδl₁n, hδl₁d, hgl₁, hδl₁s, hδl₁e⟩ :=
     exists_isDualArm_of_walk hR1 δl (by
-      rw [mem_Icc_two_iff]; simp only [Pi.sub_apply, Pi.one_apply]; omega)
-      (hout gl hgl (hδl1 gl δl.end_mem_support)) hδlE
+      rw [mem_Icc_two_iff]; simp only [Pi.sub_apply, Pi.one_apply]; omega) hgl hδlE
   obtain ⟨gr₁, δr₁, cr, βr, hβr, hβrs, hβrp, hδr₁n, hδr₁d, hgr₁, hδr₁s, hδr₁e⟩ :=
     exists_isDualArm_of_walk hR1 δr (by
-      rw [mem_Icc_two_iff]; simp only [Pi.sub_apply, Pi.one_apply]; omega)
-      (hout gr hgr (hδr1 gr δr.end_mem_support)) hδrE
+      rw [mem_Icc_two_iff]; simp only [Pi.sub_apply, Pi.one_apply]; omega) hgr hδrE
   -- the landing order
   have hlt₁ := lt_landingPos_of_dualWalk_right (x := c) (s := c) (sr := xr) (fR := c) rfl
     (by omega) (by omega) hxr ⟨rfl, rfl⟩ α (fun e he => hpwe e (hαe e he)) hαB hαH hpB her δr₁
-    hδr₁n hδr₁d (fun h hh => by rw [← hx'1] at hδr1; exact hδr1 h (hδr₁s h hh)) hgr₁
-    (fun E hE => hδrE E (hδr₁e E hE))
+    hδr₁n hδr₁d (fun h hh => hδr1 h (hδr₁s h hh)) hgr₁ (fun E hE => hδrE E (hδr₁e E hE))
   have hlt₂ := landingPos_lt_of_dualWalk_left (x := c) (s := c) (sl := xl) (fL := xl) rfl
     (by omega) (by omega) hxl hxl α (fun e he => hpwe e (hαe e he)) hαB hαH hpB hel δl₁
-    hδl₁n hδl₁d (fun h hh => by rw [← hx'1] at hδl1; exact hδl1 h (hδl₁s h hh)) hgl₁
-    (fun E hE => hδlE E (hδl₁e E hE))
+    hδl₁n hδl₁d (fun h hh => hδl1 h (hδl₁s h hh)) hgl₁ (fun E hE => hδlE E (hδl₁e E hE))
   -- the three arms form the half-plane event
   have hfam : ∀ i : Fin 3, ∃ (a b : LatticeSite 2) (γ : (zdGraph 2).Walk a b),
       IsArm ω (![false, true, false] i) c 0 (c - R) (c + R) γ ∧ (∀ v ∈ γ.support, c 1 ≤ v 1) ∧
@@ -1616,13 +1626,9 @@ theorem mem_halfArmEvent_three_of_dualWalks {R : ℕ} (hR : 2 ≤ R)
           landingPos (c - R) (c + R) false βl] i := by
     intro i
     fin_cases i
-    · refine ⟨_, _, βr, hβr, fun v hv => ?_, fun v hv _ => hβrs v hv, rfl⟩
-      rw [← hx'1] at hδr1
-      exact hδr1 v (hβrs v hv)
+    · exact ⟨_, _, βr, hβr, fun v hv => hδr1 v (hβrs v hv), fun v hv _ => hβrs v hv, rfl⟩
     · exact ⟨_, _, α, hα, hαH, fun v _ h => absurd h (by decide), rfl⟩
-    · refine ⟨_, _, βl, hβl, fun v hv => ?_, fun v hv _ => hβls v hv, rfl⟩
-      rw [← hx'1] at hδl1
-      exact hδl1 v (hβls v hv)
+    · exact ⟨_, _, βl, hβl, fun v hv => hδl1 v (hβls v hv), fun v hv _ => hβls v hv, rfl⟩
   choose a b γ hγ hγH hγs hγL using hfam
   refine mem_halfArmEvent_iff.2 ⟨a, b, γ, hγ, ⟨fun i k hik hi hk => ?_, fun i k hik hi hk => ?_⟩,
     hγH, ?_⟩
@@ -1648,6 +1654,41 @@ theorem mem_halfArmEvent_three_of_dualWalks {R : ℕ} (hR : 2 ≤ R)
       change landingPos (c - R) (c + R) true α < landingPos (c - R) (c + R) false βl
       rw [landingPos_false, hβlp]
       exact hlt₂
+
+/-- **Three half-plane arms from the walks at an extended lowest point** (the lower bound,
+assembly). Let `x'` be a point of the bottom row of the box `Icc lo hi`, joined inside the box to
+a point `w` of its top side, with the edges on its left and on its right closed, and let dual
+walks, sharing no face, go from the faces above these edges, at or above the bottom row, to
+faces outside the faces of the box. If `B_R(x')`, `R ≥ 2`, fits in the box above the row, then
+`x'` has three arms to distance `R` in the half-plane, dual, open, dual. -/
+theorem mem_halfArmEvent_three_of_dualWalks {R : ℕ} (hR : 2 ≤ R)
+    {x' xl xr w gl gr : LatticeSite 2} (hx'1 : x' 1 = lo 1)
+    (hfit : lo 0 + R ≤ x' 0 ∧ x' 0 + R ≤ hi 0 ∧ x' 1 + R ≤ hi 1)
+    (hxl : xl 0 + 1 = x' 0 ∧ xl 1 = x' 1) (hxr : xr 0 = x' 0 + 1 ∧ xr 1 = x' 1)
+    (hw1 : w 1 = hi 1) (hx'w : ω ∩ (zdGraph 2).edgeSet ∈ localConn (Icc lo hi) x' w)
+    (hel : s(xl, x') ∉ ω) (her : s(x', xr) ∉ ω)
+    (δl : (zdGraph 2).Walk xl gl) (hgl : gl ∉ Icc lo (hi - 1))
+    (hδl1 : ∀ h ∈ δl.support, lo 1 ≤ h 1) (hδlE : ∀ E ∈ δl.edges, E ∈ dualConfig ω)
+    (δr : (zdGraph 2).Walk x' gr) (hgr : gr ∉ Icc lo (hi - 1))
+    (hδr1 : ∀ h ∈ δr.support, lo 1 ≤ h 1) (hδrE : ∀ E ∈ δr.edges, E ∈ dualConfig ω)
+    (hdisj : ∀ h ∈ δl.support, h ∉ δr.support) :
+    ω ∈ halfArmEvent ![false, true, false] x' 0 R := by
+  obtain ⟨pw, hpws, hpwe⟩ := exists_walk_of_mem_localConn hx'w
+  have hout : ∀ g : LatticeSite 2, g ∉ Icc lo (hi - 1) → lo 1 ≤ g 1 →
+      g ∉ Icc (x' - (R : LatticeSite 2)) (x' + R - 1) := fun g hg hg1 h => hg (by
+    rw [mem_Icc_two_iff] at h ⊢
+    simp only [Pi.sub_apply, Pi.add_apply, Pi.natCast_apply, Pi.one_apply] at h ⊢
+    omega)
+  refine mem_halfArmEvent_three_of_walk_of_dualWalks hR hxl hxr pw hpwe (fun v hv => ?_) ?_ hel
+    her δl (hout gl hgl (hδl1 gl δl.end_mem_support)) (fun h hh => hx'1 ▸ hδl1 h hh) hδlE δr
+    (hout gr hgr (hδr1 gr δr.end_mem_support)) (fun h hh => hx'1 ▸ hδr1 h hh) hδrE hdisj
+  · have := hpws v hv
+    rw [mem_Icc_two_iff] at this
+    omega
+  · intro h
+    rw [mem_Icc_two_iff] at h
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.natCast_apply, Pi.one_apply] at h
+    omega
 
 /-- **The arms at the extended lowest point of a cluster** (the lower bound, deterministic part,
 for any configuration `η`). Under the crossing events of `exists_lowest_of_mem_crossing`, there is
@@ -2411,9 +2452,8 @@ theorem exists_pos_le_mul_sq_law_halfArmEvent_three_open :
 /-- **Three arms in the half-plane, open–dual–open, lower bound** (Nolin, Theorem 24(2), for the
 colours of the arms plan). At `1/2`, the probability that the boundary vertex `0` of the upper
 half-plane has an open arm, counterclockwise after it a dual arm, and after that an open arm, to
-distance `R` in the half-plane, is at least `c / R²`. The matching upper bound is not proved here:
-open arms may run along the line, so the lowest points of open–dual–open configurations are not
-separated points of clusters; it needs arm separation in the half-plane. -/
+distance `R` in the half-plane, is at least `c / R²`. The matching upper bound is
+`exists_halfArmEvent_open_dual_open_upper_bound`. -/
 theorem exists_halfArmEvent_open_dual_open_lower_bound :
     ∃ c : ℝ, 0 < c ∧ ∀ q : Sym2 (LatticeSite 2) → unitInterval,
       (∀ e ∈ (zdGraph 2).edgeSet, (q e : ℝ) = 1 / 2) → ∀ R : ℕ, 1 ≤ R →
@@ -2445,6 +2485,420 @@ theorem exists_halfArmEvent_open_dual_open_lower_bound :
     have hR' : (0 : ℝ) < R := by exact_mod_cast (show 0 < R by omega)
     rw [div_div, div_le_iff₀ (by positivity)]
     nlinarith [hP R, sq_nonneg (R : ℝ)]
+
+/-! ### Open–dual–open: the upper bound by surgery and self-duality -/
+
+/-- **The surgery at a face below a dual arm.** Let `c` be a face (lower-left corner `c`), `u` and
+`v` its upper corners, `cr` its lower-right corner. Let open walks from `u` and from `v`, sharing
+no vertex and above the row of `c`, end outside `c + [-R + 1, R]²`, and let a dual walk from the
+face `f₀` above `c`, above the row of `c`, end outside the interior of `B_R(c)`. Close the edge
+`{u, v}` and open the left and right edges of the face `c`. Then, for `R ≥ 2`, in the dual
+configuration `c` has three arms to distance `R` in the half-plane, dual, open, dual: the open
+arm crosses `{u, v}` and follows the dual walk; the edges on the left and on the right of `c`
+cross the opened edges; and the dual arms are the open walks translated by `(-1, -1)`, as walks
+of the dual of the dual configuration (`dualConfig_dualConfig`). -/
+theorem dualConfig_mem_halfArmEvent_three_of_walks {R : ℕ} (hR : 2 ≤ R)
+    {c u v cr f₀ bl br g : LatticeSite 2} (hu : u 0 = c 0 ∧ u 1 = c 1 + 1)
+    (hv : v 0 = c 0 + 1 ∧ v 1 = c 1 + 1) (hcr : cr 0 = c 0 + 1 ∧ cr 1 = c 1)
+    (hf₀ : f₀ 0 = c 0 ∧ f₀ 1 = c 1 + 1)
+    (αl : (zdGraph 2).Walk u bl) (hαlE : ∀ e ∈ αl.edges, e ∈ ω)
+    (hαl1 : ∀ w ∈ αl.support, c 1 < w 1) (hbl : bl ∉ Icc (c - (R : LatticeSite 2) + 1) (c + R))
+    (αr : (zdGraph 2).Walk v br) (hαrE : ∀ e ∈ αr.edges, e ∈ ω)
+    (hαr1 : ∀ w ∈ αr.support, c 1 < w 1) (hbr : br ∉ Icc (c - (R : LatticeSite 2) + 1) (c + R))
+    (hdisj : ∀ w ∈ αl.support, w ∉ αr.support) (β : (zdGraph 2).Walk f₀ g)
+    (hβE : ∀ E ∈ β.edges, E ∈ dualConfig ω) (hβ1 : ∀ f ∈ β.support, c 1 < f 1)
+    (hg : g ∉ Icc (c - (R : LatticeSite 2) + 1) (c + R - 1)) :
+    dualConfig (insert s(c, u) (insert s(cr, v) (ω \ {s(u, v)}))) ∈
+      halfArmEvent ![false, true, false] c 0 R := by
+  classical
+  set ω' := insert s(c, u) (insert s(cr, v) (ω \ {s(u, v)})) with hω'
+  have hpt : ∀ a b : LatticeSite 2, a 0 = b 0 → a 1 = b 1 → a = b :=
+    fun a b h0 h1 => funext (Fin.forall_fin_two.2 ⟨h0, h1⟩)
+  obtain ⟨xl, hxl0, hxl1⟩ : ∃ p : LatticeSite 2, p 0 + 1 = c 0 ∧ p 1 = c 1 :=
+    ⟨![c 0 - 1, c 1], by simp, by simp⟩
+  -- the translation by `(-1, -1)`
+  obtain ⟨φ, hφ⟩ := exists_zdGraph_iso_add (d := 2) (-1)
+  set f : zdGraph 2 →g zdGraph 2 := φ.toHom with hfdef
+  have hf : ∀ w, f w = w - 1 := fun w => (hφ w).trans (sub_eq_add_neg w 1).symm
+  have hf' : (⇑f : LatticeSite 2 → LatticeSite 2) = (· - 1) := funext hf
+  have hfi : Function.Injective f := by rw [hf']; exact sub_left_injective
+  have hfu : f u = xl := by
+    rw [hf]
+    exact hpt _ _ (by simp only [Pi.sub_apply, Pi.one_apply]; omega)
+      (by simp only [Pi.sub_apply, Pi.one_apply]; omega)
+  have hfv : f v = c := by
+    rw [hf]
+    exact hpt _ _ (by simp only [Pi.sub_apply, Pi.one_apply]; omega)
+      (by simp only [Pi.sub_apply, Pi.one_apply]; omega)
+  -- the edges at the face `c` and their dual edges
+  have hTE : s(u, v) ∈ (zdGraph 2).edgeSet := by
+    rw [SimpleGraph.mem_edgeSet, zdGraph_two_adj_iff]; omega
+  have hLE : s(c, u) ∈ (zdGraph 2).edgeSet := by
+    rw [SimpleGraph.mem_edgeSet, zdGraph_two_adj_iff]; omega
+  have hRE : s(cr, v) ∈ (zdGraph 2).edgeSet := by
+    rw [SimpleGraph.mem_edgeSet, zdGraph_two_adj_iff]; omega
+  have hdT : dualEdge s(u, v) = s(c, f₀) := by
+    refine (Sym2.mem_and_mem_iff (fun h => by have := congrFun h 1; omega)).1 ⟨?_, ?_⟩ <;>
+    · rw [dualEdge_mk, Sym2.mem_iff, eq_vec_two_iff, eq_vec_two_iff]; omega
+  have hdL : dualEdge s(c, u) = s(xl, c) := by
+    refine (Sym2.mem_and_mem_iff (fun h => by have := congrFun h 0; omega)).1 ⟨?_, ?_⟩ <;>
+    · rw [dualEdge_mk, Sym2.mem_iff, eq_vec_two_iff, eq_vec_two_iff]; omega
+  have hdR : dualEdge s(cr, v) = s(c, cr) := by
+    refine (Sym2.mem_and_mem_iff (fun h => by have := congrFun h 0; omega)).1 ⟨?_, ?_⟩ <;>
+    · rw [dualEdge_mk, Sym2.mem_iff, eq_vec_two_iff, eq_vec_two_iff]; omega
+  have hTL : s(u, v) ≠ s(c, u) := fun h => by
+    rcases Sym2.eq_iff.1 h with ⟨h₁, -⟩ | ⟨-, h₂⟩
+    · have := congrFun h₁ 1; omega
+    · have := congrFun h₂ 1; omega
+  have hTR : s(u, v) ≠ s(cr, v) := fun h => by
+    rcases Sym2.eq_iff.1 h with ⟨h₁, -⟩ | ⟨h₁, -⟩
+    · have := congrFun h₁ 1; omega
+    · have := congrFun h₁ 0; omega
+  have hLω : s(c, u) ∈ ω' := mem_insert _ _
+  have hRω : s(cr, v) ∈ ω' := mem_insert_of_mem _ (mem_insert _ _)
+  have hTω : s(u, v) ∉ ω' := by
+    simp only [hω', mem_insert_iff, mem_sdiff, mem_singleton_iff, hTL, hTR, not_true_eq_false,
+      and_false, or_self, not_false_eq_true]
+  -- the open walks of `ω` avoid the closed edge, and become walks of the dual of `dualConfig ω'`
+  have hdd : ∀ e ∈ ω', e ∈ (zdGraph 2).edgeSet → Sym2.map f e ∈ dualConfig (dualConfig ω') :=
+    fun e he he' => by rw [dualConfig_dualConfig, hf']; exact ⟨e, ⟨he, he'⟩, rfl⟩
+  have hαlω : ∀ e ∈ αl.edges, Sym2.map f e ∈ dualConfig (dualConfig ω') := fun e he =>
+    hdd e (mem_insert_of_mem _ (mem_insert_of_mem _ ⟨hαlE e he, fun h => by
+      rw [mem_singleton_iff] at h
+      exact hdisj v (mem_support_of_mem_edge αl he (h ▸ Sym2.mem_mk_right u v))
+        αr.start_mem_support⟩)) (αl.edges_subset_edgeSet he)
+  have hαrω : ∀ e ∈ αr.edges, Sym2.map f e ∈ dualConfig (dualConfig ω') := fun e he =>
+    hdd e (mem_insert_of_mem _ (mem_insert_of_mem _ ⟨hαrE e he, fun h => by
+      rw [mem_singleton_iff] at h
+      exact hdisj u αl.start_mem_support
+        (mem_support_of_mem_edge αr he (h ▸ Sym2.mem_mk_left u v))⟩)) (αr.edges_subset_edgeSet he)
+  -- the dual walk avoids the face `c`, so it stays open after the surgery
+  have hcβ : c ∉ β.support := fun h => by have := hβ1 c h; omega
+  have hβω : ∀ E ∈ β.edges, E ∈ dualConfig ω' := fun E hE => by
+    obtain ⟨e, he, heω, rfl⟩ := (mem_dualConfig_iff' _ _).1 (hβE E hE)
+    refine (dualEdge_mem_dualConfig_iff he).2 fun h => ?_
+    simp only [hω', mem_insert_iff, mem_sdiff, mem_singleton_iff] at h
+    rcases h with rfl | rfl | ⟨h, -⟩
+    · exact hcβ (mem_support_of_mem_edge β hE (by rw [hdL]; exact Sym2.mem_mk_right _ _))
+    · exact hcβ (mem_support_of_mem_edge β hE (by rw [hdR]; exact Sym2.mem_mk_left _ _))
+    · exact heω h
+  -- the assembly
+  have hadj₀ : (zdGraph 2).Adj c f₀ := by rw [zdGraph_two_adj_iff]; omega
+  refine mem_halfArmEvent_three_of_walk_of_dualWalks hR ⟨hxl0, hxl1⟩ hcr
+    (SimpleGraph.Walk.cons hadj₀ β) (fun E hE => ?_) (fun w hw => ?_) hg
+    (by rw [← hdL, dualEdge_mem_dualConfig_iff hLE]; exact not_not.2 hLω)
+    (by rw [← hdR, dualEdge_mem_dualConfig_iff hRE]; exact not_not.2 hRω)
+    ((αl.map f).copy hfu rfl) ?_ ?_ ?_ ((αr.map f).copy hfv rfl) ?_ ?_ ?_ ?_
+  · rw [SimpleGraph.Walk.edges_cons, List.mem_cons] at hE
+    rcases hE with rfl | hE
+    · rw [← hdT, dualEdge_mem_dualConfig_iff hTE]
+      exact hTω
+    · exact hβω E hE
+  · rw [SimpleGraph.Walk.support_cons, List.mem_cons] at hw
+    rcases hw with rfl | hw
+    · exact le_rfl
+    · exact (hβ1 w hw).le
+  · intro h
+    rw [hf, mem_Icc_two_iff] at h
+    rw [mem_Icc_two_iff] at hbl
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.natCast_apply, Pi.one_apply] at h hbl
+    omega
+  · intro h hh
+    rw [SimpleGraph.Walk.support_copy, SimpleGraph.Walk.support_map, List.mem_map] at hh
+    obtain ⟨w, hw, rfl⟩ := hh
+    have := hαl1 w hw
+    rw [hf]
+    simp only [Pi.sub_apply, Pi.one_apply]
+    omega
+  · intro E hE
+    rw [SimpleGraph.Walk.edges_copy, SimpleGraph.Walk.edges_map, List.mem_map] at hE
+    obtain ⟨e, he, rfl⟩ := hE
+    exact hαlω e he
+  · intro h
+    rw [hf, mem_Icc_two_iff] at h
+    rw [mem_Icc_two_iff] at hbr
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.natCast_apply, Pi.one_apply] at h hbr
+    omega
+  · intro h hh
+    rw [SimpleGraph.Walk.support_copy, SimpleGraph.Walk.support_map, List.mem_map] at hh
+    obtain ⟨w, hw, rfl⟩ := hh
+    have := hαr1 w hw
+    rw [hf]
+    simp only [Pi.sub_apply, Pi.one_apply]
+    omega
+  · intro E hE
+    rw [SimpleGraph.Walk.edges_copy, SimpleGraph.Walk.edges_map, List.mem_map] at hE
+    obtain ⟨e, he, rfl⟩ := hE
+    exact hαrω e he
+  · intro h hl hr
+    rw [SimpleGraph.Walk.support_copy, SimpleGraph.Walk.support_map, List.mem_map] at hl hr
+    obtain ⟨w, hw, rfl⟩ := hl
+    obtain ⟨w', hw', hww'⟩ := hr
+    exact hdisj w hw (hfi hww' ▸ hw')
+
+/-- **The surgery at an open–dual–open point.** Let `x` have three arms to distance `R + 1`,
+`R ≥ 2`, in the upper half-plane, open, dual, open. The dual arm starts at one of the two faces
+above `x`. If it starts at the face `x`, the open arm landing first leaves `x` to the right (else
+it would avoid the edge on the right of `x`, and the dual arm would land before it,
+`lt_landingPos_of_dualWalk_right`); closing that edge and opening the left and right edges of
+the face below it, the dual configuration has three arms to distance `R` at `x - (0, 1)`, dual,
+open, dual (`dualConfig_mem_halfArmEvent_three_of_walks`, with the other open arm and the rest of
+the first one). If it starts at the face on the left of `x`, the mirror image holds, with the
+edge on the left of `x` and the centre `x - (1, 1)`. -/
+theorem dualConfig_mem_halfArmEvent_three_or_of_mem_halfArmEvent_three_open {R : ℕ} (hR : 2 ≤ R)
+    {x xl xr xd xld xrd : LatticeSite 2} (hxl : xl 0 + 1 = x 0 ∧ xl 1 = x 1)
+    (hxr : xr 0 = x 0 + 1 ∧ xr 1 = x 1) (hxd : xd 0 = x 0 ∧ xd 1 + 1 = x 1)
+    (hxld : xld 0 + 1 = x 0 ∧ xld 1 + 1 = x 1) (hxrd : xrd 0 = x 0 + 1 ∧ xrd 1 + 1 = x 1)
+    (hω : ω ∈ halfArmEvent ![true, false, true] x 0 (R + 1)) :
+    dualConfig (insert s(xd, x) (insert s(xrd, xr) (ω \ {s(x, xr)}))) ∈
+        halfArmEvent ![false, true, false] xd 0 R ∨
+      dualConfig (insert s(xld, xl) (insert s(xd, x) (ω \ {s(xl, x)}))) ∈
+        halfArmEvent ![false, true, false] xld 0 R := by
+  set R' := R + 1 with hR'
+  obtain ⟨a, b, γ, hγ, hd, hH, ho⟩ := mem_halfArmEvent_iff.1 hω
+  have hα₀ : IsOpenArm ω x 0 (x - R') (x + R') (γ 0) := hγ 0
+  have hβ : IsDualArm ω x 0 (x - R') (x + R') (γ 1) := hγ 1
+  have hα₂ : IsOpenArm ω x 0 (x - R') (x + R') (γ 2) := hγ 2
+  have ho₀ : landingPos (x - R') (x + R') true (γ 0) < landingPos (x - R') (x + R') false (γ 1) :=
+    ho (show (0 : Fin 3) < 1 by decide)
+  have ho₂ : landingPos (x - R') (x + R') false (γ 1) < landingPos (x - R') (x + R') true (γ 2) :=
+    ho (show (1 : Fin 3) < 2 by decide)
+  have hH₀ : ∀ v ∈ (γ 0).support, x 1 ≤ v 1 := hH 0
+  have hH₁ : ∀ v ∈ (γ 1).support, x 1 ≤ v 1 := hH 1
+  have hH₂ : ∀ v ∈ (γ 2).support, x 1 ≤ v 1 := hH 2
+  have ha₀ : a 0 = x := by simpa using hα₀.isCrossing.start_mem
+  have ha₂ : a 2 = x := by simpa using hα₂.isCrossing.start_mem
+  have ha₀' : a 0 0 = x 0 ∧ a 0 1 = x 1 := ⟨congrFun ha₀ 0, congrFun ha₀ 1⟩
+  have ha₂' : a 2 0 = x 0 ∧ a 2 1 = x 1 := ⟨congrFun ha₂ 0, congrFun ha₂ 1⟩
+  -- the arms are not trivial
+  have hS : Icc (x - ((0 : ℕ) : LatticeSite 2) - 1) (x + ((0 : ℕ) : LatticeSite 2)) ⊆
+      Icc (x - R') (x + R' - 1) := by
+    intro v hv
+    rw [mem_Icc_two_iff] at hv ⊢
+    simp only [Nat.cast_zero, sub_zero, add_zero, Pi.sub_apply, Pi.add_apply, Pi.one_apply,
+      Pi.natCast_apply, Pi.zero_apply] at hv ⊢
+    omega
+  have hB : Icc (x - ((0 : ℕ) : LatticeSite 2)) (x + ((0 : ℕ) : LatticeSite 2)) ⊆
+      Icc (x - R' + 1) (x + R' - 1) := by
+    intro v hv
+    simp only [Nat.cast_zero, sub_zero, add_zero, Icc_self, mem_singleton_iff] at hv
+    subst hv
+    rw [mem_Icc_two_iff]
+    simp only [Pi.sub_apply, Pi.add_apply, Pi.natCast_apply, Pi.one_apply]
+    omega
+  have hα₀n : ¬(γ 0).Nil := hα₀.not_nil hB
+  have hα₂n : ¬(γ 2).Nil := hα₂.not_nil hB
+  have hβn : ¬(γ 1).Nil := hβ.isCrossing.not_nil hS
+  -- the ends of the arms
+  have hb₀ : b 0 ∉ Icc (x - (R' : LatticeSite 2) + 1) (x + R' - 1) := hα₀.isCrossing.end_notMem
+  have hb₂ : b 2 ∉ Icc (x - (R' : LatticeSite 2) + 1) (x + R' - 1) := hα₂.isCrossing.end_notMem
+  have hb₁ : b 1 ∉ Icc (x - (R' : LatticeSite 2)) (x + R' - 1) := hβ.isCrossing.end_notMem
+  have hout : ∀ (c : LatticeSite 2) (p : LatticeSite 2), x 0 - 1 ≤ c 0 → c 0 ≤ x 0 →
+      c 1 + 1 = x 1 → p ∉ Icc (x - (R' : LatticeSite 2) + 1) (x + R' - 1) →
+        p ∉ Icc (c - (R : LatticeSite 2) + 1) (c + R) := fun c p h₁ h₂ h₃ hp h => hp (by
+    rw [mem_Icc_two_iff] at h ⊢
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.natCast_apply, Pi.one_apply] at h ⊢
+    omega)
+  have hout₁ : ∀ c : LatticeSite 2, x 0 - 1 ≤ c 0 → c 0 ≤ x 0 → c 1 + 1 = x 1 →
+      b 1 ∉ Icc (c - (R : LatticeSite 2) + 1) (c + R - 1) := fun c h₁ h₂ h₃ h => hb₁ (by
+    rw [mem_Icc_two_iff] at h ⊢
+    simp only [Pi.add_apply, Pi.sub_apply, Pi.natCast_apply, Pi.one_apply] at h ⊢
+    omega)
+  -- the face where the dual arm starts
+  have hstart : (a 1 0 + 1 = x 0 ∨ a 1 0 = x 0) ∧ a 1 1 = x 1 := by
+    have h₁ := hβ.isCrossing.start_mem
+    have h₂ := hH₁ _ (SimpleGraph.Walk.start_mem_support _)
+    rw [mem_Icc_two_iff] at h₁
+    simp only [Nat.cast_zero, sub_zero, add_zero, Pi.sub_apply, Pi.one_apply] at h₁
+    omega
+  have hdual : ∀ ω' : Config (LatticeSite 2), ω' ⊆ ω → ∀ E ∈ (γ 1).edges, E ∈ dualConfig ω' :=
+    fun ω' hω' E hE => dualConfig_anti hω' (hβ.mem_of_mem_edges E hE)
+  rcases hstart.1 with h₁ | h₁
+  · -- the dual arm starts at the face on the left of `x`: the left open arm steps to `xl`
+    have hsnd : (γ 2).snd = xl := by
+      by_contra hne
+      have hl : ∀ e ∈ (γ 2).edges, e ≠ s(xl, a 2) := fun e he h => by
+        have := IsOpenArm.eq_of_mem_edges_of_mem hα₂ he
+          (by rw [h, ha₂]; exact Sym2.mem_mk_right _ _)
+        rw [h, Sym2.eq_swap, Sym2.congr_right] at this
+        exact hne this.symm
+      have h := landingPos_lt_of_dualWalk_left (ω := ω \ {s(xl, a 2)}) (R := R') (x := x)
+        (s := a 2) (sl := xl) (fL := a 1) ha₂'.2 (by omega) (by omega) ⟨by omega, by omega⟩
+        ⟨by omega, by omega⟩ (γ 2) (fun e he => ⟨hα₂.mem_of_mem_edges e he, hl e he⟩)
+        (fun v hv => hα₂.mem_Icc hα₂n hv) hH₂ (hα₂.end_mem_boxBoundary hα₂n) (fun h => h.2 rfl)
+        (γ 1) hβn hβ.isCrossing.mem_of_mem_dropLast hH₁ hb₁ (hdual _ sdiff_subset)
+      rw [landingPos_false] at ho₂
+      exact absurd ho₂ (not_lt.2 h.le)
+    have hsnd' : (γ 2).snd 0 = xl 0 ∧ (γ 2).snd 1 = xl 1 := by rw [hsnd]; exact ⟨rfl, rfl⟩
+    right
+    have h := dualConfig_mem_halfArmEvent_three_of_walks hR (c := xld) (u := (γ 2).snd)
+      (v := a 0) (cr := xd) (f₀ := a 1) ⟨by omega, by omega⟩ ⟨by omega, by omega⟩
+      ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (γ 2).tail
+      (fun e he => hα₂.mem_of_mem_edges e (by
+        rw [SimpleGraph.Walk.edges_tail] at he; exact List.mem_of_mem_tail he))
+      (fun w hw => by
+        rw [SimpleGraph.Walk.support_tail_of_not_nil _ hα₂n] at hw
+        have := hH₂ w (List.mem_of_mem_tail hw)
+        omega)
+      (hout xld (b 2) (by omega) (by omega) (by omega) hb₂) (γ 0) hα₀.mem_of_mem_edges
+      (fun w hw => by have := hH₀ w hw; omega)
+      (hout xld (b 0) (by omega) (by omega) (by omega) hb₀)
+      (fun w hw hw' => hd.1 2 0 (by decide) rfl rfl w
+        (by rwa [SimpleGraph.Walk.support_tail_of_not_nil _ hα₂n] at hw) hw')
+      (γ 1) hβ.mem_of_mem_edges (fun w hw => by have := hH₁ w hw; omega)
+      (hout₁ xld (by omega) (by omega) (by omega))
+    rwa [hsnd, ha₀] at h
+  · -- the dual arm starts at the face `x`: the right open arm steps to `xr`
+    have hsnd : (γ 0).snd = xr := by
+      by_contra hne
+      have hr : ∀ e ∈ (γ 0).edges, e ≠ s(a 0, xr) := fun e he h => by
+        have := IsOpenArm.eq_of_mem_edges_of_mem hα₀ he
+          (by rw [h, ha₀]; exact Sym2.mem_mk_left _ _)
+        rw [h, Sym2.congr_right] at this
+        exact hne this.symm
+      have h := lt_landingPos_of_dualWalk_right (ω := ω \ {s(a 0, xr)}) (R := R') (x := x)
+        (s := a 0) (sr := xr) (fR := a 1) ha₀'.2 (by omega) (by omega) ⟨by omega, by omega⟩
+        ⟨by omega, by omega⟩ (γ 0) (fun e he => ⟨hα₀.mem_of_mem_edges e he, hr e he⟩)
+        (fun v hv => hα₀.mem_Icc hα₀n hv) hH₀ (hα₀.end_mem_boxBoundary hα₀n) (fun h => h.2 rfl)
+        (γ 1) hβn hβ.isCrossing.mem_of_mem_dropLast hH₁ hb₁ (hdual _ sdiff_subset)
+      rw [landingPos_false] at ho₀
+      exact absurd ho₀ (not_lt.2 h.le)
+    have hsnd' : (γ 0).snd 0 = xr 0 ∧ (γ 0).snd 1 = xr 1 := by rw [hsnd]; exact ⟨rfl, rfl⟩
+    left
+    have h := dualConfig_mem_halfArmEvent_three_of_walks hR (c := xd) (u := a 2)
+      (v := (γ 0).snd) (cr := xrd) (f₀ := a 1) ⟨by omega, by omega⟩ ⟨by omega, by omega⟩
+      ⟨by omega, by omega⟩ ⟨by omega, by omega⟩ (γ 2) hα₂.mem_of_mem_edges
+      (fun w hw => by have := hH₂ w hw; omega)
+      (hout xd (b 2) (by omega) (by omega) (by omega) hb₂) (γ 0).tail
+      (fun e he => hα₀.mem_of_mem_edges e (by
+        rw [SimpleGraph.Walk.edges_tail] at he; exact List.mem_of_mem_tail he))
+      (fun w hw => by
+        rw [SimpleGraph.Walk.support_tail_of_not_nil _ hα₀n] at hw
+        have := hH₀ w (List.mem_of_mem_tail hw)
+        omega)
+      (hout xd (b 0) (by omega) (by omega) (by omega) hb₀)
+      (fun w hw hw' => hd.1 0 2 (by decide) rfl rfl w
+        (by rwa [SimpleGraph.Walk.support_tail_of_not_nil _ hα₀n] at hw') hw)
+      (γ 1) hβ.mem_of_mem_edges (fun w hw => by have := hH₁ w hw; omega)
+      (hout₁ xd (by omega) (by omega) (by omega))
+    rwa [ha₂, hsnd] at h
+
+/-- **Self-duality after closing one edge and opening two**, all edges of `ℤ²`, at `1/2`: the
+configurations whose dual configuration, after the change, lies in an event determined by the
+edges of `ℤ²` have probability at most `8` times that of the event. -/
+theorem law_setOf_dualConfig_insert_insert_sdiff_mem_le {q : Sym2 (LatticeSite 2) → unitInterval}
+    (hq : ∀ e ∈ (zdGraph 2).edgeSet, (q e : ℝ) = 1 / 2) {e₁ e₂ e₃ : Sym2 (LatticeSite 2)}
+    (h₁ : e₁ ∈ (zdGraph 2).edgeSet) (h₂ : e₂ ∈ (zdGraph 2).edgeSet)
+    (h₃ : e₃ ∈ (zdGraph 2).edgeSet) {A : Set (Config (LatticeSite 2))} (hA : MeasurableSet A)
+    (hAL : ∀ ω, ω ∩ (zdGraph 2).edgeSet ∈ A ↔ ω ∈ A) :
+    law q {ω | dualConfig (insert e₁ (insert e₂ (ω \ {e₃}))) ∈ A} ≤ 8 * law q A := by
+  calc law q {ω | dualConfig (insert e₁ (insert e₂ (ω \ {e₃}))) ∈ A}
+      ≤ 2 * law q {η | dualConfig (insert e₁ (insert e₂ η)) ∈ A} :=
+        law_setOf_diff_singleton_mem_le (hq e₃ h₃) {η | dualConfig (insert e₁ (insert e₂ η)) ∈ A}
+    _ ≤ 2 * (2 * law q {η | dualConfig (insert e₁ η) ∈ A}) :=
+        mul_le_mul_right (law_setOf_insert_mem_le (hq e₂ h₂) {η | dualConfig (insert e₁ η) ∈ A}) _
+    _ ≤ 2 * (2 * (2 * law q (dualConfig ⁻¹' A))) :=
+        mul_le_mul_right (mul_le_mul_right
+          (law_setOf_insert_mem_le (hq e₁ h₁) (dualConfig ⁻¹' A)) _) _
+    _ = 8 * law q A := by rw [law_preimage_dualConfig_eq hq hA hAL]; ring
+
+/-- **Three arms in the half-plane, open–dual–open, upper bound** (surgery and self-duality).
+There is `C < ∞` such that `R² · P(A⁺(R)) ≤ C` for the colours open, dual, open and every profile
+equal to `1/2` on the edges of `ℤ²`: by
+`dualConfig_mem_halfArmEvent_three_or_of_mem_halfArmEvent_three_open`, closing one edge and
+opening two near the origin turns the dual configuration into one with three arms dual, open,
+dual to distance `R - 1` at one of two centres; each change costs a factor `2`, and
+self-duality and translation invariance give `P(A⁺(R)) ≤ 16 P(A₃⁺(R - 1))` for `R ≥ 3`. -/
+theorem exists_mul_sq_law_halfArmEvent_three_open_le :
+    ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ q : Sym2 (LatticeSite 2) → unitInterval,
+      (∀ e ∈ (zdGraph 2).edgeSet, (q e : ℝ) = 1 / 2) → ∀ R : ℕ,
+        (R : ℝ≥0∞) ^ 2 * law q (halfArmEvent ![true, false, true] 0 0 R) ≤ C := by
+  obtain ⟨C₀, hC₀, hup⟩ := exists_mul_sq_law_halfArmEvent_three_le
+  refine ⟨64 * C₀ + 9, ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.ofNat_ne_top hC₀,
+    ENNReal.ofNat_ne_top⟩, fun q hq R => ?_⟩
+  rcases (show R ≤ 2 ∨ 3 ≤ R by omega) with hR | hR
+  · have hR9 : (R : ℝ≥0∞) ^ 2 ≤ 9 := by
+      calc (R : ℝ≥0∞) ^ 2 ≤ (3 : ℝ≥0∞) ^ 2 := by gcongr; exact_mod_cast (show R ≤ 3 by omega)
+        _ = 9 := by norm_num
+    calc (R : ℝ≥0∞) ^ 2 * law q (halfArmEvent ![true, false, true] 0 0 R) ≤ 9 * 1 :=
+          mul_le_mul' hR9 prob_le_one
+      _ ≤ 64 * C₀ + 9 := by rw [mul_one]; exact le_add_self
+  obtain ⟨n, rfl⟩ : ∃ n, R = n + 1 := ⟨R - 1, by omega⟩
+  have hedge : ∀ u v : LatticeSite 2, (zdGraph 2).Adj u v → s(u, v) ∈ (zdGraph 2).edgeSet :=
+    fun u v h => (SimpleGraph.mem_edgeSet _).2 h
+  -- the two surgeries, self-duality and translation invariance
+  have hsurg : ∀ (z : LatticeSite 2) (e₁ e₂ e₃ : Sym2 (LatticeSite 2)),
+      e₁ ∈ (zdGraph 2).edgeSet → e₂ ∈ (zdGraph 2).edgeSet → e₃ ∈ (zdGraph 2).edgeSet →
+        law q {ω | dualConfig (insert e₁ (insert e₂ (ω \ {e₃}))) ∈
+          halfArmEvent ![false, true, false] z 0 n} ≤
+          8 * law q (halfArmEvent ![false, true, false] 0 0 n) := fun z e₁ e₂ e₃ h₁ h₂ h₃ => by
+    rw [← law_halfArmEvent_eq_law_halfArmEvent_zero hq _ z]
+    exact law_setOf_dualConfig_insert_insert_sdiff_mem_le hq h₁ h₂ h₃
+      (measurableSet_halfArmEvent _ _ _ _)
+      fun ω => mem_halfArmEventTo_iff_of_agree fun e he _ _ => ⟨fun h => h.1, fun h => ⟨h, he⟩⟩
+  have hkey : law q (halfArmEvent ![true, false, true] 0 0 (n + 1)) ≤
+      16 * law q (halfArmEvent ![false, true, false] 0 0 n) := by
+    calc law q (halfArmEvent ![true, false, true] 0 0 (n + 1))
+        ≤ law q ({ω | dualConfig (insert s((![0, -1] : LatticeSite 2), 0)
+              (insert s((![1, -1] : LatticeSite 2), ![1, 0]) (ω \ {s(0, ![1, 0])}))) ∈
+                halfArmEvent ![false, true, false] ![0, -1] 0 n} ∪
+            {ω | dualConfig (insert s((![-1, -1] : LatticeSite 2), ![-1, 0])
+              (insert s((![0, -1] : LatticeSite 2), 0) (ω \ {s(![-1, 0], 0)}))) ∈
+                halfArmEvent ![false, true, false] ![-1, -1] 0 n}) :=
+          measure_mono fun ω hω =>
+            dualConfig_mem_halfArmEvent_three_or_of_mem_halfArmEvent_three_open (x := 0)
+              (xl := ![-1, 0]) (xr := ![1, 0]) (xd := ![0, -1]) (xld := ![-1, -1])
+              (xrd := ![1, -1]) (by omega) (by simp) (by simp) (by simp) (by simp) (by simp) hω
+      _ ≤ _ := measure_union_le _ _
+      _ ≤ 8 * law q (halfArmEvent ![false, true, false] 0 0 n) +
+            8 * law q (halfArmEvent ![false, true, false] 0 0 n) :=
+          add_le_add
+            (hsurg _ _ _ _ (hedge _ _ (by rw [zdGraph_two_adj_iff]; simp))
+              (hedge _ _ (by rw [zdGraph_two_adj_iff]; simp))
+              (hedge _ _ (by rw [zdGraph_two_adj_iff]; simp)))
+            (hsurg _ _ _ _ (hedge _ _ (by rw [zdGraph_two_adj_iff]; simp))
+              (hedge _ _ (by rw [zdGraph_two_adj_iff]; simp))
+              (hedge _ _ (by rw [zdGraph_two_adj_iff]; simp)))
+      _ = 16 * law q (halfArmEvent ![false, true, false] 0 0 n) := by ring
+  have hsq : ((n + 1 : ℕ) : ℝ≥0∞) ^ 2 ≤ 4 * (n : ℝ≥0∞) ^ 2 := by
+    have h : ((n + 1 : ℕ) : ℝ≥0∞) ≤ 2 * n := by exact_mod_cast (show n + 1 ≤ 2 * n by omega)
+    calc ((n + 1 : ℕ) : ℝ≥0∞) ^ 2 ≤ (2 * (n : ℝ≥0∞)) ^ 2 := by gcongr
+      _ = 4 * (n : ℝ≥0∞) ^ 2 := by ring
+  calc ((n + 1 : ℕ) : ℝ≥0∞) ^ 2 * law q (halfArmEvent ![true, false, true] 0 0 (n + 1))
+      ≤ 4 * (n : ℝ≥0∞) ^ 2 * (16 * law q (halfArmEvent ![false, true, false] 0 0 n)) :=
+        mul_le_mul' hsq hkey
+    _ = 64 * ((n : ℝ≥0∞) ^ 2 * law q (halfArmEvent ![false, true, false] 0 0 n)) := by ring
+    _ ≤ 64 * C₀ := mul_le_mul_right (hup q hq n) _
+    _ ≤ 64 * C₀ + 9 := le_self_add
+
+/-- **Three arms in the half-plane, open–dual–open, upper bound** (Nolin, Theorem 24(2), for the
+colours of the arms plan). At `1/2`, the probability that the boundary vertex `0` of the upper
+half-plane has an open arm, counterclockwise after it a dual arm, and after that an open arm, to
+distance `R` in the half-plane, is at most `C / R²`. -/
+theorem exists_halfArmEvent_open_dual_open_upper_bound :
+    ∃ C : ℝ, 0 < C ∧ ∀ q : Sym2 (LatticeSite 2) → unitInterval,
+      (∀ e ∈ (zdGraph 2).edgeSet, (q e : ℝ) = 1 / 2) → ∀ R : ℕ, 1 ≤ R →
+        (law q).real (halfArmEvent ![true, false, true] 0 0 R) ≤ C / R ^ 2 := by
+  obtain ⟨C₀, hC₀, hup⟩ := exists_mul_sq_law_halfArmEvent_three_open_le
+  refine ⟨C₀.toReal + 1, by positivity, fun q hq R hR => ?_⟩
+  have hR' : (0 : ℝ) < R := by exact_mod_cast hR
+  have h := ENNReal.toReal_mono hC₀ (hup q hq R)
+  rw [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_natCast] at h
+  rw [measureReal_def, le_div_iff₀ (by positivity)]
+  nlinarith [sq_nonneg (R : ℝ)]
+
+/-- **Three arms in the half-plane, open–dual–open, exponent 2** (Nolin, Theorem 24(2), for the
+colours of the arms plan). At `1/2`, the probability that the boundary vertex `0` of the upper
+half-plane has an open arm, counterclockwise after it a dual arm, and after that an open arm, to
+distance `R` in the half-plane, is of order `1/R²`. -/
+theorem exists_halfArmEvent_open_dual_open_bounds :
+    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ q : Sym2 (LatticeSite 2) → unitInterval,
+      (∀ e ∈ (zdGraph 2).edgeSet, (q e : ℝ) = 1 / 2) → ∀ R : ℕ, 1 ≤ R →
+        c / R ^ 2 ≤ (law q).real (halfArmEvent ![true, false, true] 0 0 R) ∧
+          (law q).real (halfArmEvent ![true, false, true] 0 0 R) ≤ C / R ^ 2 := by
+  obtain ⟨c, hc, hlow⟩ := exists_halfArmEvent_open_dual_open_lower_bound
+  obtain ⟨C, hC, hup⟩ := exists_halfArmEvent_open_dual_open_upper_bound
+  exact ⟨c, C, hc, hC, fun q hq R hR => ⟨hlow q hq R hR, hup q hq R hR⟩⟩
 
 end HalfPlaneThreeArms
 
