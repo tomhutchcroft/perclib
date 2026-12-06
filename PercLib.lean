@@ -642,6 +642,7 @@ public import PercLib.Probability.BKLowDensity
 public import PercLib.Probability.BernoulliDivergence
 public import PercLib.Probability.ConditionalBinomialMaximum
 public import PercLib.Probability.CountableDivergence
+public import PercLib.Probability.HigherCorrelation.AnchoredRectangles
 public import PercLib.Probability.MixedHarris
 public import PercLib.Probability.ScalarMomentConvergence
 public import PercLib.Probability.Tags.CountableDivergence
