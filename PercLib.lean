@@ -126,6 +126,7 @@ public import PercLib.Combinatorics.InvariantWeightTest
 public import PercLib.Combinatorics.MultigraphEarlierDegreeSum
 public import PercLib.Combinatorics.SAWGenerating
 public import PercLib.Combinatorics.ShortConnectorCycle
+public import PercLib.Combinatorics.SubcubicLeafPortTree
 public import PercLib.Combinatorics.Tags.BooleanCoefficients
 public import PercLib.Combinatorics.Tags.DFSPivot
 public import PercLib.Combinatorics.Tags.ForestConnections
