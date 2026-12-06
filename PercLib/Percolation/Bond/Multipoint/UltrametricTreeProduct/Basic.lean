@@ -114,6 +114,11 @@ private noncomputable def ultrametricThresholdList {X : Type*} [MetricSpace X]
   ((Finset.univ.image fun p : A × A => dist p.1 p.2) ∪
     {Metric.diam (A : Set X)}).sort
 
+private theorem ultrametricThresholdList_sorted {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) : (ultrametricThresholdList A).SortedLT := by
+  classical
+  exact Finset.sortedLT_sort _
+
 private theorem dist_mem_ultrametricThresholdList {X : Type*} [MetricSpace X]
     [DecidableEq X] (A : Finset X) (x y : A) :
     dist (x : X) y ∈ ultrametricThresholdList A := by
@@ -568,6 +573,25 @@ def thresholdSubtree {X : Type*} [MetricSpace X] (A : Finset X)
 private def ultrametricTreeEdgeLength {X : Type*} [MetricSpace X]
     {A : Finset X} (e : Sym2 A) : ℝ :=
   Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e
+
+private noncomputable def ultrametricTreeFactorWeight {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet] :
+    Option T.edgeSet → ℝ
+  | none => Metric.diam (A : Set X)
+  | some e => ultrametricTreeEdgeLength (e : Sym2 A)
+
+private theorem ultrametricTreeFactorWeight_mem_thresholdList {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet]
+    (f : Option T.edgeSet) : ultrametricTreeFactorWeight f ∈ ultrametricThresholdList A := by
+  classical
+  cases f with
+  | none => exact diam_mem_ultrametricThresholdList A
+  | some e =>
+    change (fun z : Sym2 A => ultrametricTreeEdgeLength z ∈
+      ultrametricThresholdList A) (e : Sym2 A)
+    exact Sym2.inductionOn (e : Sym2 A) (fun x y => by
+      simpa [ultrametricTreeEdgeLength, Sym2.lift_mk] using
+        dist_mem_ultrametricThresholdList A x y)
 
 private theorem thresholdSubtree_edgeFinset_eq_filter {X : Type*} [MetricSpace X]
     [DecidableEq X] {A : Finset X} (T : SimpleGraph A) (t : ℝ)
