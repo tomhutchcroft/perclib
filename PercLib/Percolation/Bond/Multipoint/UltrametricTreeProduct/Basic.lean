@@ -324,6 +324,63 @@ private theorem strict_diameter_quotient_card_ge_two {X : Type*} [MetricSpace X]
   have hcard : 2 ≤ Fintype.card (Quotient S) := by omega
   simpa [S] using hcard
 
+/-- The largest distance in `A` strictly below its diameter. This threshold separates exactly
+the maximal strict-diameter classes. -/
+private noncomputable def largest_strict_diameter_threshold {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) (hA : 2 ≤ A.card) : ℝ := by
+  classical
+  let D := Metric.diam (A : Set X)
+  let distances := (Finset.univ.image fun p : A × A => dist (p.1 : X) p.2).filter (· < D)
+  have hDpos : 0 < D := by
+    obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < A.card)
+    exact lt_of_lt_of_le (dist_pos.mpr hxy)
+      (Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) hx hy)
+  have hnonempty : distances.Nonempty := by
+    obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < A.card)
+    refine ⟨0, Finset.mem_filter.mpr ⟨?_, ?_⟩⟩
+    · exact Finset.mem_image.mpr ⟨(⟨x, hx⟩, ⟨x, hx⟩), Finset.mem_univ _, by simp⟩
+    · simpa [D] using hDpos
+  exact distances.max' hnonempty
+
+private theorem largest_strict_diameter_threshold_lt {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) (hA : 2 ≤ A.card) :
+    largest_strict_diameter_threshold A hA < Metric.diam (A : Set X) := by
+  classical
+  unfold largest_strict_diameter_threshold
+  let D := Metric.diam (A : Set X)
+  let distances := (Finset.univ.image fun p : A × A => dist (p.1 : X) p.2).filter (· < D)
+  have hDpos : 0 < D := by
+    obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < A.card)
+    exact lt_of_lt_of_le (dist_pos.mpr hxy)
+      (Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) hx hy)
+  have hne : distances.Nonempty := by
+    obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < A.card)
+    refine ⟨0, Finset.mem_filter.mpr ⟨?_, ?_⟩⟩
+    · exact Finset.mem_image.mpr ⟨(⟨x, hx⟩, ⟨x, hx⟩), Finset.mem_univ _, by simp⟩
+    · simpa [D] using hDpos
+  exact (Finset.mem_filter.mp (Finset.max'_mem distances hne)).2
+
+private theorem dist_le_largest_strict_diameter_threshold {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X) (hA : 2 ≤ A.card) {x y : A}
+    (hxy : dist (x : X) y < Metric.diam (A : Set X)) :
+    dist (x : X) y ≤ largest_strict_diameter_threshold A hA := by
+  classical
+  unfold largest_strict_diameter_threshold
+  let D := Metric.diam (A : Set X)
+  let distances := (Finset.univ.image fun p : A × A => dist (p.1 : X) p.2).filter (· < D)
+  have hDpos : 0 < D := by
+    obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp (by omega : 1 < A.card)
+    exact lt_of_lt_of_le (dist_pos.mpr hab)
+      (Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) ha hb)
+  have hne : distances.Nonempty := by
+    obtain ⟨a, ha⟩ := Finset.card_pos.mp (by omega : 0 < A.card)
+    refine ⟨0, Finset.mem_filter.mpr ⟨?_, ?_⟩⟩
+    · exact Finset.mem_image.mpr ⟨(⟨a, ha⟩, ⟨a, ha⟩), Finset.mem_univ _, by simp⟩
+    · simpa [D] using hDpos
+  apply Finset.le_max' distances (dist (x : X) y)
+  exact Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨(x, y), Finset.mem_univ _, rfl⟩, hxy⟩
+
+
 private theorem exists_two_class_union_partition {α : Type*} [Fintype α] [DecidableEq α]
     (S : Setoid α) [Fintype (Quotient S)] [DecidableEq (Quotient S)]
     (hcard : 2 ≤ Fintype.card (Quotient S)) :
