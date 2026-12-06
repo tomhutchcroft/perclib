@@ -324,6 +324,48 @@ private theorem strict_diameter_quotient_card_ge_two {X : Type*} [MetricSpace X]
   have hcard : 2 ≤ Fintype.card (Quotient S) := by omega
   simpa [S] using hcard
 
+private theorem exists_two_class_union_partition {α : Type*} [Fintype α] [DecidableEq α]
+    (S : Setoid α) [Fintype (Quotient S)] [DecidableEq (Quotient S)]
+    (hcard : 2 ≤ Fintype.card (Quotient S)) :
+    ∃ P Q : Finset α,
+      P ∪ Q = Finset.univ ∧ Disjoint P Q ∧ P.Nonempty ∧ Q.Nonempty ∧
+      (∀ x y : α, S.r x y → (x ∈ P ↔ y ∈ P)) ∧
+      (∀ x y : α, S.r x y → (x ∈ Q ↔ y ∈ Q)) := by
+  classical
+  have hlabelsCard : 1 < (Finset.univ : Finset (Quotient S)).card := by
+    simpa using (by omega : 1 < Fintype.card (Quotient S))
+  obtain ⟨a, b, ha, hb, hab⟩ :=
+    (Finset.one_lt_card_iff (s := (Finset.univ : Finset (Quotient S)))).mp hlabelsCard
+  let q : α → Quotient S := Quotient.mk S
+  let P : Finset α := Finset.univ.filter (fun x => q x = a)
+  let Q : Finset α := Finset.univ \ P
+  have hcover : P ∪ Q = Finset.univ := by
+    ext x
+    simp [Q]
+  have hPQ : Disjoint P Q := by
+    apply Finset.disjoint_left.mpr
+    intro x hxP hxQ
+    exact (Finset.mem_sdiff.mp hxQ).2 hxP
+  have hP : P.Nonempty := by
+    obtain ⟨x, hx⟩ := Quotient.mk_surjective a
+    exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩⟩
+  have hQ : Q.Nonempty := by
+    obtain ⟨x, hx⟩ := Quotient.mk_surjective b
+    refine ⟨x, Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, ?_⟩⟩
+    intro hxP
+    exact hab (hx.symm.trans (Finset.mem_filter.mp hxP).2).symm
+  have hPsat : ∀ x y : α, S.r x y → (x ∈ P ↔ y ∈ P) := by
+    intro x y hxy
+    have hqxy : q x = q y := Quotient.sound hxy
+    simp only [P, Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [hqxy]
+  have hQsat : ∀ x y : α, S.r x y → (x ∈ Q ↔ y ∈ Q) := by
+    intro x y hxy
+    have hPs := hPsat x y hxy
+    simp only [Q, Finset.mem_sdiff, Finset.mem_univ, true_and]
+    rw [hPs]
+  exact ⟨P, Q, hcover, hPQ, hP, hQ, hPsat, hQsat⟩
+
 /-- For three subsets covering a finite type, the sum of their three pairwise-union cardinalities
 is at least twice the cardinality of the whole type. -/
 theorem pairwise_union_card_bound {Q : Type*} [Fintype Q] [DecidableEq Q]
