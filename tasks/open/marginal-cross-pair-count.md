@@ -21,7 +21,8 @@ coordinatewise by R, belong to A and B, respectively.
 Prove that some real M ≥ 0 satisfies
 `∀ᶠ R in Filter.atTop, (((U R).product (W R)).card : ℝ) ≤ M * R ^ (2 * d)`.
 Allow either window to be empty. Use the `WithLp.toLp 2` identification
-of real coordinates as in `SeparatedKernelTruncation.lean`.
+of real coordinates from `tendsto_sum_marginal_cross_intensity_sub` in
+`MarginalCrossIntensity.lean`.
 
 ## Owned files
 
