@@ -23,31 +23,28 @@ coordinate. This gives both the exact fibre size and the corresponding fair-bit 
 
 namespace PercLib
 
-/-- Assignments on a finite index type that agree with a prescribed assignment on S
-are in bijection with assignments on the complement of S. -/
-def fairBitRestrictionEquivComplement {I : Type*} [Fintype I] (S : Finset I)
-    (a : I → Bool) :
-    {b : I → Bool // ∀ i ∈ S, b i = a i} ≃ (↑(Sᶜ) → Bool) where
-  toFun b i := b.1 i
-  invFun c := ⟨fun i => if h : i ∈ S then a i else c.1 ⟨i, by simpa using h⟩,
-    fun i hi => by simp [hi]⟩
-  left_inv b := by
-    apply Subtype.ext
-    funext i
-    by_cases hi : i ∈ S
-    · simp [hi, b.2 i hi]
-    · simp [hi]
-  right_inv c := by
-    funext i
-    simp [i.2]
-
 /-- The fibre of the restriction map over any Boolean assignment on S has
 2^(|I| - |S|) elements, including when S is empty or all of I. -/
 theorem fairBitRestriction_fiber_card {I : Type*} [Fintype I] [DecidableEq I]
     (S : Finset I) (a : I → Bool) :
     Fintype.card {b : I → Bool // ∀ i ∈ S, b i = a i} =
       2 ^ (Fintype.card I - S.card) := by
-  rw [Fintype.card_congr (fairBitRestrictionEquivComplement S a)]
+  let e : {b : I → Bool // ∀ i ∈ S, b i = a i} ≃ (↑(Sᶜ) → Bool) :=
+    { toFun := fun b i => b.1 i
+      invFun := fun c => ⟨fun i => if h : i ∈ S then a i else c.1 ⟨i, by simpa using h⟩,
+        fun i hi => by simp [hi]⟩
+      left_inv := by
+        intro b
+        apply Subtype.ext
+        funext i
+        by_cases hi : i ∈ S
+        · simp [hi, b.2 i hi]
+        · simp [hi]
+      right_inv := by
+        intro c
+        funext i
+        simp [i.2] }
+  rw [Fintype.card_congr e]
   simp only [Fintype.card_fun, Fintype.card_bool, Fintype.card_coe]
   rw [Finset.card_compl]
 
