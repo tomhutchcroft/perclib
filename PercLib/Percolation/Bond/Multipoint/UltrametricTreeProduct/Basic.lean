@@ -232,13 +232,28 @@ theorem pairwise_union_quotient_class_count_bound {α : Type*} [Fintype α] [Dec
     (s₁.image q) (s₂.image q) (s₃.image q) hcoverQ h₁Q h₂Q h₃Q hcard
   simpa [Finset.image_union, q] using hbound
 
+private theorem spanningTree_delete_edge_separates_of_mem_path {V : Type*}
+    [DecidableEq V] (T : SimpleGraph V) (hT : T.IsTree) {u v : V}
+    (p : T.Walk u v) (hp : p.IsPath)
+    (e : Sym2 V) (he : e ∈ p.edges) : ¬ (T.deleteEdges {e}).Reachable u v := by
+  induction e using Sym2.ind with
+  | h a b =>
+    intro hreach
+    obtain ⟨q, hqe⟩ := (T.reachable_deleteEdges_iff_exists_walk).mp hreach
+    have hEq : p = (q.toPath : T.Walk u v) :=
+      (hT.existsUnique_path u v).unique hp q.toPath.property
+    have he' : s(a, b) ∈ (q.toPath : T.Walk u v).edges := by
+      rw [← congrArg (fun r : T.Walk u v => r.edges) hEq]
+      exact he
+    exact hqe (q.edges_toPath_subset_edges he')
+
 private theorem spanningTree_exchange_edge {V : Type*} [Fintype V] [DecidableEq V]
     (T : SimpleGraph V) (u v : V) (e : Sym2 V)
     [Fintype T.edgeSet] [Fintype (T.deleteEdges {e}).edgeSet]
     (hT : T.IsTree)
     [Fintype ((T.deleteEdges {e}) ⊔ SimpleGraph.edge u v).edgeSet]
     (he : e ∈ T.edgeFinset) (hsep : ¬ (T.deleteEdges {e}).Reachable u v)
-    (hnotAdj : ¬ (T.deleteEdges {e}).Adj u v) (huv : u ≠ v) :
+    (huv : u ≠ v) :
     (T.deleteEdges {e} ⊔ SimpleGraph.edge u v).IsTree ∧
       (T.deleteEdges {e} ⊔ SimpleGraph.edge u v).edgeFinset =
         insert s(u, v) (T.edgeFinset.erase e) := by
@@ -249,6 +264,7 @@ private theorem spanningTree_exchange_edge {V : Type*} [Fintype V] [DecidableEq 
   have hac' : T'.IsAcyclic := by
     dsimp [T']
     exact hac.sup_edge_of_not_reachable hsep
+  have hnotAdj : ¬ (T.deleteEdges {e}).Adj u v := fun hadj => hsep hadj.reachable
   have hfs : T'.edgeFinset = insert s(u, v) (T.edgeFinset.erase e) := by
     dsimp [T']
     rw [(T.deleteEdges {e}).edgeFinset_sup_edge hnotAdj huv]
