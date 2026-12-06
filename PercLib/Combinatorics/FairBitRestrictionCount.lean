@@ -46,7 +46,8 @@ theorem fairBitRestriction_fiber_card {I : Type*} [Fintype I] [DecidableEq I]
       right_inv := by
         intro c
         funext i
-        simp }
+        have hi : (i : I) ∉ S := Finset.mem_compl.mp i.2
+        simp [hi] }
   rw [Fintype.card_congr e]
   simp only [Fintype.card_fun, Fintype.card_bool, Fintype.card_coe]
   rw [Finset.card_compl]
