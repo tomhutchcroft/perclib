@@ -969,6 +969,19 @@ private theorem gluedBlockParent_sweep_factor_product_eq {X α β : Type*}
   have hprod := prod_fiber_roots cls root hrootClass D g f hfac
   simpa only [f, g, D] using hprod
 
+private theorem iterate_coe_parent_eq {α : Type*} (P : α → Prop)
+    [DecidablePred P] (p : {x : α // P x} → {x : α // P x}) (pA : α → α)
+    (hp : ∀ x : {x : α // P x}, pA x = (p x : α)) :
+    ∀ n (x : {x : α // P x}),
+      pA^[n] (x : α) = ((p^[n] x : {x : α // P x}) : α) := by
+  intro n
+  induction n with
+  | zero => intro x; rfl
+  | succ n ih =>
+    intro x
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
+    rw [hp x, ih (p x)]
+
 
 private theorem reachable_in_induce_of_walk {V : Type*} (H T : SimpleGraph V)
     (P : V → Prop) [DecidablePred P]
