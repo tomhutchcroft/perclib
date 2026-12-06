@@ -45,7 +45,7 @@ theorem fairBitEvent_probability {I : Type*} [Fintype I] [DecidableEq I]
     (ProbabilityTheory.uniformOn Set.univ (E : Set (I → Bool))).toReal =
       (E.card : ℝ) / 2 ^ Fintype.card I := by
   rw [fairBitEvent_uniformOn_univ, ENNReal.toReal_div]
-  simp only [ENNReal.toReal_natCast, Nat.cast_pow, Nat.cast_ofNat]
+  simp only [ENNReal.toReal_natCast, ENNReal.toReal_pow, Nat.cast_pow, Nat.cast_ofNat]
 
 /-- The probability of a finite event on a fair-bit space is never one third. -/
 theorem fairBitEvent_uniformOn_univ_ne_one_third {I : Type*} [Fintype I]
