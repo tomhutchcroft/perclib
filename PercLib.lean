@@ -231,6 +231,7 @@ public import PercLib.Models.LongRange.HighTemperatureDerivative
 public import PercLib.Models.LongRange.I41BinomialRestIndex
 public import PercLib.Models.LongRange.InfiniteVolumeRusso
 public import PercLib.Models.LongRange.LatticeConvolution
+public import PercLib.Models.LongRange.MarginalBondProbabilityError
 public import PercLib.Models.LongRange.MarginalCrossIntensity
 public import PercLib.Models.LongRange.MassTransportI41
 public import PercLib.Models.LongRange.MomentCorner
