@@ -1968,6 +1968,56 @@ private theorem minimum_tree_induce_strict_diameter_block_isTree {X : Type*}
     exact reachable_in_induce_of_walk H T P hEdge hBlock w x.property y.property
   exact ⟨hconn, hT.isAcyclic.induce _⟩
 
+private theorem induced_strict_diameter_block_path_edges_le {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hDpos : 0 < Metric.diam (A : Set X))
+    {T : SimpleGraph A} [Fintype T.edgeSet] (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A) ≤
+      ∏ e ∈ T'.edgeFinset, ultrametricTreeEdgeLength (e : Sym2 A))
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) (t : ℝ) (ht : 0 ≤ t)
+    {x y : {x : A // Quotient.mk _ x = q}}
+    (p : (T.induce {x : A | Quotient.mk _ x = q}).Walk x y) (hp : p.IsPath)
+    (hxy : dist (x.val : X) y.val ≤ t) :
+    ∀ e ∈ p.edges,
+      Sym2.lift ⟨fun x y : {x : A // Quotient.mk _ x = q} => dist (x.val : X) y.val,
+        fun _ _ => dist_comm _ _⟩ e ≤ t := by
+  classical
+  let P : Set A := {x | Quotient.mk _ x = q}
+  let H := T.induce P
+  let f : H →g T := {
+    toFun := fun x => x.val
+    map_rel' := by intro u v huv; exact huv }
+  have hf : Function.Injective f := by
+    intro u v huv
+    exact Subtype.ext huv
+  have hp' : (p.map f).IsPath := hp.map hf
+  have hxy' : dist ((f x : A) : X) (f y : A) ≤ t := by
+    change dist (x.val : X) y.val ≤ t
+    exact hxy
+  have hpath := (minimum_product_tree_path_threshold_iff hT hmin hUltra t ht
+    (p.map f) hp').mp hxy'
+  intro e he
+  have he' : Sym2.map f e ∈ (p.map f).edges := by
+    rw [SimpleGraph.Walk.edges_map, List.mem_map]
+    exact ⟨e, he, rfl⟩
+  have hlen := hpath (Sym2.map f e) he'
+  have hmap : Sym2.lift ⟨fun x y : A => dist (x : X) y,
+        fun _ _ => dist_comm _ _⟩ (Sym2.map f e) =
+      Sym2.lift ⟨fun x y : {x : A // Quotient.mk _ x = q} => dist (x.val : X) y.val,
+        fun _ _ => dist_comm _ _⟩ e := by
+    refine Sym2.inductionOn (f := fun e : Sym2 {x : A // Quotient.mk _ x = q} =>
+      Sym2.lift ⟨fun x y : A => dist (x : X) y,
+        fun _ _ => dist_comm _ _⟩ (Sym2.map f e) =
+      Sym2.lift ⟨fun x y : {x : A // Quotient.mk _ x = q} => dist (x.val : X) y.val,
+        fun _ _ => dist_comm _ _⟩ e) e ?_
+    intro u v
+    simp only [Sym2.map_mk]
+    rfl
+  simpa [hmap] using hlen
+
 private noncomputable def ultrametricLiftFinset {X : Type*} [DecidableEq X] {A B : Finset X}
     (_hBA : B ⊆ A) : Finset A := by
   classical
