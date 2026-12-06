@@ -15,7 +15,7 @@ Formalize the lazification step in the covariance Green asymptotic (wiki 02EB). 
 
 ## Target
 
-Write `δ` for the indicator of the group identity. For a kernel `p : Γ → ℝ≥0∞` on a group, set `q = (1/2) • (δ + p)` pointwise, where the scalar is in `ℝ≥0∞`. Use the convolution powers in `DiscreteConvolution.lean`, with zeroth power `δ`. Prove, for each natural number n and each x,
+Write `δ` for the indicator of the group identity. For a kernel `p : Γ → ℝ≥0∞` on a group, set `q = (1/2) • (δ + p)` pointwise, where the scalar is in `ℝ≥0∞`. Use the `Nat.rec` convolution-power recursion in `convPow_add` from `DiscreteConvolution.lean`, with zeroth power `δ`. Prove, for each natural number n and each x,
 
 $$
 q^{*n}(x)=\sum_{k=0}^{n}\bigl(\tbinom{n}{k}(1/2)^n\bigr)p^{*k}(x).
@@ -33,12 +33,12 @@ First prove the finite binomial formula by induction, using the convolution unit
 
 ## Owned files
 
-Create `PercLib/Analysis/LazyGreenTransfer.lean`. Add its root import and move this task to `tasks/done/`.
+New `PercLib/Analysis/LazyGreenTransfer.lean`. Add its root import and move this task to `tasks/done/`.
 
 ## Allowed inputs
 
 - `PercLib/Analysis/DiscreteConvolution.lean` (the recursion, `conv_indicator_one`, `convPow_add`, and nonnegative convolution).
-- `Mathlib/Analysis/SpecificLimits/Normed.lean` and Mathlib's `ENNReal` series API.
+- [Pinned Mathlib coefficient series](https://github.com/leanprover-community/mathlib4/blob/fc4f59e577feb1a4956671bc04ac18aaaf8cd842/Mathlib/Analysis/SpecificLimits/Normed.lean#L587-L593) and Mathlib's `ENNReal` series API.
 - [Branching random walk, 02EB](../../wiki/articles/branching-random-walk.md#tag-02EB), through the lazification calculation.
 
 ## Stop condition
