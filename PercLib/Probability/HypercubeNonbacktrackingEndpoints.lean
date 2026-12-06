@@ -87,6 +87,21 @@ theorem hypercubeNonbacktrackingEndpointCount_relabel {m n : ℕ}
   rw [hypercubeNonbacktrackingEndpointCount, hypercubeNonbacktrackingEndpointCount]
   exact Fintype.card_congr e.symm
 
+/-- The Hamming weight of a parity endpoint. -/
+def hypercubeEndpointWeight {m : ℕ} (x : Fin m → ZMod 2) : ℕ :=
+  (Finset.univ.filter fun i : Fin m => x i = 1).card
+
+/-- For a fixed previous coordinate, the possible downward flips form a subset of the
+coordinates currently equal to one, so there are at most `h` of them at endpoint weight `h`. -/
+theorem hypercube_downward_coordinates_card_le_weight {m : ℕ}
+    (x : Fin m → ZMod 2) (last : Fin m) :
+    (Finset.univ.filter fun i : Fin m => x i = 1 ∧ i ≠ last).card ≤
+      hypercubeEndpointWeight x := by
+  unfold hypercubeEndpointWeight
+  apply Finset.card_le_card
+  intro i hi
+  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2.1⟩
+
 private def hypercubeWordTwo {m : ℕ} (a b : Fin m) : Fin 2 → Fin m :=
   fun k => if k = 0 then a else b
 
