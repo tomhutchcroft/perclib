@@ -734,6 +734,7 @@ public import PercLib.Probability.HigherCorrelation.Defs
 public import PercLib.Probability.HigherCorrelation.Polarization
 public import PercLib.Probability.IntegratedLowerTail
 public import PercLib.Probability.InvariantTrace
+public import PercLib.Probability.JointUpperTailSlices
 public import PercLib.Probability.KilledGreen
 public import PercLib.Probability.LaplaceTail
 public import PercLib.Probability.LaplaceTailIntegral
