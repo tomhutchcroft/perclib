@@ -36,6 +36,7 @@ public import PercLib.Analysis.LatticeFourier.Defs
 public import PercLib.Analysis.LatticePowerSums
 public import PercLib.Analysis.LatticeStepCovariance
 public import PercLib.Analysis.LatticeStepExponentialTilt
+public import PercLib.Analysis.LatticeStepFourierStrictModulus
 public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
 public import PercLib.Analysis.LogCorrectedKillingAsymptotics
@@ -384,6 +385,7 @@ public import PercLib.Percolation.Bond.ClusterMassTransport
 public import PercLib.Percolation.Bond.ClusterMoments
 public import PercLib.Percolation.Bond.ClusterPartition
 public import PercLib.Percolation.Bond.ClusterTails
+public import PercLib.Percolation.Bond.CoalescentMomentEquations.Defs
 public import PercLib.Percolation.Bond.ConditionalSeparatedDirectEdges
 public import PercLib.Percolation.Bond.ConnectionDistance.Defs
 public import PercLib.Percolation.Bond.ConnectionKernel
@@ -660,6 +662,7 @@ public import PercLib.Probability.BranchingRandomWalkMoment
 public import PercLib.Probability.BranchingWalkCollisions
 public import PercLib.Probability.BranchingWalkSecondOccupation
 public import PercLib.Probability.CapMoment
+public import PercLib.Probability.CharFunApproximation
 public import PercLib.Probability.Characterization
 public import PercLib.Probability.ChiSquareDeterminacy
 public import PercLib.Probability.ChiSquareLimit
