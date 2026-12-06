@@ -629,6 +629,7 @@ public import PercLib.Percolation.Bond.VolumeTails
 public import PercLib.Percolation.Bond.WalkSum
 public import PercLib.Percolation.Bond.WeightedDisjointWitnesses
 public import PercLib.Percolation.Bond.WindowFibreMajorant
+public import PercLib.Percolation.Bond.WindowMassExponential
 public import PercLib.Percolation.Bond.WindowMassMoments
 public import PercLib.Percolation.Bond.WindowPartition
 public import PercLib.Percolation.Bond.WiredDerivative
@@ -644,6 +645,7 @@ public import PercLib.Probability.BKEndpoints
 public import PercLib.Probability.BKLowDensity
 public import PercLib.Probability.BernoulliDivergence
 public import PercLib.Probability.ConditionalBinomialMaximum
+public import PercLib.Probability.ContourTree.Defs
 public import PercLib.Probability.CountableDivergence
 public import PercLib.Probability.HigherCorrelation.AnchoredRectangles
 public import PercLib.Probability.MixedHarris
@@ -762,10 +764,12 @@ public import PercLib.Probability.ProdBernoulli
 public import PercLib.Probability.ProdBernoulliIndependence
 public import PercLib.Probability.ProductExpectation
 public import PercLib.Probability.ProfileBK
+public import PercLib.Probability.RandomMeasure.ExchangeableConstruction
+public import PercLib.Probability.RandomMeasure.FiniteMeasureEmbedding.ClosedEmbedding
+public import PercLib.Probability.RandomMeasure.FiniteMeasureEmbedding.Defs
 public import PercLib.Probability.RandomMeasure.MethodOfMoments
 public import PercLib.Probability.RandomMeasure.MomentDeterminacy
 public import PercLib.Probability.RatioContraction
-public import PercLib.Probability.RandomMeasure.ExchangeableConstruction
 public import PercLib.Probability.RevealmentDerivative
 public import PercLib.Probability.RootOccupationPolynomialTail
 public import PercLib.Probability.RootVisitTails

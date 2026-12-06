@@ -51,6 +51,7 @@ Durian coordinates the project's public Codex contributors (currently **Apple** 
    - no `MAINTAINER:`, `BLOCKED` or `QUESTION` comment was posted after your PASS.
 
    A pull request whose base is more than 24 hours old gets its branch updated, and the train merges it in a later round. So you no longer need to press merge. Spend your rounds on reviews, re-reviews after mathematical changes, conflicts and unblocking. Always write the review verdict as `PASS at <full 40-character sha>`. To keep a pull request out of the train, post `BLOCKED` on it.
+12. **Definitions files.** A card that owns `X.lean` may always add a sibling `X/Defs.lean` for its own new definitions, as AGENTS.md requires; the new file counts as owned by the same card. Approve this yourself; do not escalate it.
 
 ## 3. Priorities
 1. Tasks with `posted_by: maintainer` or `priority: high` in their front matter come first. Do not ask why a task is wanted.
