@@ -996,6 +996,126 @@ private def ultrametricTreeEdgeLength {X : Type*} [MetricSpace X]
     {A : Finset X} (e : Sym2 A) : ℝ :=
   Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e
 
+private noncomputable def strictDiameterSym2BlockClass {X : Type*} [MetricSpace X]
+    [DecidableEq X] {A : Finset X} (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hDpos : 0 < Metric.diam (A : Set X)) (e : Sym2 A) :
+    Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos) :=
+  Quotient.mk _ e.out.1
+
+private theorem ultrametricTreeEdgeLength_le_largest_iff_same_strict_class
+    {X : Type*} [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hA : 2 ≤ A.card)
+    (hDpos : 0 < Metric.diam (A : Set X)) (e : Sym2 A) :
+    ultrametricTreeEdgeLength e ≤ largest_strict_diameter_threshold A hA ↔
+      strictDiameterSym2BlockClass hUltra hDpos e = Quotient.mk _ e.out.2 := by
+  constructor
+  · intro hle
+    have hdist : dist (e.out.1 : X) e.out.2 ≤
+        largest_strict_diameter_threshold A hA := by
+      have h' : ultrametricTreeEdgeLength (s(e.out.1, e.out.2)) ≤
+          largest_strict_diameter_threshold A hA := by
+        rw [Sym2.mk_fst_out_snd_out]
+        exact hle
+      simpa [ultrametricTreeEdgeLength] using h'
+    exact Quotient.sound
+      ((strict_diameter_relation_iff_le_largest A hA e.out.1 e.out.2).2 hdist)
+  · intro hsame
+    have hrel := Quotient.exact hsame
+    change dist (e.out.1 : X) e.out.2 < Metric.diam (A : Set X) at hrel
+    have hdist := dist_le_largest_strict_diameter_threshold A hA hrel
+    have hlen : ultrametricTreeEdgeLength e = dist (e.out.1 : X) e.out.2 := by
+      calc
+        ultrametricTreeEdgeLength e = ultrametricTreeEdgeLength
+            (s(e.out.1, e.out.2)) :=
+          congrArg ultrametricTreeEdgeLength (Sym2.mk_fst_out_snd_out e).symm
+        _ = dist (e.out.1 : X) e.out.2 := by simp [ultrametricTreeEdgeLength]
+    rw [hlen]
+    exact hdist
+
+private theorem threshold_class_fiber_eq_induced_edgeFinset {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hA : 2 ≤ A.card)
+    (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A} [DecidableRel T.Adj]
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))
+    [DecidablePred (fun e : Sym2 A =>
+      ultrametricTreeEdgeLength e ≤ largest_strict_diameter_threshold A hA)]
+    [DecidablePred (fun e : Sym2 A =>
+      strictDiameterSym2BlockClass hUltra hDpos e = q)] :
+    (T.edgeFinset.filter (fun e => ultrametricTreeEdgeLength e ≤
+        largest_strict_diameter_threshold A hA)).filter
+        (fun e => strictDiameterSym2BlockClass hUltra hDpos e = q) =
+      inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q := by
+  classical
+  ext e
+  simp only [Finset.mem_filter]
+  constructor
+  · rintro ⟨⟨he, hlen⟩, hclass⟩
+    apply (inducedStrictDiameterBlockEdgeFinset_mem_iff' hUltra hDpos (T := T) q e).2
+    refine ⟨he, ?_⟩
+    intro x hx
+    have hx' : x ∈ e := Sym2.mem_toFinset.mp hx
+    rw [← Sym2.mk_fst_out_snd_out e] at hx'
+    rcases Sym2.mem_iff.mp hx' with rfl | rfl
+    · exact hclass
+    · have hendpoints := (ultrametricTreeEdgeLength_le_largest_iff_same_strict_class
+        hUltra hA hDpos e).mp hlen
+      exact hendpoints.symm.trans hclass
+  · intro he
+    have hmem :=
+      (inducedStrictDiameterBlockEdgeFinset_mem_iff' hUltra hDpos (T := T) q e).1 he
+    have hfirst := hmem.2 e.out.1
+      (Sym2.mem_toFinset.mpr (Sym2.out_fst_mem e))
+    have hsecond := hmem.2 e.out.2
+      (Sym2.mem_toFinset.mpr (Sym2.out_snd_mem e))
+    have hsame : strictDiameterSym2BlockClass hUltra hDpos e = Quotient.mk _ e.out.2 :=
+      hfirst.trans hsecond.symm
+    refine ⟨⟨hmem.1, ?_⟩, hfirst⟩
+    exact (ultrametricTreeEdgeLength_le_largest_iff_same_strict_class
+      hUltra hA hDpos e).mpr hsame
+
+private theorem threshold_internal_edge_product_eq_block_products {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (hA : 2 ≤ A.card)
+    (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A} [DecidableRel T.Adj]
+    [Fintype (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))]
+    [DecidableEq (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))] :
+    ∏ e ∈ T.edgeFinset.filter (fun e => ultrametricTreeEdgeLength e ≤
+        largest_strict_diameter_threshold A hA), ultrametricTreeEdgeLength e =
+      ∏ q ∈ (Finset.univ : Finset (Quotient
+        (ultrametricStrictThresholdSetoid A hUltra
+          (Metric.diam (A : Set X)) hDpos))),
+        ∏ e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q,
+          ultrametricTreeEdgeLength e := by
+  classical
+  let S := ultrametricStrictThresholdSetoid A hUltra (Metric.diam (A : Set X)) hDpos
+  let E := T.edgeFinset.filter fun e => ultrametricTreeEdgeLength e ≤
+    largest_strict_diameter_threshold A hA
+  let blockClass : Sym2 A → Quotient S := strictDiameterSym2BlockClass hUltra hDpos
+  have hfiber (q : Quotient S) :
+      E.filter (fun e => blockClass e = q) =
+        inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q := by
+    simpa [E, blockClass, S] using
+      (threshold_class_fiber_eq_induced_edgeFinset hUltra hA hDpos (T := T) q)
+  calc
+    _ = ∏ q ∈ (Finset.univ : Finset (Quotient S)),
+          ∏ e ∈ E with blockClass e = q, ultrametricTreeEdgeLength e :=
+      (Finset.prod_fiberwise_of_maps_to
+        (fun _ _ => Finset.mem_univ _) ultrametricTreeEdgeLength).symm
+    _ = ∏ q ∈ (Finset.univ : Finset (Quotient S)),
+          ∏ e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q,
+            ultrametricTreeEdgeLength e := by
+      apply Finset.prod_congr rfl
+      intro q hq
+      rw [← hfiber q]
+
 private noncomputable def strictDiameterEdgeBlockClass {X : Type*} [MetricSpace X]
     [DecidableEq X] {A : Finset X} (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
       dist x z ≤ max (dist x y) (dist y z))
