@@ -138,6 +138,44 @@ private theorem ultrametricThresholdList_le_diam {X : Type*} [MetricSpace X]
   · rcases Finset.mem_singleton.mp ht with rfl
     exact le_rfl
 
+private theorem threshold_rank_card_eq_value_card {F : Type*} [Fintype F]
+    {L : List ℝ} (hSorted : L.SortedLT) (w : F → ℝ) (hmem : ∀ f, w f ∈ L)
+    {i : ℕ} (hi : i < L.length) :
+    Fintype.card {f : F // L.idxOf (w f) ≤ i} =
+      Fintype.card {f : F // w f ≤ L.get ⟨i, hi⟩} := by
+  classical
+  let rank (f : F) : Fin L.length :=
+    ⟨L.idxOf (w f), List.idxOf_lt_length_iff.mpr (hmem f)⟩
+  have hval (f : F) : L.get (rank f) = w f := by
+    simp [rank]
+  have hpred (f : F) : rank f ≤ ⟨i, hi⟩ ↔ w f ≤ L.get ⟨i, hi⟩ := by
+    constructor
+    · intro h
+      simpa only [hval] using hSorted.strictMono_get.monotone h
+    · intro h
+      apply hSorted.strictMono_get.le_iff_le.mp
+      simpa only [hval] using h
+  let e : {f : F // L.idxOf (w f) ≤ i} ≃ {f : F // w f ≤ L.get ⟨i, hi⟩} :=
+    Equiv.subtypeEquivRight (fun f => hpred f)
+  exact Fintype.card_congr e
+
+/-- For a sorted list of thresholds, the logarithmic factor sum is weighted by the number of
+factors whose values are at most the current threshold. -/
+theorem log_factor_sum_eq_list_value_threshold_sum {F : Type*} [Fintype F]
+    (L : List ℝ) (hSorted : L.SortedLT) (R : ℝ) (w : F → ℝ)
+    (hmem : ∀ f, w f ∈ L) :
+    Finset.sum Finset.univ (fun f : F => Real.log R - Real.log (w f)) =
+      Finset.sum (Finset.Ico 0 L.length) (fun i =>
+        ((Fintype.card {f : F // w f ≤ L.getD i R} : ℝ) *
+          (Real.log (L.getD (i + 1) R) - Real.log (L.getD i R)))) := by
+  rw [log_factor_sum_eq_list_threshold_increment_sum L R w hmem]
+  apply Finset.sum_congr rfl
+  intro i hi
+  have hi' : i < L.length := (Finset.mem_Ico.mp hi).2
+  rw [List.getD_eq_getElem (l := L) (d := R) hi']
+  rw [threshold_rank_card_eq_value_card hSorted w hmem hi']
+  simp only [List.get_eq_getElem]
+
 /-- On a finite subset satisfying the ultrametric inequality, being at distance at most a
 nonnegative threshold is an equivalence relation. -/
 theorem dist_le_equivalence_of_ultrametric_on_finset {X : Type*} [MetricSpace X]
