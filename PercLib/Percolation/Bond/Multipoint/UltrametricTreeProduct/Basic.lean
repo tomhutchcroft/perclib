@@ -3489,4 +3489,37 @@ private theorem product_lower_bound_of_factor_log_identities
   exact product_lower_bound_of_three_factor_gap_bound D p12 p23 p31 p hcount
     hdeficit hp12 hp23 hp31 hp
 
+private theorem threePartDistance_le_of_pairwise_product_identity
+    {X : Type*} [MetricSpace X] [DecidableEq X] {A P Q R : Finset X}
+    (hA : 3 ≤ A.card) (hPA : P ⊆ A) (hQA : Q ⊆ A) (hRA : R ⊆ A)
+    (hcover : (P ∪ Q) ∪ R = A) (hPQ : Disjoint P Q) (hQR : Disjoint Q R)
+    (hRP : Disjoint R P) (hP : P.Nonempty) (hQ : Q.Nonempty) (hR : R.Nonempty)
+    (r12 r23 r31 rA : ℝ)
+    (h12 : threePartDistance (P ∪ Q) = r12)
+    (h23 : threePartDistance (Q ∪ R) = r23)
+    (h31 : threePartDistance (R ∪ P) = r31)
+    (hprod : r12 * r23 * r31 = rA ^ 2) (hrA : 0 ≤ rA) :
+    threePartDistance A ≤ rA := by
+  have hRdiff : A \ (P ∪ Q) = R := by
+    ext x
+    constructor
+    · intro hx
+      rcases Finset.mem_sdiff.mp hx with ⟨hxA, hxnot⟩
+      have hxcover : x ∈ (P ∪ Q) ∪ R := by simpa [hcover] using hxA
+      rcases Finset.mem_union.mp hxcover with hpq | hr
+      · exact (hxnot hpq).elim
+      · exact hr
+    · intro hx
+      apply Finset.mem_sdiff.mpr
+      refine ⟨hRA hx, ?_⟩
+      intro hpq
+      rcases Finset.mem_union.mp hpq with hp | hq
+      · exact Finset.disjoint_left.mp hRP hx hp
+      · exact Finset.disjoint_left.mp hQR hq hx
+  have hrec := threePartDistance_le_of_partition (A := A) hA hPA hQA hPQ hP hQ
+    (by rw [hRdiff]; exact hR)
+  rw [hRdiff] at hrec
+  rw [h12, h23, h31, hprod, Real.sqrt_sq hrA] at hrec
+  exact hrec
+
 end PercLib.Percolation.Bond
