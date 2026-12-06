@@ -363,4 +363,49 @@ private theorem min_product_path_edges_le_dist {X : Type*} [MetricSpace X]
     simpa [T', hex.2] using hprodlt
   exact (not_lt_of_ge (hmin T' htree')) hprodlt'
 
+/-- If every edge of a walk in a finite ultrametric has length at most `t`, then its endpoints
+are at distance at most `t`. -/
+theorem ultrametric_dist_le_of_walk_edges_le {X : Type*} [MetricSpace X]
+    (A : Finset X) (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (t : ℝ) (ht : 0 ≤ t)
+    {T : SimpleGraph A} {x y : A} (p : T.Walk x y)
+    (hedge : ∀ e ∈ p.edges,
+      Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤ t) :
+    dist (x : X) y ≤ t := by
+  induction p with
+  | nil => simpa using ht
+  | @cons u v w huv q ih =>
+    have hfirst := hedge s(u, v) (by simp)
+    have htail : ∀ e ∈ q.edges,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤ t := by
+      intro e he
+      exact hedge e (by simp [he])
+    have hrest := ih htail
+    exact (hUltra u u.2 v v.2 w w.2).trans
+      (max_le_iff.mpr ⟨by simpa using hfirst, hrest⟩)
+
+/-- On a minimum-product tree in an ultrametric, an edge on the unique path between two vertices
+has length at most the distance between those vertices. Conversely, if all path edges are at most
+`t`, then ultrametricity bounds the endpoint distance by `t`. -/
+theorem minimum_product_tree_path_threshold_iff {X : Type*} [MetricSpace X]
+    {A : Finset X} {T : SimpleGraph A} [Fintype T.edgeSet] (hT : T.IsTree)
+    (hmin : ∀ (T' : SimpleGraph A) [Fintype T'.edgeSet], T'.IsTree →
+      ∏ e ∈ T.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤
+      ∏ e ∈ T'.edgeFinset,
+        Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z)) (t : ℝ) (ht : 0 ≤ t)
+    {x y : A} (p : T.Walk x y) (hp : p.IsPath) :
+    (dist (x : X) y ≤ t) ↔ ∀ e ∈ p.edges,
+      Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e ≤ t := by
+  constructor
+  · intro hxy e he
+    classical
+    have hdelete : Fintype (T.deleteEdges {e}).edgeSet := Fintype.ofFinite _
+    have hadd : Fintype (T.deleteEdges {e} ⊔ SimpleGraph.edge x y).edgeSet :=
+      Fintype.ofFinite _
+    exact (min_product_path_edges_le_dist hT hmin x y e p hp he).trans hxy
+  · exact ultrametric_dist_le_of_walk_edges_le A hUltra t ht p
+
 end PercLib.Percolation.Bond
