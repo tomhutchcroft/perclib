@@ -113,6 +113,44 @@ theorem finpartition_of_block_incidence {κ : Type*} [Fintype κ]
     rcases Finset.mem_image.mp hempty with ⟨j, -, h⟩
     exact (hne j).ne_empty h
 
+/-- Under the square-free incidence condition, distinct tuple indices select
+distinct blocks. -/
+theorem block_injective_of_incidence {κ : Type*} [Fintype κ]
+    (B : κ → Finset ι) (s : Finset ι)
+    (hB : ∀ j, B j ⊆ s) (hne : ∀ j, (B j).Nonempty)
+    (hinc : (∑ j, Finsupp.indicator (B j) (fun _ _ => 1)) =
+      Finsupp.indicator s (fun _ _ => 1)) :
+    Function.Injective B := by
+  classical
+  intro j j' hEq
+  by_contra hne'
+  obtain ⟨x, hx⟩ := hne j
+  have hxs : x ∈ s := hB j hx
+  have hcard := (block_incidence_eq_indicator_iff B s).mp hinc x
+  simp only [hxs, ite_true] at hcard
+  obtain ⟨j₀, hj₀⟩ := Finset.card_eq_one.mp hcard
+  have hjmem : j ∈ Finset.univ.filter fun i => x ∈ B i :=
+    Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩
+  have hj'mem : j' ∈ Finset.univ.filter fun i => x ∈ B i :=
+    Finset.mem_filter.mpr ⟨Finset.mem_univ _, hEq ▸ hx⟩
+  rw [hj₀] at hjmem hj'mem
+  have hj : j = j₀ := Finset.mem_singleton.mp hjmem
+  have hj' : j' = j₀ := Finset.mem_singleton.mp hj'mem
+  exact hne' (hj.trans hj'.symm)
+
+/-- Consequently, the image of an incident tuple has one part per tuple index. -/
+theorem card_image_of_block_incidence {κ : Type*} [Fintype κ]
+    (B : κ → Finset ι) (s : Finset ι)
+    (hB : ∀ j, B j ⊆ s) (hne : ∀ j, (B j).Nonempty)
+    (hinc : (∑ j, Finsupp.indicator (B j) (fun _ _ => 1)) =
+      Finsupp.indicator s (fun _ _ => 1)) :
+    (Finset.univ.image B).card = Fintype.card κ := by
+  classical
+  change (Finset.univ.image B).card = (Finset.univ : Finset κ).card
+  rw [Finset.card_image_iff]
+  intro j _ j' _ h
+  exact block_injective_of_incidence B s hB hne hinc h
+
 end PercLib
 
 end
