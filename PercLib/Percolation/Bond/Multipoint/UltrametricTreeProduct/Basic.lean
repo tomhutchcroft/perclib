@@ -1711,6 +1711,55 @@ private theorem pairwise_union_class_image_count_eq_of_saturated_partition
     hcoverQ hPQ' hQR' hRP' hP' hQ' hR'
   simpa [s₁, s₂, s₃, q, Finset.image_union, Finset.card_univ] using hcount
 
+private theorem adjusted_pairwise_count_eq_of_middle_merge {Q : Type*} [Fintype Q]
+    [DecidableEq Q] (s₁₂ s₂₃ s₃₁ : Finset Q)
+    (h₁₂ : s₁₂.card = 1) (h₂₃ : s₂₃ = Finset.univ) (h₃₁ : s₃₁ = Finset.univ) :
+    (if s₁₂.card = 1 then 0 else s₁₂.card) +
+      (if s₂₃.card = 1 then 0 else s₂₃.card) +
+      (if s₃₁.card = 1 then 0 else s₃₁.card) =
+      2 * (if (Finset.univ : Finset Q).card = 1 then 0
+        else (Finset.univ : Finset Q).card) := by
+  rw [h₁₂, h₂₃, h₃₁]
+  by_cases hcard : (Finset.univ : Finset Q).card = 1
+  · simp [hcard]
+  · simp
+    omega
+
+private theorem quotient_image_card_eq_one_of_related {α : Type*} [DecidableEq α]
+    (S : Setoid α) [DecidableEq (Quotient S)] (B : Finset α) (hB : B.Nonempty)
+    (hrel : ∀ x ∈ B, ∀ y ∈ B, S.r x y) :
+    (B.image (Quotient.mk S)).card = 1 := by
+  classical
+  obtain ⟨b, hb⟩ := hB
+  have himage : B.image (Quotient.mk S) = {Quotient.mk S b} := by
+    ext z
+    constructor
+    · intro hz
+      rcases Finset.mem_image.mp hz with ⟨x, hx, rfl⟩
+      exact Finset.mem_singleton.mpr (Quotient.sound (hrel x hx b hb))
+    · intro hz
+      have hz' : z = Quotient.mk S b := Finset.mem_singleton.mp hz
+      subst z
+      exact Finset.mem_image.mpr ⟨b, hb, rfl⟩
+  rw [himage]
+  simp
+
+private theorem quotient_image_eq_univ_of_class_representatives {α : Type*}
+    [DecidableEq α] (S : Setoid α) [Fintype (Quotient S)]
+    [DecidableEq (Quotient S)] (A B : Finset α)
+    (hsurj : ∀ z : Quotient S, ∃ x ∈ A, Quotient.mk S x = z)
+    (hrep : ∀ x ∈ A, ∃ y ∈ B, S.r x y) :
+    B.image (Quotient.mk S) = Finset.univ := by
+  classical
+  ext z
+  constructor
+  · intro _
+    simp
+  · intro _
+    obtain ⟨x, hxA, hxz⟩ := hsurj z
+    obtain ⟨y, hyB, hxy⟩ := hrep x hxA
+    exact Finset.mem_image.mpr ⟨y, hyB, (Quotient.sound hxy).symm.trans hxz⟩
+
 /-- Any finite set with at least three elements admits a three-block partition whose adjusted
 pairwise-union counts sum exactly to twice its cardinality. -/
 private theorem exists_three_block_partition_adjusted_count_eq {Q : Type*} [Fintype Q]
