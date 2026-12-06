@@ -1623,6 +1623,63 @@ private def ultrametricTreeEdgeLength {X : Type*} [MetricSpace X]
     {A : Finset X} (e : Sym2 A) : ℝ :=
   Sym2.lift ⟨fun x y : A => dist (x : X) y, fun _ _ => dist_comm _ _⟩ e
 
+private theorem inducedStrictDiameterBlock_product_eq {X : Type*}
+    [MetricSpace X] [DecidableEq X] {A : Finset X}
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hDpos : 0 < Metric.diam (A : Set X)) {T : SimpleGraph A}
+    [DecidableRel T.Adj]
+    (q : Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) :
+    ∏ e ∈ (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)).edgeFinset,
+        ultrametricTreeEdgeLength (e : Sym2 (strictDiameterBlock A hUltra hDpos q)) =
+      ∏ e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q,
+        ultrametricTreeEdgeLength e := by
+  classical
+  let B := strictDiameterBlock A hUltra hDpos q
+  let i : B ↪ A := Function.Embedding.subtype fun x => x ∈ (B : Set A)
+  have hmap :
+      ((T.induce (B : Set A)).edgeFinset.map i.sym2Map) =
+        inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q := by
+    ext e
+    rw [Finset.mem_map]
+    constructor
+    · rintro ⟨e', he', rfl⟩
+      apply (inducedStrictDiameterBlockEdgeFinset_mem_iff' hUltra hDpos
+        (T := T) q (i.sym2Map e')).2
+      refine ⟨?_, ?_⟩
+      · rw [SimpleGraph.mem_edgeFinset, SimpleGraph.edgeSet_induce] at he'
+        exact SimpleGraph.mem_edgeFinset.mpr he'
+      · intro x hx
+        have hx' : x ∈ Sym2.map Subtype.val e' := Sym2.mem_toFinset.mp hx
+        obtain ⟨y, hy, rfl⟩ := Sym2.mem_map.mp hx'
+        exact (mem_strictDiameterBlock A hUltra hDpos q y.val).1 y.property
+    · intro he
+      have hmem :=
+        (inducedStrictDiameterBlockEdgeFinset_mem_iff' hUltra hDpos
+          (T := T) q e).1 he
+      induction e using Sym2.inductionOn with
+      | _ x y =>
+        rcases hmem with ⟨hT, hclass⟩
+        have hx : x ∈ B := by
+          apply (mem_strictDiameterBlock A hUltra hDpos q x).2
+          exact hclass x (by simp)
+        have hy : y ∈ B := by
+          apply (mem_strictDiameterBlock A hUltra hDpos q y).2
+          exact hclass y (by simp)
+        refine ⟨s(⟨x, hx⟩, ⟨y, hy⟩), ?_, rfl⟩
+        rw [SimpleGraph.mem_edgeFinset, SimpleGraph.edgeSet_induce]
+        change Sym2.map Subtype.val (s(⟨x, hx⟩, ⟨y, hy⟩)) ∈ T.edgeSet
+        simpa using (SimpleGraph.mem_edgeFinset.mp hT)
+  change ∏ e ∈ (T.induce (B : Set A)).edgeFinset,
+      ultrametricTreeEdgeLength (e : Sym2 B) = _
+  rw [← hmap, Finset.prod_map]
+  apply Finset.prod_congr rfl
+  intro e he
+  induction e using Sym2.inductionOn with
+  | _ x y => rfl
+
+
 private noncomputable def strictDiameterSym2BlockClass {X : Type*} [MetricSpace X]
     [DecidableEq X] {A : Finset X} (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
       dist x z ≤ max (dist x y) (dist y z))
@@ -1719,8 +1776,9 @@ private theorem threshold_internal_edge_product_eq_block_products {X : Type*}
       ∏ q ∈ (Finset.univ : Finset (Quotient
         (ultrametricStrictThresholdSetoid A hUltra
           (Metric.diam (A : Set X)) hDpos))),
-        ∏ e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q,
-          ultrametricTreeEdgeLength e := by
+        ∏ e ∈ (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)).edgeFinset,
+          ultrametricTreeEdgeLength
+            (e : Sym2 (strictDiameterBlock A hUltra hDpos q)) := by
   classical
   let S := ultrametricStrictThresholdSetoid A hUltra (Metric.diam (A : Set X)) hDpos
   let E := T.edgeFinset.filter fun e => ultrametricTreeEdgeLength e ≤
@@ -1742,6 +1800,13 @@ private theorem threshold_internal_edge_product_eq_block_products {X : Type*}
       apply Finset.prod_congr rfl
       intro q hq
       rw [← hfiber q]
+    _ = ∏ q ∈ (Finset.univ : Finset (Quotient S)),
+          ∏ e ∈ (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)).edgeFinset,
+            ultrametricTreeEdgeLength
+              (e : Sym2 (strictDiameterBlock A hUltra hDpos q)) := by
+      apply Finset.prod_congr rfl
+      intro q hq
+      exact (inducedStrictDiameterBlock_product_eq hUltra hDpos (T := T) q).symm
 
 private noncomputable def strictDiameterEdgeBlockClass {X : Type*} [MetricSpace X]
     [DecidableEq X] {A : Finset X} (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
@@ -2296,8 +2361,9 @@ private theorem strict_diameter_tree_product_eq_diameter_pow_mul_block_products
       ∏ q ∈ (Finset.univ : Finset (Quotient
         (ultrametricStrictThresholdSetoid A hUltra
           (Metric.diam (A : Set X)) hDpos))),
-        ∏ e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q,
-          ultrametricTreeEdgeLength e := by
+        ∏ e ∈ (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)).edgeFinset,
+          ultrametricTreeEdgeLength
+            (e : Sym2 (strictDiameterBlock A hUltra hDpos q)) := by
   classical
   let t := largest_strict_diameter_threshold A hA
   let S := ultrametricStrictThresholdSetoid A hUltra
@@ -2323,8 +2389,9 @@ private theorem strict_diameter_tree_product_eq_diameter_pow_mul_block_products
       (∏ e ∈ T.edgeFinset.filter (fun e => ultrametricTreeEdgeLength e ≤ t),
         ultrametricTreeEdgeLength e) =
       ∏ q ∈ (Finset.univ : Finset (Quotient S)),
-        ∏ e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q,
-          ultrametricTreeEdgeLength e := by
+        ∏ e ∈ (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)).edgeFinset,
+          ultrametricTreeEdgeLength
+            (e : Sym2 (strictDiameterBlock A hUltra hDpos q)) := by
     calc
       _ = ∏ e ∈ (@SimpleGraph.edgeFinset A T (SimpleGraph.fintypeEdgeSet T)).filter
           (fun e => ultrametricTreeEdgeLength e ≤ t), ultrametricTreeEdgeLength e := by
@@ -2343,8 +2410,11 @@ private theorem strict_diameter_tree_product_eq_diameter_pow_mul_block_products
     _ = (Metric.diam (A : Set X)) ^
           (Fintype.card (Quotient S) - 1) *
         ∏ q ∈ (Finset.univ : Finset (Quotient S)),
-          ∏ e ∈ inducedStrictDiameterBlockEdgeFinset hUltra hDpos (T := T) q,
-            ultrametricTreeEdgeLength e := by rw [hshort', hlong']; exact mul_comm _ _
+          ∏ e ∈ (T.induce (strictDiameterBlock A hUltra hDpos q : Set A)).edgeFinset,
+            ultrametricTreeEdgeLength
+              (e : Sym2 (strictDiameterBlock A hUltra hDpos q)) := by
+      rw [hshort', hlong']
+      exact mul_comm _ _
     _ = _ := rfl
 
 private theorem minimum_tree_induce_strict_diameter_block_isTree {X : Type*}
