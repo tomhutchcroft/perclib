@@ -29,16 +29,19 @@ public import PercLib.Analysis.IntegratedFourierDifferences
 public import PercLib.Analysis.InvariantPositiveOperatorSqrt
 public import PercLib.Analysis.InverseSquareBlock
 public import PercLib.Analysis.JordanProductIntegrals
+public import PercLib.Analysis.JordanProductSets
 public import PercLib.Analysis.LaplaceUniqueness
 public import PercLib.Analysis.LazyGreenTransfer
 public import PercLib.Analysis.LazyWalkThresholds
 public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.LatticeFourier.Defs
+public import PercLib.Analysis.LatticeFourier.PowerEnvelope
 public import PercLib.Analysis.LatticePowerSums
 public import PercLib.Analysis.LatticeStepCenteredLogMGF
 public import PercLib.Analysis.LatticeStepCovariance
 public import PercLib.Analysis.LatticeStepExponentialTilt
 public import PercLib.Analysis.LatticeStepFourierStrictModulus
+public import PercLib.Analysis.LatticeTiltFourierUniformGap
 public import PercLib.Analysis.LatticeTiltedConvolutionPowers
 public import PercLib.Analysis.LatticeTiltFourierNearZero
 public import PercLib.Analysis.Tags.LatticePowerSums
@@ -128,6 +131,7 @@ public import PercLib.Combinatorics.InvariantWeightTest
 public import PercLib.Combinatorics.MultigraphEarlierDegreeSum
 public import PercLib.Combinatorics.SAWGenerating
 public import PercLib.Combinatorics.ShortConnectorCycle
+public import PercLib.Combinatorics.SubcubicLeafPortTree
 public import PercLib.Combinatorics.Tags.BooleanCoefficients
 public import PercLib.Combinatorics.Tags.DFSPivot
 public import PercLib.Combinatorics.Tags.ForestConnections
@@ -232,7 +236,9 @@ public import PercLib.Models.LongRange.HighTemperatureDerivative
 public import PercLib.Models.LongRange.I41BinomialRestIndex
 public import PercLib.Models.LongRange.InfiniteVolumeRusso
 public import PercLib.Models.LongRange.LatticeConvolution
+public import PercLib.Models.LongRange.MarginalBondProbabilityError
 public import PercLib.Models.LongRange.MarginalCrossIntensity
+public import PercLib.Models.LongRange.MarginalCrossSquares
 public import PercLib.Models.LongRange.MassTransportI41
 public import PercLib.Models.LongRange.MomentCorner
 public import PercLib.Models.LongRange.MomentThreshold
@@ -250,6 +256,7 @@ public import PercLib.Models.LongRange.QuantileMoments
 public import PercLib.Models.LongRange.RestorationDerivative
 public import PercLib.Models.LongRange.RestorationDerivativeGeneral
 public import PercLib.Models.LongRange.RootIndependence
+public import PercLib.Models.LongRange.SeparatedKernelTruncation
 public import PercLib.Models.LongRange.SoftCutoff
 public import PercLib.Models.LongRange.Tags.BranchingRandomWalk
 public import PercLib.Models.LongRange.Tags.CutoffFamilies
