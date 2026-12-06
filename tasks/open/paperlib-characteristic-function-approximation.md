@@ -16,7 +16,7 @@ Port the reusable part of the PaperLib characteristic-function approximation too
 
 ## Target
 
-Use a finite-dimensional real inner product space with its Borel σ-algebra. For each index `n`, let `Y n` and `X j n` be a.e. measurable random variables on the same probability space at `n`. Assume that for every fixed `j`, `X j n` converges in distribution to `Z j` along the inner filter, and that `Z j` converges in distribution to `Z₀` along the outer filter. The laws of the `Z j` may also be on different probability spaces. As in the pinned source, the inner filter is countably generated and the outer filter is nontrivial.
+Use a finite-dimensional real inner product space with its Borel σ-algebra. For each index `n`, let `Y n` and `X j n` be a.e. measurable random variables on the same probability space at `n`. Assume that for every fixed `j`, `X j n` converges in distribution to `Z j` along the inner filter, and that `Z j` converges in distribution to `Z₀` along the outer filter. The variables `Z j` may likewise be defined on different probability spaces, with all laws on the same inner product space. As in the pinned source, the inner filter is countably generated and the outer filter is nontrivial.
 
 Prove convergence in distribution of `Y n` to `Z₀` under either of these two hypotheses, in separate theorems.
 
