@@ -2225,7 +2225,9 @@ private theorem exists_two_class_partition_with_nonsingleton_class {X : Type*}
     (hA : 3 ≤ A.card) :
     ∃ B C : Finset A,
       B ∪ C = Finset.univ ∧ Disjoint B C ∧ B.Nonempty ∧ C.Nonempty ∧ 2 ≤ B.card ∧
-      (∀ x ∈ B, ∀ y ∈ B, S.r x y) ∧ (∀ x ∈ C, ∀ y ∈ C, S.r x y) := by
+      (∀ x ∈ B, ∀ y ∈ B, S.r x y) ∧ (∀ x ∈ C, ∀ y ∈ C, S.r x y) ∧
+      (∀ x y, S.r x y → (x ∈ B ↔ y ∈ B)) ∧
+      (∀ x y, S.r x y → (x ∈ C ↔ y ∈ C)) := by
   classical
   have hlabelsCard : 1 < (Finset.univ : Finset (Quotient S)).card := by
     rw [Finset.card_univ, hquot]
@@ -2287,14 +2289,146 @@ private theorem exists_two_class_partition_with_nonsingleton_class {X : Type*}
     intro x hx y hy
     exact Quotient.exact (((Finset.mem_filter.mp hx).2).trans
       ((Finset.mem_filter.mp hy).2).symm)
+  have hBsat : ∀ x y, S.r x y → (x ∈ B ↔ y ∈ B) := by
+    intro x y hxy
+    have hqxy : q x = q y := Quotient.sound hxy
+    simp only [B, Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [hqxy]
+  have hCsat : ∀ x y, S.r x y → (x ∈ C ↔ y ∈ C) := by
+    intro x y hxy
+    have hqxy : q x = q y := Quotient.sound hxy
+    simp only [C, Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [hqxy]
   by_cases hBcard : 2 ≤ B.card
-  · exact ⟨B, C, hcover, hBC, hB, hC, hBcard, hBrel, hCrel⟩
+  · exact ⟨B, C, hcover, hBC, hB, hC, hBcard, hBrel, hCrel, hBsat, hCsat⟩
   · have hCcard : 2 ≤ C.card := by
       have hCpos : 0 < C.card := Finset.card_pos.mpr hC
       omega
     have hcover' : C ∪ B = Finset.univ := by
       simpa [Finset.union_comm] using hcover
-    exact ⟨C, B, hcover', hBC.symm, hC, hB, hCcard, hCrel, hBrel⟩
+    exact ⟨C, B, hcover', hBC.symm, hC, hB, hCcard, hCrel, hBrel, hCsat, hBsat⟩
+
+private theorem exists_nested_pairwise_partition {X : Type*} [MetricSpace X]
+    [DecidableEq X] (A : Finset X)
+    (hUltra : ∀ x ∈ A, ∀ y ∈ A, ∀ z ∈ A,
+      dist x z ≤ max (dist x y) (dist y z))
+    (hA : 3 ≤ A.card) (hDpos : 0 < Metric.diam (A : Set X))
+    [Fintype (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos))]
+    (hquot : Fintype.card (Quotient (ultrametricStrictThresholdSetoid A hUltra
+      (Metric.diam (A : Set X)) hDpos)) = 2) :
+    ∃ P Q B C : Finset A,
+      B ∪ C = Finset.univ ∧ Disjoint B C ∧ B.Nonempty ∧ C.Nonempty ∧
+      P ∪ Q = B ∧ Disjoint P Q ∧ P.Nonempty ∧ Q.Nonempty ∧
+      (∀ x ∈ B, ∀ y ∈ B, dist (x : X) y ≤ Metric.diam (B : Set A)) ∧
+      Metric.diam (B : Set A) ≤ Metric.diam (A : Set X) ∧
+      (∀ x ∈ C, ∀ y ∈ C, dist (x : X) y < Metric.diam (A : Set X)) ∧
+      (∀ x ∈ B, ∀ y ∈ C, dist (x : X) y = Metric.diam (A : Set X)) ∧
+      (∀ x ∈ B, ∀ y ∈ B, dist (x : X) y < Metric.diam (B : Set A) →
+        (x ∈ P ↔ y ∈ P)) ∧
+      (∀ x ∈ B, ∀ y ∈ B, dist (x : X) y < Metric.diam (B : Set A) →
+        (x ∈ Q ↔ y ∈ Q)) := by
+  classical
+  let D := Metric.diam (A : Set X)
+  let S := ultrametricStrictThresholdSetoid A hUltra D hDpos
+  obtain ⟨B, C, hBCcover, hBCdisj, hB, hC, hBcard, hBrel, hCrel, hBsat, hCsat⟩ :=
+    exists_two_class_partition_with_nonsingleton_class A S hquot hA
+  let hUltraB : ∀ x ∈ B, ∀ y ∈ B, ∀ z ∈ B,
+      dist (x : X) z ≤ max (dist (x : X) y) (dist y z) :=
+    fun x hx y hy z hz => hUltra x x.property y y.property z z.property
+  let DB := Metric.diam (B : Set A)
+  have hDBpos : 0 < DB := by
+    obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < B.card)
+    have hxyval : (x : X) ≠ y := by
+      intro heq
+      exact hxy (Subtype.ext heq)
+    have hdist : 0 < dist (x : X) y := dist_pos.mpr hxyval
+    have hle : dist (x : X) y ≤ DB :=
+      Metric.dist_le_diam_of_mem (B.finite_toSet.isBounded) hx hy
+    exact hdist.trans_le hle
+  let Sinner := ultrametricStrictThresholdSetoid B hUltraB DB hDBpos
+  have hFiniteInner : Fintype (Quotient Sinner) := Fintype.ofFinite _
+  have hinnerCard : 2 ≤ Fintype.card (Quotient Sinner) :=
+    @strict_diameter_quotient_card_ge_two (↥A) _ _ B hUltraB hBcard hDBpos hFiniteInner
+  obtain ⟨U, V, hUVcover, hUVdisj, hU, hV, hUsat, hVsat⟩ :=
+    @exists_two_class_union_partition B (Fintype.ofFinite _) inferInstance Sinner
+      hFiniteInner inferInstance hinnerCard
+  let P : Finset A := U.image Subtype.val
+  let Q : Finset A := V.image Subtype.val
+  let fB : Fintype B := Finset.Subtype.fintype B
+  have hBimage : (@Finset.univ B fB).image Subtype.val = B := by
+    ext x
+    constructor
+    · intro hx
+      rcases Finset.mem_image.mp hx with ⟨y, -, hy⟩
+      exact hy ▸ y.property
+    · intro hx
+      exact Finset.mem_image.mpr ⟨⟨x, hx⟩, Finset.mem_univ _, rfl⟩
+  have hPQcover : P ∪ Q = B := by
+    calc
+      P ∪ Q = (U ∪ V).image Subtype.val := by simp [P, Q, Finset.image_union]
+      _ = (@Finset.univ B fB).image Subtype.val := by
+        rw [hUVcover]
+        ext x
+        simp
+      _ = B := hBimage
+  have hPQdisj : Disjoint P Q := by
+    rw [Finset.disjoint_image (f := Subtype.val) Subtype.val_injective]
+    exact hUVdisj
+  have hP : P.Nonempty := hU.image Subtype.val
+  have hQ : Q.Nonempty := hV.image Subtype.val
+  have hBdiam : ∀ x ∈ B, ∀ y ∈ B, dist (x : X) y ≤ DB := by
+    intro x hx y hy
+    exact Metric.dist_le_diam_of_mem (B.finite_toSet.isBounded) hx hy
+  have hDBleD : DB ≤ D := by
+    apply Metric.diam_le_of_forall_dist_le Metric.diam_nonneg
+    intro x hx y hy
+    exact Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) x.property y.property
+  have hCdiam : ∀ x ∈ C, ∀ y ∈ C, dist (x : X) y < D := by
+    intro x hx y hy
+    exact hCrel x hx y hy
+  have hCross : ∀ x ∈ B, ∀ y ∈ C, dist (x : X) y = D := by
+    intro x hx y hy
+    have hnot : ¬ dist (x : X) y < D := by
+      intro hxy
+      have hrel : S.r x y := hxy
+      have hyB : y ∈ B := (hBsat x y hrel).mp hx
+      exact (Finset.disjoint_left.mp hBCdisj) hyB hy
+    have hupper : dist (x : X) y ≤ D :=
+      Metric.dist_le_diam_of_mem (A.finite_toSet.isBounded) x.property y.property
+    exact le_antisymm hupper (le_of_not_gt hnot)
+  have hPinner : ∀ x ∈ B, ∀ y ∈ B, dist (x : X) y < DB → (x ∈ P ↔ y ∈ P) := by
+    intro x hx y hy hxy
+    have hrel : Sinner.r (⟨x, hx⟩ : B) (⟨y, hy⟩ : B) := hxy
+    have hmem : ((⟨x, hx⟩ : B) ∈ U) ↔ ((⟨y, hy⟩ : B) ∈ U) := hUsat _ _ hrel
+    constructor
+    · intro hxP
+      have hz : (⟨x, hx⟩ : B) ∈ U := by
+        rcases Finset.mem_image.mp hxP with ⟨z, hz, hzx⟩
+        exact hzx ▸ hz
+      exact Finset.mem_image.mpr ⟨(⟨y, hy⟩ : B), hmem.mp hz, rfl⟩
+    · intro hyP
+      have hz : (⟨y, hy⟩ : B) ∈ U := by
+        rcases Finset.mem_image.mp hyP with ⟨z, hz, hzy⟩
+        exact hzy ▸ hz
+      exact Finset.mem_image.mpr ⟨(⟨x, hx⟩ : B), hmem.mpr hz, rfl⟩
+  have hQinner : ∀ x ∈ B, ∀ y ∈ B, dist (x : X) y < DB → (x ∈ Q ↔ y ∈ Q) := by
+    intro x hx y hy hxy
+    have hrel : Sinner.r (⟨x, hx⟩ : B) (⟨y, hy⟩ : B) := hxy
+    have hmem : ((⟨x, hx⟩ : B) ∈ V) ↔ ((⟨y, hy⟩ : B) ∈ V) := hVsat _ _ hrel
+    constructor
+    · intro hxQ
+      have hz : (⟨x, hx⟩ : B) ∈ V := by
+        rcases Finset.mem_image.mp hxQ with ⟨z, hz, hzx⟩
+        exact hzx ▸ hz
+      exact Finset.mem_image.mpr ⟨(⟨y, hy⟩ : B), hmem.mp hz, rfl⟩
+    · intro hyQ
+      have hz : (⟨y, hy⟩ : B) ∈ V := by
+        rcases Finset.mem_image.mp hyQ with ⟨z, hz, hzy⟩
+        exact hzy ▸ hz
+      exact Finset.mem_image.mpr ⟨(⟨x, hx⟩ : B), hmem.mpr hz, rfl⟩
+  exact ⟨P, Q, B, C, hBCcover, hBCdisj, hB, hC, hPQcover, hPQdisj, hP, hQ,
+    hBdiam, hDBleD, hCdiam, hCross, hPinner, hQinner⟩
 
 private theorem sum_three_weighted_coefficients_le {K : ℕ} (c₁ c₂ c₃ c g : ℕ → ℝ)
     (hcoeff : ∀ i ∈ Finset.Ico 0 K, c₁ i + c₂ i + c₃ i ≤ 2 * c i)
