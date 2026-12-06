@@ -1661,7 +1661,8 @@ private theorem pairwise_union_class_image_count_eq_of_saturated_partition
         else ((Q ∪ R).image (Quotient.mk S)).card) +
       (if ((R ∪ P).image (Quotient.mk S)).card = 1 then 0
         else ((R ∪ P).image (Quotient.mk S)).card) =
-      2 * Fintype.card (Quotient S) := by
+      2 * (if Fintype.card (Quotient S) = 1 then 0
+        else Fintype.card (Quotient S)) := by
   classical
   let q : α → Quotient S := Quotient.mk S
   let s₁ := P.image q
@@ -1709,7 +1710,16 @@ private theorem pairwise_union_class_image_count_eq_of_saturated_partition
   have hR' : s₃.Nonempty := hR.image q
   have hcount := pairwise_union_adjusted_count_eq_of_partition s₁ s₂ s₃
     hcoverQ hPQ' hQR' hRP' hP' hQ' hR'
-  simpa [s₁, s₂, s₃, q, Finset.image_union, Finset.card_univ] using hcount
+  have hcardNe : Fintype.card (Quotient S) ≠ 1 := by
+    intro hcard
+    have hsub : Subsingleton (Quotient S) := by
+      rcases Fintype.card_eq_one_iff_nonempty_unique.mp hcard with ⟨u⟩
+      exact ⟨fun a b => (u.uniq a).trans (u.uniq b).symm⟩
+    rcases hP with ⟨x, hx⟩
+    rcases hQ with ⟨y, hy⟩
+    have hxy : S.r x y := Quotient.exact (Subsingleton.elim (q x) (q y))
+    exact (Finset.disjoint_left.mp hPQ) ((hPsat x y hxy).mp hx) hy
+  simpa [s₁, s₂, s₃, q, Finset.image_union, Finset.card_univ, hcardNe] using hcount
 
 private theorem adjusted_pairwise_count_eq_of_middle_merge {Q : Type*} [Fintype Q]
     [DecidableEq Q] (s₁₂ s₂₃ s₃₁ : Finset Q)
@@ -1809,6 +1819,165 @@ private theorem pairwise_union_class_image_count_eq_of_middle_block
   exact adjusted_pairwise_count_eq_of_middle_merge
     ((P ∪ Q).image q) ((Q ∪ C).image q) ((C ∪ P).image q)
     h12 h23 h31
+
+private theorem nested_pairwise_adjusted_class_count_eq {α : Type*} [MetricSpace α]
+    [Fintype α] [DecidableEq α] (S : Setoid α) [Fintype (Quotient S)]
+    [DecidableEq (Quotient S)] (P Q B C : Finset α) (D DB t : ℝ)
+    (hS : ∀ x y : α, S.r x y ↔ dist x y ≤ t)
+    (hBCcover : B ∪ C = Finset.univ) (hBCdisj : Disjoint B C)
+    (hPQcover : P ∪ Q = B) (hPQdisj : Disjoint P Q)
+    (hP : P.Nonempty) (hQ : Q.Nonempty) (hC : C.Nonempty)
+    (hPB : P ⊆ B) (hQB : Q ⊆ B)
+    (hBdiam : ∀ x ∈ B, ∀ y ∈ B, dist x y ≤ DB) (hDBleD : DB ≤ D)
+    (hCdiam : ∀ x ∈ C, ∀ y ∈ C, dist x y < D)
+    (hCross : ∀ x ∈ B, ∀ y ∈ C, dist x y = D)
+    (hPinner : ∀ x ∈ B, ∀ y ∈ B, dist x y < DB → (x ∈ P ↔ y ∈ P))
+    (hQinner : ∀ x ∈ B, ∀ y ∈ B, dist x y < DB → (x ∈ Q ↔ y ∈ Q)) :
+    (if ((P ∪ Q).image (Quotient.mk S)).card = 1 then 0
+      else ((P ∪ Q).image (Quotient.mk S)).card) +
+      (if ((Q ∪ C).image (Quotient.mk S)).card = 1 then 0
+        else ((Q ∪ C).image (Quotient.mk S)).card) +
+      (if ((C ∪ P).image (Quotient.mk S)).card = 1 then 0
+        else ((C ∪ P).image (Quotient.mk S)).card) =
+      2 * (if Fintype.card (Quotient S) = 1 then 0
+        else Fintype.card (Quotient S)) := by
+  classical
+  have hcover : P ∪ Q ∪ C = Finset.univ := by rw [hPQcover, hBCcover]
+  have hQC : Disjoint Q C := by
+    apply Finset.disjoint_left.mpr
+    intro x hxQ hxC
+    exact (Finset.disjoint_left.mp hBCdisj) (hQB hxQ) hxC
+  have hCP : Disjoint C P := by
+    apply Finset.disjoint_left.mpr
+    intro x hxC hxP
+    exact (Finset.disjoint_left.mp hBCdisj) (hPB hxP) hxC
+  by_cases hlow : t < DB
+  · have htD : t < D := lt_of_lt_of_le hlow hDBleD
+    have hPsat : ∀ x y : α, S.r x y → (x ∈ P ↔ y ∈ P) := by
+      intro x y hxy
+      have hdist := hS x y |>.mp hxy
+      constructor
+      · intro hxP
+        have hxB := hPB hxP
+        have hyBC : y ∈ B ∨ y ∈ C := by
+          have : y ∈ B ∪ C := by rw [hBCcover]; exact Finset.mem_univ _
+          exact Finset.mem_union.mp this
+        rcases hyBC with hyB | hyC
+        · exact (hPinner x hxB y hyB (lt_of_le_of_lt hdist hlow)).mp hxP
+        · have hxyD := hCross x hxB y hyC
+          rw [hxyD] at hdist
+          linarith
+      · intro hyP
+        have hyB := hPB hyP
+        have hxBC : x ∈ B ∨ x ∈ C := by
+          have : x ∈ B ∪ C := by rw [hBCcover]; exact Finset.mem_univ _
+          exact Finset.mem_union.mp this
+        rcases hxBC with hxB | hxC
+        · exact (hPinner x hxB y hyB (lt_of_le_of_lt hdist hlow)).mpr hyP
+        · have hyxD := hCross y hyB x hxC
+          have hxyD : dist x y = D := by simpa [dist_comm] using hyxD
+          rw [hxyD] at hdist
+          linarith
+    have hQsat : ∀ x y : α, S.r x y → (x ∈ Q ↔ y ∈ Q) := by
+      intro x y hxy
+      have hdist := hS x y |>.mp hxy
+      constructor
+      · intro hxQ
+        have hxB := hQB hxQ
+        have hyBC : y ∈ B ∨ y ∈ C := by
+          have : y ∈ B ∪ C := by rw [hBCcover]; exact Finset.mem_univ _
+          exact Finset.mem_union.mp this
+        rcases hyBC with hyB | hyC
+        · exact (hQinner x hxB y hyB (lt_of_le_of_lt hdist hlow)).mp hxQ
+        · have hxyD := hCross x hxB y hyC
+          rw [hxyD] at hdist
+          linarith
+      · intro hyQ
+        have hyB := hQB hyQ
+        have hxBC : x ∈ B ∨ x ∈ C := by
+          have : x ∈ B ∪ C := by rw [hBCcover]; exact Finset.mem_univ _
+          exact Finset.mem_union.mp this
+        rcases hxBC with hxB | hxC
+        · exact (hQinner x hxB y hyB (lt_of_le_of_lt hdist hlow)).mpr hyQ
+        · have hyxD := hCross y hyB x hxC
+          have hxyD : dist x y = D := by simpa [dist_comm] using hyxD
+          rw [hxyD] at hdist
+          linarith
+    have hCsat : ∀ x y : α, S.r x y → (x ∈ C ↔ y ∈ C) := by
+      intro x y hxy
+      have hdist := hS x y |>.mp hxy
+      constructor
+      · intro hxC
+        have hyBC : y ∈ B ∨ y ∈ C := by
+          have : y ∈ B ∪ C := by rw [hBCcover]; exact Finset.mem_univ _
+          exact Finset.mem_union.mp this
+        rcases hyBC with hyB | hyC
+        · have hyxD := hCross y hyB x hxC
+          have hxyD : dist x y = D := by simpa [dist_comm] using hyxD
+          rw [hxyD] at hdist
+          linarith
+        · exact hyC
+      · intro hyC
+        have hxBC : x ∈ B ∨ x ∈ C := by
+          have : x ∈ B ∪ C := by rw [hBCcover]; exact Finset.mem_univ _
+          exact Finset.mem_union.mp this
+        rcases hxBC with hxB | hxC
+        · have hxyD := hCross x hxB y hyC
+          rw [hxyD] at hdist
+          linarith
+        · exact hxC
+    exact pairwise_union_class_image_count_eq_of_saturated_partition S P Q C
+      hcover hPQdisj hQC hCP hP hQ hC hPsat hQsat hCsat
+  · by_cases hmid : t < D
+    · have hBrel : ∀ x ∈ B, ∀ y ∈ B, S.r x y := by
+        intro x hx y hy
+        apply (hS x y).2
+        exact (hBdiam x hx y hy).trans (le_of_not_gt hlow)
+      exact pairwise_union_class_image_count_eq_of_middle_block S P Q B C
+        hBCcover hPQcover hP hQ hBrel
+    · have htD : D ≤ t := le_of_not_gt hmid
+      have hAll : ∀ x y : α, S.r x y := by
+        intro x y
+        apply (hS x y).2
+        have hxBC : x ∈ B ∨ x ∈ C := Finset.mem_union.mp (by rw [hBCcover]; simp)
+        have hyBC : y ∈ B ∨ y ∈ C := Finset.mem_union.mp (by rw [hBCcover]; simp)
+        rcases hxBC with hxB | hxC <;> rcases hyBC with hyB | hyC
+        · exact (hBdiam x hxB y hyB).trans (hDBleD.trans htD)
+        · rw [hCross x hxB y hyC]
+          exact htD
+        · rw [dist_comm, hCross y hyB x hxC]
+          exact htD
+        · exact (le_of_lt (hCdiam x hxC y hyC)).trans htD
+      have hUniv : (Finset.univ : Finset α).Nonempty := by
+        rcases hP with ⟨x, hx⟩
+        exact ⟨x, Finset.mem_univ _⟩
+      have hqImage :
+          (Finset.univ : Finset α).image (Quotient.mk S) = Finset.univ := by
+        ext z
+        constructor
+        · intro _
+          simp
+        · intro _
+          obtain ⟨x, rfl⟩ := Quotient.mk_surjective z
+          exact Finset.mem_image.mpr ⟨x, Finset.mem_univ _, rfl⟩
+      have hqcard : Fintype.card (Quotient S) = 1 := by
+        have h := quotient_image_card_eq_one_of_related S Finset.univ hUniv
+          (by intro x _ y _; exact hAll x y)
+        rw [hqImage, Finset.card_univ] at h
+        exact h
+      have h12 : ((P ∪ Q).image (Quotient.mk S)).card = 1 :=
+        quotient_image_card_eq_one_of_related S (P ∪ Q)
+          (by rcases hP with ⟨x, hx⟩; exact ⟨x, Finset.mem_union_left Q hx⟩)
+          (by intro x _ y _; exact hAll x y)
+      have h23 : ((Q ∪ C).image (Quotient.mk S)).card = 1 :=
+        quotient_image_card_eq_one_of_related S (Q ∪ C)
+          (by rcases hQ with ⟨x, hx⟩; exact ⟨x, Finset.mem_union_left C hx⟩)
+          (by intro x _ y _; exact hAll x y)
+      have h31 : ((C ∪ P).image (Quotient.mk S)).card = 1 :=
+        quotient_image_card_eq_one_of_related S (C ∪ P)
+          (by rcases hC with ⟨x, hx⟩; exact ⟨x, Finset.mem_union_left P hx⟩)
+          (by intro x _ y _; exact hAll x y)
+      simp [h12, h23, h31, hqcard]
 
 /-- Any finite set with at least three elements admits a three-block partition whose adjusted
 pairwise-union counts sum exactly to twice its cardinality. -/
