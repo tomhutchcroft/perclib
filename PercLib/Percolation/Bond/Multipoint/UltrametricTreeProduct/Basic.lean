@@ -75,4 +75,122 @@ theorem pairwise_union_card_bound {Q : Type*} [Fintype Q] [DecidableEq Q]
     _ = p₁₂.card + p₂₃.card + p₃₁.card := by rw [hIE]
     _ = (s₁ ∪ s₂).card + (s₂ ∪ s₃).card + (s₃ ∪ s₁).card := by rfl
 
+private theorem pairwise_union_adjusted_count_first_singleton {Q : Type*} [Fintype Q]
+    [DecidableEq Q] (s₁ s₂ s₃ : Finset Q)
+    (hcover : s₁ ∪ s₂ ∪ s₃ = Finset.univ) (h₁ : s₁.Nonempty) (h₂ : s₂.Nonempty)
+    (hcard : 2 ≤ (Finset.univ : Finset Q).card) (h12 : (s₁ ∪ s₂).card = 1) :
+    (if (s₁ ∪ s₂).card = 1 then 0 else (s₁ ∪ s₂).card) +
+      (if (s₂ ∪ s₃).card = 1 then 0 else (s₂ ∪ s₃).card) +
+      (if (s₃ ∪ s₁).card = 1 then 0 else (s₃ ∪ s₁).card) ≥
+      2 * (Finset.univ : Finset Q).card := by
+  classical
+  obtain ⟨q, hq⟩ := Finset.card_eq_one.mp h12
+  rcases h₁ with ⟨x, hx⟩
+  rcases h₂ with ⟨y, hy⟩
+  have hxq : x = q := by
+    have hmem : x ∈ ({q} : Finset Q) := by
+      rw [← hq]
+      exact Finset.mem_union.mpr (Or.inl hx)
+    simpa using hmem
+  have hyq : y = q := by
+    have hmem : y ∈ ({q} : Finset Q) := by
+      rw [← hq]
+      exact Finset.mem_union.mpr (Or.inr hy)
+    simpa using hmem
+  have hq₁ : q ∈ s₁ := by simpa [hxq] using hx
+  have hq₂ : q ∈ s₂ := by simpa [hyq] using hy
+  have hs₁ : s₁ = {q} := by
+    ext z
+    constructor
+    · intro hz
+      have hmem : z ∈ ({q} : Finset Q) := by
+        rw [← hq]
+        exact Finset.mem_union.mpr (Or.inl hz)
+      simpa using hmem
+    · intro hz
+      have hzq : z = q := by simpa using hz
+      simpa [hzq] using hq₁
+  have hs₂ : s₂ = {q} := by
+    ext z
+    constructor
+    · intro hz
+      have hmem : z ∈ ({q} : Finset Q) := by
+        rw [← hq]
+        exact Finset.mem_union.mpr (Or.inr hz)
+      simpa using hmem
+    · intro hz
+      have hzq : z = q := by simpa using hz
+      simpa [hzq] using hq₂
+  have h13 : s₁ ∪ s₃ = Finset.univ := by
+    ext z
+    constructor
+    · intro _
+      simp
+    · intro _
+      have hz : z ∈ s₁ ∪ s₂ ∪ s₃ := by rw [hcover]; simp
+      rcases Finset.mem_union.mp hz with h12z | hz3
+      · rcases Finset.mem_union.mp h12z with hz1 | hz2
+        · exact Finset.mem_union.mpr (Or.inl hz1)
+        · rw [hs₂] at hz2
+          have hzq : z = q := by simpa using hz2
+          subst z
+          exact Finset.mem_union.mpr (Or.inl hq₁)
+      · exact Finset.mem_union.mpr (Or.inr hz3)
+  have h23 : s₂ ∪ s₃ = Finset.univ := by
+    ext z
+    constructor
+    · intro _
+      simp
+    · intro _
+      have hz : z ∈ s₁ ∪ s₂ ∪ s₃ := by rw [hcover]; simp
+      rcases Finset.mem_union.mp hz with h12z | hz3
+      · rcases Finset.mem_union.mp h12z with hz1 | hz2
+        · rw [hs₁] at hz1
+          have hzq : z = q := by simpa using hz1
+          subst z
+          exact Finset.mem_union.mpr (Or.inl hq₂)
+        · exact Finset.mem_union.mpr (Or.inl hz2)
+      · exact Finset.mem_union.mpr (Or.inr hz3)
+  have hcard_ne : (Finset.univ : Finset Q).card ≠ 1 := by omega
+  have hcard_ne' : Fintype.card Q ≠ 1 := by simpa using hcard_ne
+  simp [h12, h13, h23, Finset.union_comm, hcard_ne']
+  omega
+
+/-- With three nonempty parts and at least two classes, replacing a one-class pairwise union by
+zero still leaves the sum of the adjusted class counts at least twice the total count. -/
+theorem pairwise_union_adjusted_count_bound {Q : Type*} [Fintype Q] [DecidableEq Q]
+    (s₁ s₂ s₃ : Finset Q) (hcover : s₁ ∪ s₂ ∪ s₃ = Finset.univ)
+    (h₁ : s₁.Nonempty) (h₂ : s₂.Nonempty) (h₃ : s₃.Nonempty)
+    (hcard : 2 ≤ (Finset.univ : Finset Q).card) :
+    (if (s₁ ∪ s₂).card = 1 then 0 else (s₁ ∪ s₂).card) +
+      (if (s₂ ∪ s₃).card = 1 then 0 else (s₂ ∪ s₃).card) +
+      (if (s₃ ∪ s₁).card = 1 then 0 else (s₃ ∪ s₁).card) ≥
+      2 * (Finset.univ : Finset Q).card := by
+  classical
+  by_cases h12 : (s₁ ∪ s₂).card = 1
+  · exact pairwise_union_adjusted_count_first_singleton s₁ s₂ s₃ hcover h₁ h₂ hcard h12
+  · by_cases h23 : (s₂ ∪ s₃).card = 1
+    · have hcover' : s₂ ∪ s₃ ∪ s₁ = Finset.univ := by
+        simpa [Finset.union_assoc, Finset.union_comm, Finset.union_left_comm] using hcover
+      have h := pairwise_union_adjusted_count_first_singleton s₂ s₃ s₁ hcover' h₂ h₃ hcard h23
+      simpa [add_assoc, add_comm, add_left_comm, Finset.union_assoc, Finset.union_comm,
+        Finset.union_left_comm] using h
+    · by_cases h31 : (s₃ ∪ s₁).card = 1
+      · have hcover' : s₃ ∪ s₁ ∪ s₂ = Finset.univ := by
+          simpa [Finset.union_assoc, Finset.union_comm, Finset.union_left_comm] using hcover
+        have h := pairwise_union_adjusted_count_first_singleton s₃ s₁ s₂ hcover' h₃ h₁ hcard h31
+        simpa [add_assoc, add_comm, add_left_comm, Finset.union_assoc, Finset.union_comm,
+          Finset.union_left_comm] using h
+      · have hraw := pairwise_union_card_bound s₁ s₂ s₃ hcover
+        have hp12 : 2 ≤ (s₁ ∪ s₂).card := by
+          have hp : 0 < (s₁ ∪ s₂).card := Finset.card_pos.mpr h₁.inl
+          omega
+        have hp23 : 2 ≤ (s₂ ∪ s₃).card := by
+          have hp : 0 < (s₂ ∪ s₃).card := Finset.card_pos.mpr h₂.inl
+          omega
+        have hp31 : 2 ≤ (s₃ ∪ s₁).card := by
+          have hp : 0 < (s₃ ∪ s₁).card := Finset.card_pos.mpr h₃.inl
+          omega
+        simpa [h12, h23, h31] using hraw
+
 end PercLib.Percolation.Bond
