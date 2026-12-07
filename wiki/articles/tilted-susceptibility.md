@@ -58,6 +58,7 @@ K_{S,p}(v)=\mathbf1_{\{v\notin S\}}\sum_{\substack{u\in S\\u\sim v}}p\tau_{S,p}(
 \le\bigl[(2R+1)^d-(2R-1)^d\bigr]e^{-m(p)R}.$$</div>
 <p>Taking logarithms proves the escape-rate identity. Shell summation also gives $\chi_p(te_1)<\infty$ when $|t|<m(p)$. If $t>m(p)$, the terms $e^{tn}\tau_p(ne_1)$ grow exponentially by the defining limit, so their sum diverges. Reflection treats negative $t$.</p>
 <p>If the sum were finite at $t=m(p)$, openness of $\mathcal U$ would make it finite at a larger tilt, a contradiction. Finally, reflection rewrites the sum as $\sum_x\cosh(tx_1)\tau_p(x)$. Its terms increase for $t\ge0$, so monotone convergence gives divergence as the boundary is approached.</p>
+<p><em>Nearest-neighbour percolation on the line.</em> For $0&lt;p&lt;1$, connection from $0$ to $n$ requires all $|n|$ bonds of the unique path to be open, so $\tau_p(n)=p^{|n|}$ and $m(p)=-\log p$. The term at $n=0$ and the two half-lines give $\chi_p(t)=1+\sum_{n\geq1}(pe^t)^n+\sum_{n\geq1}(pe^{-t})^n$. Both geometric series converge exactly when $|t|&lt;-\log p$. At either endpoint one of the two ratios is one, so the corresponding series diverges.</p>
 
 ## Dependence on the parameters {#section-continuity}
 

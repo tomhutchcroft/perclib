@@ -94,6 +94,8 @@ $$</div>
 =\frac{r}{k-1}\binom{nk}{k-2}
 p^{k-1}(1-p)^{(n-1)k+2}.$$</div>
 <p>Use $\binom{nk}{k-2}/(k-1)=\binom{nk}{k-1}/((n-1)k+2)$. For $k=1$, all root edges must be closed, giving $(1-p)^r$, also the displayed formula.</p>
+<p>For a direct check, take $n=2$, $r=3$ and $k=2$. The root formula gives $\frac{3}{4}\binom{4}{1}p(1-p)^4=3p(1-p)^4$. Directly, exactly one of the three root edges is open, and the two other root edges and the two further edges at the reached child are closed. There are three choices for the open edge and four closed boundary edges, giving the same probability.</p>
+<p>For $k=3$, the root formula in <a href="/tag/LS6G/">LS6G</a> reduces to $\frac{r}{3r-4}\binom{3r-3}{2}p^2(1-p)^{3r-4}=\frac{3}{2}r(r-1)p^2(1-p)^{3r-4}$. This also follows by enumerating the two possible shapes of a three-vertex root cluster. If the root is the middle vertex, choose two of its $r$ incident edges, giving $\binom r2$ choices. If the root is an endpoint, choose its first edge and then one of the $r-1$ forward edges, giving $r(r-1)$ choices. Each shape has two open edges and $3r-4$ closed boundary edges, so the total coefficient is $\binom r2+r(r-1)=\frac32r(r-1)$.</p>
 
 ## Size tails and moments near criticality {#section-moments}
 
