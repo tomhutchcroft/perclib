@@ -31,6 +31,9 @@ public import PercLib.Analysis.IntegratedFourierDifferences
 public import PercLib.Analysis.InvariantPositiveOperatorSqrt
 public import PercLib.Analysis.InverseSquareBlock
 public import PercLib.Analysis.JordanLatticeRiemannSum
+public import PercLib.Analysis.JordanProductCoordinates
+public import PercLib.Analysis.JordanProductGridReindex
+public import PercLib.Analysis.JordanProductIntegrals
 public import PercLib.Analysis.JordanProductSets
 public import PercLib.Analysis.LaplaceUniqueness
 public import PercLib.Analysis.LazyGreenTransfer
@@ -50,6 +53,7 @@ public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
 public import PercLib.Analysis.LogCorrectedKillingAsymptotics
 public import PercLib.Analysis.LogExponent
+public import PercLib.Analysis.LogTimeVariationOfConstants
 public import PercLib.Analysis.LogarithmicCorrections
 public import PercLib.Analysis.MesoscopicNegligibility
 public import PercLib.Analysis.MobiusMultipointClassification
@@ -62,6 +66,7 @@ public import PercLib.Analysis.MultiplicativeDecrement
 public import PercLib.Analysis.NonbacktrackingLatticeCounts
 public import PercLib.Analysis.PowerLawConvolution
 public import PercLib.Analysis.QuadraticRecursion
+public import PercLib.Analysis.RadialBetaIntegral
 public import PercLib.Analysis.RadialCutoffSusceptibility
 public import PercLib.Analysis.RadialCutoffWeightedPowerSums
 public import PercLib.Analysis.ReciprocalCutoff
@@ -455,6 +460,7 @@ public import PercLib.Percolation.Bond.Exploration.BFS.Poisson.Nonvacuous
 public import PercLib.Percolation.Bond.Exploration.BFS.Poisson.Rows.Defs
 public import PercLib.Percolation.Bond.Exploration.BFS.RevealData.Defs
 public import PercLib.Percolation.Bond.FiniteEdgeClockCoalescent
+public import PercLib.Percolation.Bond.FiniteFiveFactorSum
 public import PercLib.Percolation.Bond.FiniteGraphClosedPivotal
 public import PercLib.Percolation.Bond.FiniteGraphPivotalOrientations
 public import PercLib.Percolation.Bond.FiniteSetCriterion
@@ -674,6 +680,7 @@ public import PercLib.Probability.AdjacentKernelEnergy
 public import PercLib.Probability.BKEndpoints
 public import PercLib.Probability.BKLowDensity
 public import PercLib.Probability.BernoulliDivergence
+public import PercLib.Probability.BinomialExtinctionTilt
 public import PercLib.Probability.ConditionalBinomialMaximum
 public import PercLib.Probability.ContourTree.Defs
 public import PercLib.Probability.CountableDivergence
