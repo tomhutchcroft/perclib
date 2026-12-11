@@ -62,6 +62,7 @@ public import PercLib.Analysis.MultiplicativeDecrement
 public import PercLib.Analysis.NonbacktrackingLatticeCounts
 public import PercLib.Analysis.PowerLawConvolution
 public import PercLib.Analysis.QuadraticRecursion
+public import PercLib.Analysis.RadialBetaIntegral
 public import PercLib.Analysis.RadialCutoffSusceptibility
 public import PercLib.Analysis.RadialCutoffWeightedPowerSums
 public import PercLib.Analysis.ReciprocalCutoff
