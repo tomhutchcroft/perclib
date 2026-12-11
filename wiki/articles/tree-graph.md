@@ -42,6 +42,8 @@
 
 <p>If $y=x$, the left side of the inequality is $\tau(x,z)$, and the summand for $w=x$ already equals $\tau(x,z)$. If the graph has just two vertices joined with probability $t$ and $y=z$ is the vertex other than $x$, then the left side is $t$ and the right side is $t^2+t$.</p>
 
+<p>On the three-vertex path $x$–$y$–$z$, let the bonds $xy$ and $yz$ open with probabilities $p$ and $q$. Connecting all three vertices requires both bonds, so the left side is $pq$. The summands at $w=x,y,z$ are $p^2q$, $pq$, and $pq^2$, respectively. Thus the bound is $pq(1+p+q)$, with the contribution from the branch vertex $y$ equal to the exact probability.</p>
+
 ## Idea of the proof {#section-idea}
 
 <p>Choose a finite open tree joining the three vertices. Splitting it at its branch vertex gives three edge-disjoint open paths. For a fixed branch vertex, <a href="/tag/JRCI/">BK</a> bounds the probability of those disjoint connection witnesses by the product of their probabilities. Sum over the possible branch vertices.</p>
