@@ -20,6 +20,26 @@ open MeasureTheory Set intervalIntegral
 
 namespace PercLib.Analysis
 
+/-- The inner inverse-square integral is the difference of its endpoint reciprocals. -/
+theorem integral_inv_sq_separated_unit_intervals_inner (g u : ℝ) (hg : 0 < g)
+    (hu : u ∈ Icc (0 : ℝ) 1) :
+    (∫ v in 1 + g..2 + g, ((v - u) ^ 2)⁻¹) =
+      (1 + g - u)⁻¹ - (2 + g - u)⁻¹ := by
+  have hb : 0 < 1 + g - u := by linarith [hu.2]
+  calc
+    _ = ∫ y in (0 : ℝ)..1, ((1 + g + y - u) ^ 2)⁻¹ := by
+      rw [show 2 + g = 1 + g + 1 by ring]
+      simpa only [add_zero] using (integral_comp_add_left (a := (0 : ℝ)) (b := 1)
+        (fun v : ℝ => ((v - u) ^ 2)⁻¹) (1 + g)).symm
+    _ = ∫ y in (0 : ℝ)..1, 1 / ((1 + g - u) + y) ^ 2 := by
+      apply integral_congr
+      intro y _
+      change ((1 + g + y - u) ^ 2)⁻¹ = 1 / (1 + g - u + y) ^ 2
+      rw [one_div, show 1 + g + y - u = 1 + g - u + y by ring]
+    _ = (1 + g - u)⁻¹ - ((1 + g - u) + 1)⁻¹ := by
+      simpa only [one_div] using integral_one_div_add_sq hb zero_le_one
+    _ = _ := by rw [show 1 + g - u + 1 = 2 + g - u by ring]
+
 /-- The inverse-square kernel integrated across two unit intervals separated by a positive gap. -/
 theorem integral_inv_sq_separated_unit_intervals (g : ℝ) (hg : 0 < g) :
     (∫ u in (0 : ℝ)..1, ∫ v in 1 + g..2 + g, ((v - u) ^ 2)⁻¹) =
