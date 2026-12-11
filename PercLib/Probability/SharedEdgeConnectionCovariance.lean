@@ -11,6 +11,10 @@ public import PercLib.Probability.Cylinder
 # Covariance for two connections sharing one edge
 
 Three independent coordinates represent the common edge and the two private edges.
+
+## Main results
+
+* `sharedEdgeConnectionCovariance` gives the cylinder masses and their covariance.
 -/
 
 @[expose] public section
