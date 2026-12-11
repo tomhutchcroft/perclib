@@ -32,6 +32,7 @@ public import PercLib.Analysis.InvariantPositiveOperatorSqrt
 public import PercLib.Analysis.InverseSquareBlock
 public import PercLib.Analysis.JordanLatticeRiemannSum
 public import PercLib.Analysis.JordanProductCoordinates
+public import PercLib.Analysis.JordanProductGridReindex
 public import PercLib.Analysis.JordanProductSets
 public import PercLib.Analysis.LaplaceUniqueness
 public import PercLib.Analysis.LazyGreenTransfer
