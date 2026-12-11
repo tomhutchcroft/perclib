@@ -810,6 +810,7 @@ public import PercLib.Probability.RandomMeasure.FiniteMeasureEmbedding.Defs
 public import PercLib.Probability.RandomMeasure.MethodOfMoments
 public import PercLib.Probability.RandomMeasure.MomentDeterminacy
 public import PercLib.Probability.RatioContraction
+public import PercLib.Probability.RegularTreeRootBinomialCoefficient
 public import PercLib.Probability.RevealmentDerivative
 public import PercLib.Probability.RootOccupationPolynomialTail
 public import PercLib.Probability.RootVisitTails
