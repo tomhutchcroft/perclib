@@ -683,6 +683,7 @@ public import PercLib.Probability.AdjacentKernelEnergy
 public import PercLib.Probability.BKEndpoints
 public import PercLib.Probability.BKLowDensity
 public import PercLib.Probability.BernoulliDivergence
+public import PercLib.Probability.BinomialExtinctionSubcritical
 public import PercLib.Probability.BinomialExtinctionTilt
 public import PercLib.Probability.ConditionalBinomialMaximum
 public import PercLib.Probability.ContourTree.Defs
