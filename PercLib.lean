@@ -89,6 +89,7 @@ public import PercLib.Analysis.RiccatiComparison
 public import PercLib.Analysis.RiccatiLinearError
 public import PercLib.Analysis.SchurTest
 public import PercLib.Analysis.SelfDiagramODE
+public import PercLib.Analysis.SeparatedUnitIntervalKernelIntegral
 public import PercLib.Analysis.SignedConvolutionMoments
 public import PercLib.Analysis.SignedDrivenODE
 public import PercLib.Analysis.SignedQuadraticFourierMoments
