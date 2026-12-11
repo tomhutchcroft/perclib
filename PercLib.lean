@@ -1,5 +1,6 @@
 module
 
+public import PercLib.Algebra.BernoulliEliminationBinomial
 public import PercLib.Analysis.AbelianSums
 public import PercLib.Analysis.AlternatingFourierMoment
 public import PercLib.Analysis.BlockPositivity
@@ -13,6 +14,7 @@ public import PercLib.Analysis.DiscreteConvolution
 public import PercLib.Analysis.DominatedDerivative
 public import PercLib.Analysis.DrivenODE
 public import PercLib.Analysis.Elementary
+public import PercLib.Analysis.FiniteSusceptibilityReciprocalComparison
 public import PercLib.Analysis.FirstMomentAsymptotic
 public import PercLib.Analysis.FirstMomentBootstrap
 public import PercLib.Analysis.FormalEliminationCounterexample
@@ -28,6 +30,7 @@ public import PercLib.Analysis.HomogeneousBallIntegrals
 public import PercLib.Analysis.IntegratedFourierDifferences
 public import PercLib.Analysis.InvariantPositiveOperatorSqrt
 public import PercLib.Analysis.InverseSquareBlock
+public import PercLib.Analysis.JordanLatticeRiemannSum
 public import PercLib.Analysis.JordanProductIntegrals
 public import PercLib.Analysis.JordanProductSets
 public import PercLib.Analysis.LaplaceUniqueness
@@ -453,6 +456,8 @@ public import PercLib.Percolation.Bond.Exploration.BFS.Poisson.Nonvacuous
 public import PercLib.Percolation.Bond.Exploration.BFS.Poisson.Rows.Defs
 public import PercLib.Percolation.Bond.Exploration.BFS.RevealData.Defs
 public import PercLib.Percolation.Bond.FiniteEdgeClockCoalescent
+public import PercLib.Percolation.Bond.FiniteGraphClosedPivotal
+public import PercLib.Percolation.Bond.FiniteGraphPivotalOrientations
 public import PercLib.Percolation.Bond.FiniteSetCriterion
 public import PercLib.Percolation.Bond.FiniteTriangle
 public import PercLib.Percolation.Bond.FiniteVolume
