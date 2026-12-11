@@ -69,6 +69,7 @@ public import PercLib.Analysis.QuadraticRecursion
 public import PercLib.Analysis.RadialBetaIntegral
 public import PercLib.Analysis.RadialCutoffSusceptibility
 public import PercLib.Analysis.RadialCutoffWeightedPowerSums
+public import PercLib.Analysis.RadialIntegralCoordinates
 public import PercLib.Analysis.ReciprocalCutoff
 public import PercLib.Analysis.ReciprocalODE
 public import PercLib.Analysis.RegularVariation.Algebra
@@ -131,6 +132,7 @@ public import PercLib.Combinatorics.BooleanCoefficients.Defs
 public import PercLib.Combinatorics.ConnectedPrefixEnumeration
 public import PercLib.Combinatorics.DFSPivot
 public import PercLib.Combinatorics.DoubleFactorialConvolution
+public import PercLib.Combinatorics.FairBitRestrictionCount
 public import PercLib.Combinatorics.FiniteEdgeChange
 public import PercLib.Combinatorics.Finpartition.Defs
 public import PercLib.Combinatorics.ForestBranching
@@ -245,6 +247,7 @@ public import PercLib.Models.LongRange.InfiniteVolumeRusso
 public import PercLib.Models.LongRange.LatticeConvolution
 public import PercLib.Models.LongRange.MarginalBondProbabilityError
 public import PercLib.Models.LongRange.MarginalCrossIntensity
+public import PercLib.Models.LongRange.MarginalCrossPairCount
 public import PercLib.Models.LongRange.MarginalCrossSquares
 public import PercLib.Models.LongRange.MassTransportI41
 public import PercLib.Models.LongRange.MomentCorner
@@ -463,6 +466,7 @@ public import PercLib.Percolation.Bond.FiniteEdgeClockCoalescent
 public import PercLib.Percolation.Bond.FiniteFiveFactorSum
 public import PercLib.Percolation.Bond.FiniteGraphClosedPivotal
 public import PercLib.Percolation.Bond.FiniteGraphPivotalOrientations
+public import PercLib.Percolation.Bond.FiniteGraphRootAverageClosedPivotal
 public import PercLib.Percolation.Bond.FiniteSetCriterion
 public import PercLib.Percolation.Bond.FiniteTriangle
 public import PercLib.Percolation.Bond.FiniteVolume
@@ -680,6 +684,7 @@ public import PercLib.Probability.AdjacentKernelEnergy
 public import PercLib.Probability.BKEndpoints
 public import PercLib.Probability.BKLowDensity
 public import PercLib.Probability.BernoulliDivergence
+public import PercLib.Probability.BinomialExtinctionSubcritical
 public import PercLib.Probability.BinomialExtinctionTilt
 public import PercLib.Probability.ConditionalBinomialMaximum
 public import PercLib.Probability.ContourTree.Defs
@@ -795,6 +800,7 @@ public import PercLib.Probability.PaleyZygmund
 public import PercLib.Probability.PartitionSizeMoments
 public import PercLib.Probability.Pivotal.Algebra
 public import PercLib.Probability.PoissonBinomialApproximation
+public import PercLib.Probability.PoissonBinomialFilterLimit
 public import PercLib.Probability.PoissonTail
 public import PercLib.Probability.PoissonTail.Defs
 public import PercLib.Probability.PowerLawCutoffVolumeMoments
