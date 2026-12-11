@@ -38,6 +38,7 @@ public import PercLib.Analysis.JordanProductSets
 public import PercLib.Analysis.LaplaceUniqueness
 public import PercLib.Analysis.LazyGreenTransfer
 public import PercLib.Analysis.LazyWalkThresholds
+public import PercLib.Analysis.LatticeCosineTaylor
 public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.LatticeFourier.Defs
 public import PercLib.Analysis.LatticeFourier.PowerEnvelope
@@ -132,6 +133,7 @@ public import PercLib.Combinatorics.BooleanCoefficients.Defs
 public import PercLib.Combinatorics.ConnectedPrefixEnumeration
 public import PercLib.Combinatorics.DFSPivot
 public import PercLib.Combinatorics.DoubleFactorialConvolution
+public import PercLib.Combinatorics.FairBitEventDyadic
 public import PercLib.Combinatorics.FairBitRestrictionCount
 public import PercLib.Combinatorics.FiniteEdgeChange
 public import PercLib.Combinatorics.Finpartition.Defs
@@ -266,6 +268,7 @@ public import PercLib.Models.LongRange.QuantileMoments
 public import PercLib.Models.LongRange.RestorationDerivative
 public import PercLib.Models.LongRange.RestorationDerivativeGeneral
 public import PercLib.Models.LongRange.RootIndependence
+public import PercLib.Models.LongRange.SeparatedCrossRiemannSum
 public import PercLib.Models.LongRange.SeparatedKernelTruncation
 public import PercLib.Models.LongRange.SoftCutoff
 public import PercLib.Models.LongRange.Tags.BranchingRandomWalk
