@@ -158,6 +158,7 @@ public import PercLib.Models.BinaryTreeAsymptotics
 public import PercLib.Models.BinaryTreeCatalan
 public import PercLib.Models.BinaryTreeMomentLaw
 public import PercLib.Models.BinaryTreeMoments
+public import PercLib.Models.BinaryTreeSurvivalBlockAsymptotic
 public import PercLib.Models.BoundaryCounterexample
 public import PercLib.Models.CompoundedLattice
 public import PercLib.Models.ConnectiveConstant
