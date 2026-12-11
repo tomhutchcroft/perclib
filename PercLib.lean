@@ -676,6 +676,7 @@ public import PercLib.Percolation.Bond.ZeroIntensityGap
 public import PercLib.Percolation.Bond.ZeroOne
 public import PercLib.Probability.AdaptiveEvenParityComparison
 public import PercLib.Probability.AdaptiveHarris
+public import PercLib.Probability.AdaptiveTripleMixtureSections
 public import PercLib.Probability.AdjacentKernelEnergy
 public import PercLib.Probability.BKEndpoints
 public import PercLib.Probability.BKLowDensity
