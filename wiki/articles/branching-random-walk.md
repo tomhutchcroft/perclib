@@ -217,6 +217,15 @@ R^{d-2}G_p(x)
 <p>The error is uniform in direction, and the leading expression is positive and bounded away from zero on the unit sphere. This proves the equivalent for the lazy walk. The initial identity $G_q=2G_p$ and covariance scaling give it for the original walk, including periodic walks.</p>
 <p>For simple nearest-neighbour walk, $\Sigma=I/d$, giving the constant $d\Gamma(d/2-1)/(2\pi^{d/2})$ in front of $\|x\|_2^{2-d}$. By <a href="/tag/94E7/">94E7</a>, the same function is the expected occupation of a critical branching random walk with this step law. This is the finite-range spatial assertion for branching random walk. Percolation comparison still requires the hypotheses of <a href="/tag/T79N/">T79N</a>; pointwise asymptotics for infinite-range step laws are a separate question.</p>
 
+:::details A Fourier gap for a tilted lazy step
+<p>For the one-dimensional step law $p(-1)=p(1)=1/4$ and $p(0)=1/2$, the tilt $p_\lambda$ used in <a href="/tag/02EB/">02EB</a> is the law of $B_1+B_2-1$, where $B_1,B_2$ are independent Bernoulli variables with $u=e^\lambda/(1+e^\lambda)$. Multiplying the generating factors and taking the modulus gives</p>
+<div class="math-display">$$|\widehat p_\lambda(\theta)|=|1-u+u e^{i\theta}|^2
+=1-4u(1-u)\sin^2(\theta/2)
+=1-\frac{\sin^2(\theta/2)}{\cosh^2(\lambda/2)}.$$</div>
+<p>For $|\lambda|\leq L$ and $0&lt;\delta\leq|\theta|\leq\pi$, the modulus is at most $1-\sin^2(\delta/2)/\cosh^2(L/2)&lt;1$. For each fixed nonzero frequency it tends to one as $\lambda\to+\infty$, since the tilted law concentrates on the step $+1$. Thus the strict bound at each tilt need not give a uniform gap over all tilts.</p>
+:::
+
+
 
 
 ## Self-avoiding walks and their length parameter {#section-self-avoiding-law}
