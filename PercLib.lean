@@ -35,6 +35,7 @@ public import PercLib.Analysis.JordanProductSets
 public import PercLib.Analysis.LaplaceUniqueness
 public import PercLib.Analysis.LazyGreenTransfer
 public import PercLib.Analysis.LazyWalkThresholds
+public import PercLib.Analysis.LatticeCosineTaylor
 public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.LatticeFourier.Defs
 public import PercLib.Analysis.LatticeFourier.PowerEnvelope
