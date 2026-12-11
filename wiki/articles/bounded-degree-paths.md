@@ -27,6 +27,8 @@
 
 <p>There is also a direct route from these path estimates to nonpercolation. In any locally finite graph, the set of vertices reachable from a fixed root by walks of length at most $n$ is finite: at radius zero it is a singleton, and each further radius is contained in that singleton together with the finitely many corresponding smaller balls around its neighbours. An infinite cluster in a subgraph of this host therefore reaches outside that finite set. Take a simple path to such a vertex and truncate it to obtain a simple open path of any prescribed finite length. Under the host-containment event, the probability of an infinite cluster is thus bounded by $\Delta p\,(bp)^{n-1}$ for every $n\geq1$, which tends to zero if $bp&lt;1$. Local finiteness matters for the deterministic implication: an infinite star has an infinite cluster when all its edges are open, but no simple path of length three.</p>
 
+<p><em>Two path witnesses on a triangle.</em> On the triangle with vertices $x,y,z$ and independent bonds of opening probability $p$, the connection from $x$ to $y$ can use the edge $xy$ or the two edges $xz$ and $zy$. These events have probabilities $p$ and $p^2$, and their intersection has probability $p^3$. Thus $\tau(x,y)=p+p^2-p^3$. The path sum $p+p^2$ is an upper bound because a configuration with all three bonds open contributes to both path events.</p>
+
 ## Sum over lengths {#section-susceptibility}
 
 <a id="tag-YP44" data-assertion="corollary" data-title="Susceptibility and nonpercolation under the bounded-degree criterion"></a>
