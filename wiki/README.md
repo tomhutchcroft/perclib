@@ -247,6 +247,11 @@ Changing prose intentionally in a later package requires explicit review and an
 update to this temporary preservation check. Do not update digests merely to hide
 an accidental migration difference.
 
+- [PR #314](https://github.com/tomhutchcroft/perclib/pull/314) adds the line example to
+  `susceptibility/examples`. The example was reviewed at `6f17b2672e845b0291072c0dd136ac96513d664b`.
+  The updated section digest includes the independence premise clarified at
+  `550ab9f65d6e835b772a6df16596b635b2119e1c`.
+
 The superseded W-1 branch (`cdf39dac239a5183393fdc534dd6ec3d7c6be6b2`)
 allocated 33 other tags before the duplicate writer was retired. Those identities
 are retained as withdrawn reservations in `tags.json`; they must never be reused.
