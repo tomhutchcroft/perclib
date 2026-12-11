@@ -34,6 +34,10 @@
 }
 ---
 
+<p>In <a href="/articles/product-model/">independent bond percolation</a> on the rooted binary tree, each vertex has two child edges, each open with probability $p$. The generations of the root cluster form a <a href="/articles/branching-processes/">Galton–Watson process</a> with offspring law $\operatorname{Bin}(2,p)$. The cluster is infinite with positive probability precisely when $p>1/2$.</p>
+
+<p>The two child positions give a Catalan count of finite cluster shapes. At $p=1/2$, the probability that the cluster has at least $n$ vertices is asymptotic to $2/\sqrt{\pi n}$, while the probability that it reaches depth $n$ is asymptotic to $4/n$. The exact size distribution also gives the scale of the finite-cluster cutoff as $p$ approaches $1/2$.</p>
+
 ## The branching representation {#section-branching}
 
 <a id="tag-CQYY" data-assertion="proposition" data-title="Binary-tree cluster law and its phase transition"></a><p>The generation sizes of the root cluster form a Galton–Watson process with offspring law $\operatorname{Bin}(2,p)$. Consequently the root critical probability is $1/2$, and</p><div class="math-display">$$\mathbb P_p(|K|=\infty)=\begin{cases}0,&amp;0\leq p\leq\tfrac12,\\1-\left(\frac{1-p}{p}\right)^2,&amp;\tfrac12&lt;p\leq1.\end{cases}$$</div><p>For $p&lt;1/2$, $\mathbb E_p|K|=(1-2p)^{-1}$; for $p\geq1/2$ this expectation is infinite.</p><p><em>Proof.</em> The two child edges of each vertex are independent, and different vertices have disjoint sets of child edges. Every reached vertex therefore has an independent $\operatorname{Bin}(2,p)$ number of reached children. Its mean is $2p$, so the extinction and expectation statements follow from <a href="#/branching-processes">branching-process theory</a>. The offspring generating function is $\phi(s)=(1-p+ps)^2$. For $p&gt;0$, its fixed points are $1$ and $((1-p)/p)^2$; the extinction probability is the smaller fixed point in $[0,1]$. At $p=0$ the cluster is the singleton root.</p><p>This is the rooted tree with two children at every vertex, not a tree where the root has three neighbours. Changing the root degree changes the root-cluster distribution and its constants.</p>
@@ -69,6 +73,22 @@
 <p>At $s=1/2$, the same comparison uses the exact sum $\sum_{n\geq1}e^{-\lambda n}/n=-\log(1-e^{-\lambda})\sim\log(1/\lambda)$. For $s&lt;1/2$, the bound $a_n\leq Cn^{-3/2}$ makes $\sum n^sa_n$ summable, so dominated convergence gives the finite limit. Finally $4p(1-p)=1-4(p-1/2)^2$, and $\Gamma(s+1/2)=(s-1/2)\Gamma(s-1/2)$ gives the moment-ratio equivalent.</p>
 <p>Below criticality these are ordinary moments of $|K|$. Above criticality, $M_s$ omits the atom at infinite size; for every $s&gt;0$ the unconditional moment is infinite. Conditioning on a finite cluster divides every $M_s$ by the extinction probability, which tends to one, and leaves ratios of consecutive moments unchanged. In particular, the subcritical ratio $M_2/M_1\sim[8(p-1/2)^2]^{-1}$ gives a precise moment interpretation of the gap exponent two. This is a tree-model computation, not a proof of a percolation exponent in Euclidean space.</p>
 
+
+## Example {#section-finite-cluster-example}
+
+<p>At $p=2/3$, the root cluster is infinite with probability $3/4$. Given that it is finite, its size has the same law as the root-cluster size at $p=1/3$. In particular its conditional mean is $3$, even though the unconditional <a href="/articles/susceptibility/">susceptibility</a> at $p=2/3$ is infinite.</p>
+
+<p>The <a href="/tag/9K6O/">Catalan size law</a> has the same counting factor at the two parameters. Their weights differ by the extinction probability at $p=2/3$, which is exactly the factor removed by conditioning.</p>
+
+<details>
+<summary>Verification of the conditional size law</summary>
+
+<p>Write $K=K_o$. For each $n\ge1$, the ratio of the two size probabilities is</p>
+<div class="math-display">$$\frac{\mathbb P_{2/3}(|K|=n)}{\mathbb P_{1/3}(|K|=n)}=
+\frac{(2/3)^{n-1}(1/3)^{n+1}}{(1/3)^{n-1}(2/3)^{n+1}}=\frac14.$$</div>
+<p>The <a href="/tag/CQYY/">branching representation</a> gives $\mathbb P_{2/3}(|K|&lt;\infty)=1/4$, so division by $1/4$ gives the conditional law. At $p=1/3$ the cluster is finite almost surely and its mean size is $(1-2/3)^{-1}=3$.</p>
+
+</details>
 
 ## A finite number of children {#section-regular-tree}
 
