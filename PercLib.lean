@@ -156,6 +156,7 @@ public import PercLib.Models.BinaryTree
 public import PercLib.Models.BinaryTreeArm
 public import PercLib.Models.BinaryTreeAsymptotics
 public import PercLib.Models.BinaryTreeCatalan
+public import PercLib.Models.BinaryTreeCatalanReflection
 public import PercLib.Models.BinaryTreeMomentLaw
 public import PercLib.Models.BinaryTreeMoments
 public import PercLib.Models.BoundaryCounterexample
