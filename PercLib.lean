@@ -138,6 +138,7 @@ public import PercLib.Combinatorics.Finpartition.Defs
 public import PercLib.Combinatorics.ForestBranching
 public import PercLib.Combinatorics.InvariantWeightTest
 public import PercLib.Combinatorics.MultigraphEarlierDegreeSum
+public import PercLib.Combinatorics.RegularTreeRootSizeThreeCoefficient
 public import PercLib.Combinatorics.SAWGenerating
 public import PercLib.Combinatorics.ShortConnectorCycle
 public import PercLib.Combinatorics.SubcubicLeafPortTree
