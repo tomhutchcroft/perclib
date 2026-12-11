@@ -463,6 +463,7 @@ public import PercLib.Percolation.Bond.FiniteEdgeClockCoalescent
 public import PercLib.Percolation.Bond.FiniteFiveFactorSum
 public import PercLib.Percolation.Bond.FiniteGraphClosedPivotal
 public import PercLib.Percolation.Bond.FiniteGraphPivotalOrientations
+public import PercLib.Percolation.Bond.FiniteGraphRootAverageClosedPivotal
 public import PercLib.Percolation.Bond.FiniteSetCriterion
 public import PercLib.Percolation.Bond.FiniteTriangle
 public import PercLib.Percolation.Bond.FiniteVolume
