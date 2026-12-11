@@ -13,7 +13,6 @@ public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Nat.Prime.Basic
 public import Mathlib.MeasureTheory.Measure.Count
 public import Mathlib.Probability.UniformOn
-public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.NormNum
 
 /-! # Finite fair-bit event probabilities
@@ -46,7 +45,7 @@ theorem fairBitEvent_probability {I : Type*} [Fintype I] [DecidableEq I]
     (ProbabilityTheory.uniformOn Set.univ (E : Set (I → Bool))).toReal =
       (E.card : ℝ) / 2 ^ Fintype.card I := by
   rw [fairBitEvent_uniformOn_univ, ENNReal.toReal_div]
-  simp only [ENNReal.toReal_natCast, ENNReal.toReal_pow, Nat.cast_pow, Nat.cast_ofNat]
+  simp only [ENNReal.toReal_natCast, ENNReal.toReal_pow, ENNReal.toReal_ofNat]
 
 /-- The probability of a finite event on a fair-bit space is never one third. -/
 theorem fairBitEvent_uniformOn_univ_ne_one_third {I : Type*} [Fintype I]
@@ -56,12 +55,13 @@ theorem fairBitEvent_uniformOn_univ_ne_one_third {I : Type*} [Fintype I]
   intro h
   have hreal : ((E.card : ℝ≥0∞) / 2 ^ Fintype.card I).toReal =
       ((1 : ℝ≥0∞) / 3).toReal := congrArg ENNReal.toReal h
-  rw [ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_pow,\n    ENNReal.toReal_ofNat] at hreal
-  have hnat : 3 * E.card = 2 ^ Fintype.card I := by
-    have h := hreal
-    field_simp at h
-    exact_mod_cast h
-  have hdiv : 3 ∣ 2 ^ Fintype.card I := ⟨E.card, by simpa [Nat.mul_comm] using hnat⟩
+  simp only [ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_pow,
+    ENNReal.toReal_ofNat, ENNReal.toReal_one] at hreal
+  have hcross : (E.card : ℝ) * 3 = 1 * 2 ^ Fintype.card I :=
+    (div_eq_div_iff (by positivity) (by norm_num)).mp hreal
+  rw [one_mul, mul_comm (E.card : ℝ) 3] at hcross
+  have hnat : 3 * E.card = 2 ^ Fintype.card I := by exact_mod_cast hcross
+  have hdiv : 3 ∣ 2 ^ Fintype.card I := ⟨E.card, by omega⟩
   have hdiv2 : 3 ∣ 2 := Nat.Prime.dvd_of_dvd_pow Nat.prime_three hdiv
   norm_num at hdiv2
 
