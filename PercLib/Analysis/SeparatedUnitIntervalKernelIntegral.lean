@@ -12,6 +12,12 @@ public import PercLib.Analysis.InverseSquareBlock
 
 This file evaluates the scalar kernel integral in the separated unit-interval
 example for nearly independent walks.
+
+## Main results
+
+* `integral_inv_sq_separated_unit_intervals_inner` evaluates the inner integral.
+* `integral_inv_sq_separated_unit_intervals` gives the logarithmic formula.
+* `integral_inv_sq_separated_unit_intervals_one` gives its unit-gap value.
 -/
 
 @[expose] public section
