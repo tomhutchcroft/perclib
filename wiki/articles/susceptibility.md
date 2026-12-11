@@ -69,6 +69,7 @@
 ## Examples and non-examples {#section-examples}
 
 <p><em>A singleton cluster.</em> If the root is isolated almost surely, its cluster size is one. Its susceptibility is therefore one; in the <a href="/tag/CSY8/">tail-sum identity</a>, the term at $n=1$ is one and all later terms vanish.</p>
+<p><em>Nearest-neighbour percolation on the line.</em> On $\mathbb Z$, let nearest-neighbour edges be independently open with probability $p$. The origin is connected to a vertex at distance $k\ge1$ exactly when all $k$ edges between them are open, an event of probability $p^k$. There are two vertices at each such distance, so $\chi(p)=1+2\sum_{k\ge1}p^k=(1+p)/(1-p)$ for $0\le p&lt;1$. At $p=1$ every vertex is connected and the susceptibility is infinite.</p>
 <p><em>Paths leaving a region.</em> Consider the three-vertex path $o-u-v$ with both edges open and the region $\Lambda=\{o,v\}$. The full cluster of $o$ meets $\Lambda$ in both vertices, while a path using only vertices of $\Lambda$ cannot leave $o$. This is the distinction between the <a href="#section-variants">restricted and intersection susceptibilities</a>.</p>
 <p><em>Almost-sure finiteness and finite mean.</em> An almost surely finite nonnegative integer-valued random variable can have infinite expectation. The <a href="/articles/sharpness/">sharpness theorem</a>, which gives finite susceptibility throughout the subcritical phase under its homogeneity hypotheses, supplies a percolation-specific connection between the two notions.</p>
 
