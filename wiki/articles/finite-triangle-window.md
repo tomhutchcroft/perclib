@@ -48,6 +48,8 @@
 <div class="math-display">$$\frac{\chi^2}{N}\sum_{(x,y):\,x\sim y}T_p^3(x,y)\le ma\chi^2.$$</div>
 <p>Thus $\chi'\ge m(1-a)\chi^2/(1-p)\ge m(1-a)\chi^2$ on $[0,p_c]$. All sums are finite, and transitivity gives the common terminal row sum $\chi$; no group structure is needed. Integrating $m(1-a)\le-\partial_p(1/\chi)\le m$ from $p$ to $p_c$ proves the bounds. Taking $p=0$, where $\chi=1$, gives the estimate for $mp_c$.</p>
 
+<p><em>Example (one edge).</em> On the graph with two vertices joined by one edge, $m=1$ and $\chi(p)=1+p$. The diagonal of $T_{p_c}^3$ is $1+3p_c^2$ and its off-diagonal entries are $3p_c+p_c^3$. At $p_c=1/8$ these satisfy the triangle bound with $a=1/2$. Here $H=9/8$. At $p=0$, the additive displacement is $1/8$, and the two bounds read $72/73\le\chi(0)=1\le144/137$. At $p=p_c$ both bounds equal $9/8$.</p>
+
 <a id="tag-QPI1" data-assertion="proposition" data-title="The relative displacement cannot replace the additive displacement in the finite susceptibility bound"></a>
 <p>The susceptibility upper bound in Exercise 13.6 of the checked 2017 manuscript is false with its stated relative parameter. On the four-cycle $T_{4,1}$ take $p_c=1/100$ and $a=1/10$. Then</p>
 <div class="math-display">$$H=1+2p_c+2p_c^2+2p_c^3-3p_c^4=\frac{102020197}{10^8},\qquad T_{p_c}^3(x,y)\le\mathbf1_{\{x=y\}}+\frac1{10},$$</div>
