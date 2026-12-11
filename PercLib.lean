@@ -798,6 +798,7 @@ public import PercLib.Probability.PaleyZygmund
 public import PercLib.Probability.PartitionSizeMoments
 public import PercLib.Probability.Pivotal.Algebra
 public import PercLib.Probability.PoissonBinomialApproximation
+public import PercLib.Probability.PoissonBinomialFilterLimit
 public import PercLib.Probability.PoissonTail
 public import PercLib.Probability.PoissonTail.Defs
 public import PercLib.Probability.PowerLawCutoffVolumeMoments
