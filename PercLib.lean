@@ -90,6 +90,7 @@ public import PercLib.Analysis.RegularVariation.PotterODE
 public import PercLib.Analysis.RegularVariation.UniformConvergence
 public import PercLib.Analysis.RiccatiBootstrap
 public import PercLib.Analysis.RiccatiComparison
+public import PercLib.Analysis.RiccatiComparisonSharpness
 public import PercLib.Analysis.RiccatiLinearError
 public import PercLib.Analysis.SchurTest
 public import PercLib.Analysis.SelfDiagramODE
