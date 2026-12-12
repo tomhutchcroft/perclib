@@ -63,6 +63,13 @@
 <p><em>Proof.</em> Apply the exhaustion formula at $s=0$, removing $v$ from each finite set. If some $q_{vw}=1$, its factor is zero. Otherwise the finite products equal the exponentials of the negative partial sums of $-\log(1-q_{vw})$. The bound $-\log(1-t)\geq t$ shows that a positive product requires $\sum_{w\ne v}q_{vw}&lt;\infty$. Conversely, a finite sum has only finitely many terms greater than $1/2$. Their factors have positive product, while the remaining logarithms have finite sum because $-\log(1-t)\leq2t$ for $0\leq t\leq1/2$. The whole product is therefore positive.</p>
 <p>On a one-vertex graph the product is empty and isolation has probability one, even if its diagonal coordinate is certainly open. No condition on diagonal probabilities belongs in the isolation criterion.</p>
 
+<p><em>Example.</em> Suppose the independent bonds incident to $v$ are indexed by $i\geq1$ and have probabilities $q_i=(i+1)^{-2}$. The probability that none of the first $m$ bonds opens is</p>
+<div class="math-display">$$\prod_{i=1}^{m}\left(1-\frac{1}{(i+1)^2}\right)
+=\left(\prod_{i=1}^{m}\frac{i}{i+1}\right)
+ \left(\prod_{i=1}^{m}\frac{i+2}{i+1}\right)
+=\frac{m+2}{2(m+1)}.$$</div>
+<p>Taking the decreasing limit gives isolation probability $1/2$.</p>
+
 ## Finite or infinite degree {#section-finiteness}
 
 <a id="tag-XJ74" data-assertion="proposition" data-title="The incident-row criterion determines degree finiteness almost surely"></a>
