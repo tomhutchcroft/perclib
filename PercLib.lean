@@ -14,6 +14,7 @@ public import PercLib.Analysis.DiscreteConvolution
 public import PercLib.Analysis.DominatedDerivative
 public import PercLib.Analysis.DrivenODE
 public import PercLib.Analysis.Elementary
+public import PercLib.Analysis.ExplicitMarginalODELeadingAsymptotic
 public import PercLib.Analysis.ExplicitMarginalODESolution
 public import PercLib.Analysis.FiniteSusceptibilityReciprocalComparison
 public import PercLib.Analysis.FirstMomentAsymptotic
@@ -51,12 +52,15 @@ public import PercLib.Analysis.LatticeStepFourierStrictModulus
 public import PercLib.Analysis.LatticeTiltFourierUniformGap
 public import PercLib.Analysis.LatticeTiltedConvolutionPowers
 public import PercLib.Analysis.LatticeTiltFourierNearZero
+public import PercLib.Analysis.MarginalODELogLogErrorIntegral
+public import PercLib.Analysis.MarginalODELogLogScalar
 public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
 public import PercLib.Analysis.LogCorrectedKillingAsymptotics
 public import PercLib.Analysis.LogExponent
 public import PercLib.Analysis.LogTimeVariationOfConstants
 public import PercLib.Analysis.LogarithmicCorrections
+public import PercLib.Analysis.MarginalODELogLogPowerTransfer
 public import PercLib.Analysis.MesoscopicNegligibility
 public import PercLib.Analysis.MobiusMultipointClassification
 public import PercLib.Analysis.ModelNorm.Defs
@@ -704,6 +708,7 @@ public import PercLib.Probability.BinomialExtinctionSubcritical
 public import PercLib.Probability.BinomialExtinctionTilt
 public import PercLib.Probability.ConditionalBinomialMaximum
 public import PercLib.Probability.ContourTree.Defs
+public import PercLib.Probability.CountLowerTailChebyshev
 public import PercLib.Probability.CountableDivergence
 public import PercLib.Probability.HigherCorrelation.AnchoredRectangles
 public import PercLib.Probability.MixedHarris
