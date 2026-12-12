@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import PercLib.Combinatorics.LabelledTreePrufer.Defs
 
 /-!
 # Prüfer codes for labelled trees
@@ -21,6 +21,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
   more than two ordered labels has a least leaf.
 * `SimpleGraph.IsTree.exists_least_leaf_step_of_two_lt_card`: one encoder step packages
   the least leaf, its unique neighbor, the successor tree and the cardinality decrease.
+* `SimpleGraph.IsTree.exists_isPruferCodeList`: the recursive encoder produces a list of
+  original neighbor labels of length two less than the initial label count.
 -/
 
 namespace SimpleGraph
@@ -134,6 +136,26 @@ theorem IsTree.exists_least_leaf_step_of_two_lt_card {V : Type*} [LinearOrder V]
     Finset.card_erase_of_mem hv⟩
   intro z hz hadj
   exact huniq z ⟨hz, hadj⟩
+
+/-- Repeatedly deleting the least remaining leaf of a labelled tree produces a Prüfer
+list of original neighbor labels, with one entry for every vertex beyond the final two. -/
+theorem IsTree.exists_isPruferCodeList {V : Type*} [LinearOrder V] {G : SimpleGraph V}
+    (S : Finset V) (hT : (G.induce (↑S : Set V)).IsTree) (hcard : 2 ≤ S.card) :
+    ∃ code : List V, IsPruferCodeList G S code ∧ code.length = S.card - 2 := by
+  induction hS : S.card using Nat.strong_induction_on generalizing S with
+  | ind n ih =>
+      by_cases htwo : S.card = 2
+      · exact ⟨[], .stop htwo, by simp only [List.length_nil]; omega⟩
+      · have hmore : 2 < S.card := lt_of_le_of_ne hcard (Ne.symm htwo)
+        obtain ⟨v, hv, w, hleaf, hleast, hw, hadj, huniq, hT', hcard'⟩ :=
+          hT.exists_least_leaf_step_of_two_lt_card S hmore
+        have hlt : (S.erase v).card < n := by omega
+        have htwo' : 2 ≤ (S.erase v).card := by omega
+        obtain ⟨code, hcode, hlength⟩ :=
+          ih (S.erase v).card hlt (S.erase v) hT' htwo' rfl
+        refine ⟨w :: code, .step hv hleaf hleast hw hadj huniq hcode, ?_⟩
+        simp only [List.length_cons, hlength]
+        omega
 
 end
 
