@@ -44,6 +44,8 @@
 
 <p>Almost-sure containment is essential: an additional positive-probability edge can provide a route avoiding the displayed path. Nor should the forest formula be replaced by a sum over walks, which repeat edges and count the same connection many times.</p>
 
+<p><em>Example.</em> Consider the tree with edges $ov$, $va$ and $vb$ and independent opening probabilities $p$, $q$ and $r$, respectively. The two connections from $o$ to $a$ and $b$ have probabilities $pq$ and $pr$. Both occur exactly when all three edges open, with probability $pqr$. The covariance of their indicators is $p(1-p)qr$. The common edge $ov$ contributes one factor $p$ to the joint probability.</p>
+
 ## The nearest-neighbour ray {#section-ray}
 
 <a id="tag-TGL4" data-assertion="proposition" data-title="Exact two-point function and endpoint susceptibility on the ray"></a><p>On $\mathbb N$, give each bond $\{n,n+1\}$ probability $t\in[0,1]$ and every other non-loop bond probability zero. Then, for all $m,n\in\mathbb N$,</p><div class="math-display">$$\tau(m,n)=t^{|m-n|},\qquad \chi(0)=\sum_{n=0}^{\infty}t^n=\begin{cases}(1-t)^{-1},&amp;0\leq t&lt;1,\\\infty,&amp;t=1.\end{cases}$$</div><p>Here $t^0=1$, including at $t=0$. The endpoint susceptibility is finite exactly when $t&lt;1$.</p><p><em>Proof.</em> The ray is an almost-sure host. Its unique path between $m$ and $n$ has $|m-n|$ edges, so the path formula gives the two-point function. At the endpoint there is one vertex at every distance, and the susceptibility is the geometric series above. At $t=1$ every summand is one.</p>
