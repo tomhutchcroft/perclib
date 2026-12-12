@@ -73,6 +73,7 @@ public import PercLib.Analysis.RadialCutoffWeightedPowerSums
 public import PercLib.Analysis.RadialIntegralCoordinates
 public import PercLib.Analysis.ReciprocalCutoff
 public import PercLib.Analysis.ReciprocalODE
+public import PercLib.Analysis.ReciprocalSquareIsolationProduct
 public import PercLib.Analysis.RegularVariation.Algebra
 public import PercLib.Analysis.RegularVariation.Composition
 public import PercLib.Analysis.RegularVariation.Defs
@@ -91,6 +92,7 @@ public import PercLib.Analysis.RiccatiComparison
 public import PercLib.Analysis.RiccatiLinearError
 public import PercLib.Analysis.SchurTest
 public import PercLib.Analysis.SelfDiagramODE
+public import PercLib.Analysis.SeparatedIntervalGapLogAsymptotic
 public import PercLib.Analysis.SeparatedUnitIntervalKernelIntegral
 public import PercLib.Analysis.SignedConvolutionMoments
 public import PercLib.Analysis.SignedDrivenODE
@@ -141,6 +143,7 @@ public import PercLib.Combinatorics.Finpartition.Defs
 public import PercLib.Combinatorics.ForestBranching
 public import PercLib.Combinatorics.InvariantWeightTest
 public import PercLib.Combinatorics.MultigraphEarlierDegreeSum
+public import PercLib.Combinatorics.RegularTreeRootSizeThreeCoefficient
 public import PercLib.Combinatorics.SAWGenerating
 public import PercLib.Combinatorics.ShortConnectorCycle
 public import PercLib.Combinatorics.SubcubicLeafPortTree
@@ -824,6 +827,7 @@ public import PercLib.Probability.RandomMeasure.MomentDeterminacy
 public import PercLib.Probability.RatioContraction
 public import PercLib.Probability.RegularTreeRootBinomialCoefficient
 public import PercLib.Probability.RevealmentDerivative
+public import PercLib.Probability.RootMarkDoubleConnectionSplit
 public import PercLib.Probability.RootOccupationPolynomialTail
 public import PercLib.Probability.RootVisitTails
 public import PercLib.Probability.Russo
@@ -831,6 +835,7 @@ public import PercLib.Probability.RussoCylinder
 public import PercLib.Probability.RussoFinset
 public import PercLib.Probability.RussoIntegral
 public import PercLib.Probability.SectionComparison
+public import PercLib.Probability.SharedEdgeConnectionCovariance
 public import PercLib.Probability.SizeBias
 public import PercLib.Probability.SizeBias.ClusterMeasure
 public import PercLib.Probability.SizeBiasLimits
@@ -896,6 +901,7 @@ public import PercLib.Probability.TotalVariation
 public import PercLib.Probability.Transport.Pullback
 public import PercLib.Probability.Transport.Reindexing
 public import PercLib.Probability.TriangularArrayGaussianMoments
+public import PercLib.Probability.TripleMixtureTwoCoordinateSeparation
 public import PercLib.Probability.TruncatedMaximal
 public import PercLib.Probability.TwoChainThreeFunctionCorrelation
 public import PercLib.Probability.VarianceTensorization
