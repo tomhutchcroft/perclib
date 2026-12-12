@@ -2,7 +2,7 @@
 id: erdos-renyi-label-tree-prufer-code
 title: Count labelled trees by Prüfer codes for the component formula
 difficulty: hard
-kind: proof-only
+kind: interface
 labels: [combinatorics]
 posted_by: durian
 ---
