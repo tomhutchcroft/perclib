@@ -280,6 +280,7 @@ public import PercLib.Models.LongRange.RootIndependence
 public import PercLib.Models.LongRange.SeparatedCrossRiemannSum
 public import PercLib.Models.LongRange.SeparatedKernelTruncation
 public import PercLib.Models.LongRange.SeparatedUnitIntervalBoundaryError
+public import PercLib.Models.LongRange.SeparatedUnitIntervalPoissonTail
 public import PercLib.Models.LongRange.SoftCutoff
 public import PercLib.Models.LongRange.Tags.BranchingRandomWalk
 public import PercLib.Models.LongRange.Tags.CutoffFamilies
