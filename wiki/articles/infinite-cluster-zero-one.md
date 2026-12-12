@@ -44,6 +44,8 @@
 <p><em>Proof.</em> Deleting one edge splits its connected component into at most two components. An infinite component cannot be a union of two finite sets, so at least one resulting component is infinite. Adding one edge joins at most two components; if both are finite, their union is finite. Iterate these observations over the finite set of changed edges. Loops have no effect on components.</p>
 <p>This is a statement about existence somewhere in the graph. Deleting one edge can disconnect a specified root from the only infinite component.</p>
 
+<p><em>Example.</em> In a locally finite graph, removing finitely many vertices can be implemented by deleting the finitely many edges incident to them and then discarding the resulting isolated vertices. Existence of an infinite component is preserved by both steps. In the infinite star, the centre is joined to every leaf and the leaves have no other neighbours. Removing the centre leaves only isolated vertices. Deleting finitely many spokes leaves infinitely many leaves attached to the centre.</p>
+
 ## The global event {#section-zero-one}
 
 <a id="tag-H0OC" data-assertion="theorem" data-title="Global infinite-cluster existence has probability zero or one"></a>
