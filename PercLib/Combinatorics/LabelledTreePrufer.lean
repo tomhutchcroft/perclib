@@ -17,6 +17,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
   deletion step records the neighbor's original label and removes exactly one label.
 * `SimpleGraph.IsTree.induce_erase_of_induce_neighborSet_ncard_eq_one`: erasing such a
   leaf preserves the induced-tree invariant on the original labels.
+* `SimpleGraph.IsTree.exists_least_induce_leaf_of_two_lt_card`: a remaining tree on
+  more than two ordered labels has a least leaf.
 -/
 
 namespace SimpleGraph
@@ -78,6 +80,35 @@ theorem IsTree.induce_erase_of_induce_neighborSet_ncard_eq_one {V : Type*}
     { __ := e
       map_rel_iff' := by rfl }
   exact iso.isTree_iff.mpr hdelete
+
+/-- A tree induced on more than two linearly ordered labels has a least leaf, where
+leastness refers to the original labels rather than a relabelling of the induced graph. -/
+theorem IsTree.exists_least_induce_leaf_of_two_lt_card {V : Type*} [LinearOrder V]
+    {G : SimpleGraph V} (S : Finset V) (hT : (G.induce (↑S : Set V)).IsTree)
+    (hcard : 2 < S.card) :
+    ∃ v : V, ∃ hv : v ∈ S,
+      ((G.induce (↑S : Set V)).neighborSet ⟨v, hv⟩).ncard = 1 ∧
+      ∀ w : V, ∀ hw : w ∈ S,
+        ((G.induce (↑S : Set V)).neighborSet ⟨w, hw⟩).ncard = 1 → v ≤ w := by
+  classical
+  let H := G.induce (↑S : Set V)
+  have hS : S.Nontrivial := Finset.one_lt_card_iff_nontrivial.mp (by omega)
+  let _ : Nontrivial (↑S : Set V) := hS.coe.coe_sort
+  obtain ⟨u, hu⟩ := hT.exists_vert_degree_one_of_nontrivial
+  have hleaf : (H.neighborSet u).ncard = 1 := by
+    rw [ncard_neighborSet]
+    exact hu
+  let leaves : Finset (↑S : Set V) :=
+    Finset.univ.filter fun x ↦ (H.neighborSet x).ncard = 1
+  have hleaves : leaves.Nonempty :=
+    ⟨u, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hleaf⟩⟩
+  let vS := leaves.min' hleaves
+  have hvS : vS ∈ leaves := leaves.min'_mem hleaves
+  refine ⟨vS, vS.property, (Finset.mem_filter.mp hvS).2, fun w hw hwleaf ↦ ?_⟩
+  let wS : (↑S : Set V) := ⟨w, hw⟩
+  have hwS : wS ∈ leaves :=
+    Finset.mem_filter.mpr ⟨Finset.mem_univ _, hwleaf⟩
+  exact leaves.min'_le wS hwS
 
 end
 
