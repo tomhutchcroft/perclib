@@ -109,15 +109,20 @@ private def record (publicNames : NameSet) (name mod : Name) (info : ConstantInf
 
 -- Each declaration gets its own heartbeat budget (`withCurrHeartbeats`), so the
 -- `maxHeartbeats` limit bounds the cost of one declaration, not of the whole library.
-private def extract (root : Name) (publicNames : NameSet) : CoreM Json := do
+private def extract (root : Name) (publicNames : NameSet) : CoreM Unit := do
   let env ← getEnv
-  let mut records : Array Json := #[]
+  let out ← IO.getStdout
+  out.putStr "{\"declarations\":["
+  let mut first := true
   for (name, info) in env.constants.toList do
     let some idx := env.getModuleIdxFor? name | continue
     let mod := env.header.moduleNames[idx.toNat]!
     unless root.isPrefixOf mod do continue
-    records := records.push (← withCurrHeartbeats (record publicNames name mod info))
-  return Json.mkObj [("declarations", toJson records)]
+    let declaration ← withCurrHeartbeats (record publicNames name mod info)
+    unless first do out.putStr ","
+    out.putStr declaration.compress
+    first := false
+  out.putStrLn "]}"
 
 def main (args : List String) : IO Unit := do
   let root := (args.headD "PercLib").toName
@@ -132,6 +137,5 @@ def main (args : List String) : IO Unit := do
       let (data, _) ← readModuleData (← findOLean mod)
       for name in data.constNames do
         publicNames := publicNames.insert name
-  let (result, _) ← Core.CoreM.toIO (extract root publicNames)
+  let _ ← Core.CoreM.toIO (extract root publicNames)
     { fileName := "<manifest>", fileMap := default } { env }
-  IO.println result.compress
