@@ -31,6 +31,9 @@ Analytic core of the infinite-volume exchange in the proof of Lemma I.4.1 of Hut
 * `hasDerivAt_of_tendsto_hasDerivAt`: on an open `I`, `g` has derivative `g' x₀` at every
   `x₀ ∈ I` where `g'` is continuous.
 
+The codomain may be any complete real normed space. On an open interval, the
+constant-bound corollary needs measurability of the derivatives only within that interval.
+
 No uniform convergence of the derivatives is assumed (compare mathlib's
 `hasDerivAt_of_tendstoLocallyUniformlyOn`).
 -/
@@ -41,6 +44,8 @@ open MeasureTheory Filter Set
 open scoped Topology
 
 namespace PercLib.Analysis
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
 /-! ### The integrated identity -/
 
@@ -55,7 +60,7 @@ No uniformity of the convergence of the derivatives is assumed; this is the domi
 (equivalently, Vitali-type) replacement for Mathlib's
 `hasDerivAt_of_tendstoLocallyUniformlyOn`. -/
 theorem integral_eq_sub_of_tendsto_hasDerivAt
-    {I : Set ℝ} {f f' : ℕ → ℝ → ℝ} {g g' bound : ℝ → ℝ} {a b : ℝ}
+    {I : Set ℝ} {f f' : ℕ → ℝ → E} {g g' : ℝ → E} {bound : ℝ → ℝ} {a b : ℝ}
     (hsub : Set.uIcc a b ⊆ I)
     (hderiv : ∀ n, ∀ x ∈ I, HasDerivAt (f n) (f' n x) x)
     (hmeas : ∀ n, AEStronglyMeasurable (f' n) volume)
@@ -107,7 +112,7 @@ Note that measurability of `f' n` and of `g'` are the only extra hypotheses comp
 uniform-convergence theorem; in the percolation instantiation they follow from measurability in
 the parameter of the edge law. -/
 theorem hasDerivAt_of_tendsto_hasDerivAt
-    {I : Set ℝ} (hI : IsOpen I) {f f' : ℕ → ℝ → ℝ} {g g' bound : ℝ → ℝ} {x₀ : ℝ}
+    {I : Set ℝ} (hI : IsOpen I) {f f' : ℕ → ℝ → E} {g g' : ℝ → E} {bound : ℝ → ℝ} {x₀ : ℝ}
     (hderiv : ∀ n, ∀ x ∈ I, HasDerivAt (f n) (f' n x) x)
     (hmeas : ∀ n, AEStronglyMeasurable (f' n) volume)
     (hbound : ∀ n, ∀ x ∈ I, ‖f' n x‖ ≤ bound x)
@@ -125,14 +130,38 @@ theorem hasDerivAt_of_tendsto_hasDerivAt
       ((convex_ball x₀ ρ).ordConnected.uIcc_subset (Metric.mem_ball_self hρ) hu).trans hρI
     have h := integral_eq_sub_of_tendsto_hasDerivAt hsub hderiv hmeas hbound
       (hboundint x₀ hx₀ u (hρI hu)) hfg hfg'
-    rw [h]
-    ring
+    rw [h, sub_eq_add_neg, add_left_comm, add_neg_cancel, add_zero]
   -- the indefinite integral of a continuous integrand differentiates back
   have hInt : HasDerivAt (fun u => g x₀ + ∫ y in x₀..u, g' y) (g' x₀) x₀ :=
     (intervalIntegral.integral_hasDerivAt_right (f := g') (a := x₀) (b := x₀)
       ⟨by simp, by simp⟩ hmeasg hcont).const_add (g x₀)
   exact hInt.congr_of_eventuallyEq hident
 
+
+/-- On an open interval a constant bound suffices, and the derivatives need only be
+almost everywhere strongly measurable on that interval. -/
+theorem hasDerivAt_of_tendsto_hasDerivAt_Ioo
+    {f f' : ℕ → ℝ → E} {g g' : ℝ → E} {a b C : ℝ}
+    (hderiv : ∀ n, ∀ y ∈ Ioo a b, HasDerivAt (f n) (f' n y) y)
+    (hmeas : ∀ n, AEStronglyMeasurable (f' n) (volume.restrict (Ioo a b)))
+    (hbound : ∀ n, ∀ y ∈ Ioo a b, ‖f' n y‖ ≤ C)
+    (hfg' : ∀ y ∈ Ioo a b, Tendsto (fun n => f' n y) atTop (𝓝 (g' y)))
+    (hfg : ∀ y ∈ Ioo a b, Tendsto (fun n => f n y) atTop (𝓝 (g y)))
+    (hcont : ContinuousOn g' (Ioo a b)) {x : ℝ} (hx : x ∈ Ioo a b) :
+    HasDerivAt g (g' x) x := by
+  have hmeasg : StronglyMeasurableAtFilter g' (𝓝 x) volume :=
+    ContinuousOn.stronglyMeasurableAtFilter isOpen_Ioo hcont x hx
+  refine hasDerivAt_of_tendsto_hasDerivAt isOpen_Ioo
+    (f' := fun n => (Ioo a b).indicator (f' n)) (bound := fun _ => C)
+    ?_ (fun n => (aestronglyMeasurable_indicator_iff measurableSet_Ioo).2 (hmeas n))
+    ?_ (fun _ _ _ _ => intervalIntegrable_const) hfg ?_ hmeasg
+    (hcont.continuousAt (Ioo_mem_nhds hx.1 hx.2)) hx
+  · intro n y hy
+    simpa only [indicator_of_mem hy] using hderiv n y hy
+  · intro n y hy
+    simpa only [indicator_of_mem hy] using hbound n y hy
+  · intro y hy
+    simpa only [indicator_of_mem hy] using hfg' y hy
 
 /-! ### Non-vacuity witnesses: the constant sequence `f n = sin`, `bound = 1` -/
 
