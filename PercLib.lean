@@ -14,6 +14,7 @@ public import PercLib.Analysis.DiscreteConvolution
 public import PercLib.Analysis.DominatedDerivative
 public import PercLib.Analysis.DrivenODE
 public import PercLib.Analysis.Elementary
+public import PercLib.Analysis.ExplicitMarginalODESolution
 public import PercLib.Analysis.FiniteSusceptibilityReciprocalComparison
 public import PercLib.Analysis.FirstMomentAsymptotic
 public import PercLib.Analysis.FirstMomentBootstrap
@@ -161,8 +162,10 @@ public import PercLib.Models.BinaryTree
 public import PercLib.Models.BinaryTreeArm
 public import PercLib.Models.BinaryTreeAsymptotics
 public import PercLib.Models.BinaryTreeCatalan
+public import PercLib.Models.BinaryTreeCatalanReflection
 public import PercLib.Models.BinaryTreeMomentLaw
 public import PercLib.Models.BinaryTreeMoments
+public import PercLib.Models.BinaryTreeSurvivalBlockAsymptotic
 public import PercLib.Models.BoundaryCounterexample
 public import PercLib.Models.CompoundedLattice
 public import PercLib.Models.ConnectiveConstant
@@ -170,8 +173,10 @@ public import PercLib.Models.DecoratedRay
 public import PercLib.Models.DirectionalDecay
 public import PercLib.Models.ErdosRenyi
 public import PercLib.Models.ErdosRenyi.Defs
+public import PercLib.Models.ErdosRenyi.SmallTreeComponentCounts
 public import PercLib.Models.ErdosRenyi.TreeComponentMoments
 public import PercLib.Models.ErdosRenyi.TreeComponentMoments.Defs
+public import PercLib.Models.ErdosRenyi.TreeComponentZeroBound
 public import PercLib.Models.FiniteGraph
 public import PercLib.Models.FiniteRangeDecay
 public import PercLib.Models.FreeGroupTree
@@ -275,6 +280,8 @@ public import PercLib.Models.LongRange.RestorationDerivativeGeneral
 public import PercLib.Models.LongRange.RootIndependence
 public import PercLib.Models.LongRange.SeparatedCrossRiemannSum
 public import PercLib.Models.LongRange.SeparatedKernelTruncation
+public import PercLib.Models.LongRange.SeparatedUnitIntervalBoundaryError
+public import PercLib.Models.LongRange.SeparatedUnitIntervalPoissonTail
 public import PercLib.Models.LongRange.SoftCutoff
 public import PercLib.Models.LongRange.Tags.BranchingRandomWalk
 public import PercLib.Models.LongRange.Tags.CutoffFamilies
@@ -725,6 +732,7 @@ public import PercLib.Probability.CouplingRatio
 public import PercLib.Probability.CovarianceRusso
 public import PercLib.Probability.CramerRao
 public import PercLib.Probability.CriticalBinomialSurvivalCorrection
+public import PercLib.Probability.CriticalSurvivalBlockMean
 public import PercLib.Probability.CutoffVolumeLocalizationCounterexample
 public import PercLib.Probability.Cylinder
 public import PercLib.Probability.CylinderDisjointOccurrence
