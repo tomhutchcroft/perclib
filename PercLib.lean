@@ -718,6 +718,7 @@ public import PercLib.Probability.ConvexOrder
 public import PercLib.Probability.Coordinate
 public import PercLib.Probability.CountableBK
 public import PercLib.Probability.CountableSuperposition
+public import PercLib.Probability.CountLowerTailChebyshev
 public import PercLib.Probability.Coupling.Monotone
 public import PercLib.Probability.CouplingRatio
 public import PercLib.Probability.CovarianceRusso
