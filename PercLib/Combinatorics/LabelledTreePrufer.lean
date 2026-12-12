@@ -19,6 +19,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
   leaf preserves the induced-tree invariant on the original labels.
 * `SimpleGraph.IsTree.exists_least_induce_leaf_of_two_lt_card`: a remaining tree on
   more than two ordered labels has a least leaf.
+* `SimpleGraph.IsTree.exists_least_leaf_step_of_two_lt_card`: one encoder step packages
+  the least leaf, its unique neighbor, the successor tree and the cardinality decrease.
 -/
 
 namespace SimpleGraph
@@ -109,6 +111,29 @@ theorem IsTree.exists_least_induce_leaf_of_two_lt_card {V : Type*} [LinearOrder 
   have hwS : wS ∈ leaves :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, hwleaf⟩
   exact leaves.min'_le wS hwS
+
+/-- One Prüfer-encoder step on more than two remaining labels: select the least leaf,
+record its unique neighbor in the original label type, erase the leaf, and retain a tree
+whose label set has cardinality one smaller. -/
+theorem IsTree.exists_least_leaf_step_of_two_lt_card {V : Type*} [LinearOrder V]
+    {G : SimpleGraph V} (S : Finset V) (hT : (G.induce (↑S : Set V)).IsTree)
+    (hcard : 2 < S.card) :
+    ∃ v : V, ∃ hv : v ∈ S, ∃ w : V,
+      ((G.induce (↑S : Set V)).neighborSet ⟨v, hv⟩).ncard = 1 ∧
+      (∀ z : V, ∀ hz : z ∈ S,
+        ((G.induce (↑S : Set V)).neighborSet ⟨z, hz⟩).ncard = 1 → v ≤ z) ∧
+      w ∈ S ∧ G.Adj v w ∧
+      (∀ z : V, z ∈ S → G.Adj v z → z = w) ∧
+      (G.induce (↑(S.erase v) : Set V)).IsTree ∧
+      (S.erase v).card = S.card - 1 := by
+  obtain ⟨v, hv, hleaf, hleast⟩ := hT.exists_least_induce_leaf_of_two_lt_card S hcard
+  obtain ⟨⟨w, hw, huniq⟩, _⟩ :=
+    existsUnique_adj_and_card_erase_add_one_of_induce_degree_eq_one S hv hleaf
+  refine ⟨v, hv, w, hleaf, hleast, hw.1, hw.2, ?_,
+    hT.induce_erase_of_induce_neighborSet_ncard_eq_one S hv hleaf,
+    Finset.card_erase_of_mem hv⟩
+  intro z hz hadj
+  exact huniq z ⟨hz, hadj⟩
 
 end
 
