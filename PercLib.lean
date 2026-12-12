@@ -60,6 +60,7 @@ public import PercLib.Analysis.LogCorrectedKillingAsymptotics
 public import PercLib.Analysis.LogExponent
 public import PercLib.Analysis.LogTimeVariationOfConstants
 public import PercLib.Analysis.LogarithmicCorrections
+public import PercLib.Analysis.MarginalODELogLogPowerTransfer
 public import PercLib.Analysis.MesoscopicNegligibility
 public import PercLib.Analysis.MobiusMultipointClassification
 public import PercLib.Analysis.ModelNorm.Defs
