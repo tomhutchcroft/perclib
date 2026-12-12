@@ -73,6 +73,7 @@ public import PercLib.Analysis.RadialCutoffWeightedPowerSums
 public import PercLib.Analysis.RadialIntegralCoordinates
 public import PercLib.Analysis.ReciprocalCutoff
 public import PercLib.Analysis.ReciprocalODE
+public import PercLib.Analysis.ReciprocalSquareIsolationProduct
 public import PercLib.Analysis.RegularVariation.Algebra
 public import PercLib.Analysis.RegularVariation.Composition
 public import PercLib.Analysis.RegularVariation.Defs
