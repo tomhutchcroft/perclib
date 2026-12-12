@@ -38,6 +38,7 @@ public import PercLib.Analysis.JordanProductSets
 public import PercLib.Analysis.LaplaceUniqueness
 public import PercLib.Analysis.LazyGreenTransfer
 public import PercLib.Analysis.LazyWalkThresholds
+public import PercLib.Analysis.LatticeCosineTaylor
 public import PercLib.Analysis.LatticeFourier.Basic
 public import PercLib.Analysis.LatticeFourier.Defs
 public import PercLib.Analysis.LatticeFourier.PowerEnvelope
@@ -91,6 +92,7 @@ public import PercLib.Analysis.RiccatiComparison
 public import PercLib.Analysis.RiccatiLinearError
 public import PercLib.Analysis.SchurTest
 public import PercLib.Analysis.SelfDiagramODE
+public import PercLib.Analysis.SeparatedUnitIntervalKernelIntegral
 public import PercLib.Analysis.SignedConvolutionMoments
 public import PercLib.Analysis.SignedDrivenODE
 public import PercLib.Analysis.SignedQuadraticFourierMoments
@@ -133,6 +135,7 @@ public import PercLib.Combinatorics.BooleanCoefficients.Defs
 public import PercLib.Combinatorics.ConnectedPrefixEnumeration
 public import PercLib.Combinatorics.DFSPivot
 public import PercLib.Combinatorics.DoubleFactorialConvolution
+public import PercLib.Combinatorics.FairBitEventDyadic
 public import PercLib.Combinatorics.FairBitRestrictionCount
 public import PercLib.Combinatorics.FiniteEdgeChange
 public import PercLib.Combinatorics.Finpartition.Defs
@@ -267,6 +270,7 @@ public import PercLib.Models.LongRange.QuantileMoments
 public import PercLib.Models.LongRange.RestorationDerivative
 public import PercLib.Models.LongRange.RestorationDerivativeGeneral
 public import PercLib.Models.LongRange.RootIndependence
+public import PercLib.Models.LongRange.SeparatedCrossRiemannSum
 public import PercLib.Models.LongRange.SeparatedKernelTruncation
 public import PercLib.Models.LongRange.SoftCutoff
 public import PercLib.Models.LongRange.Tags.BranchingRandomWalk
@@ -681,6 +685,7 @@ public import PercLib.Percolation.Bond.ZeroIntensityGap
 public import PercLib.Percolation.Bond.ZeroOne
 public import PercLib.Probability.AdaptiveEvenParityComparison
 public import PercLib.Probability.AdaptiveHarris
+public import PercLib.Probability.AdaptiveTripleMixtureSections
 public import PercLib.Probability.AdjacentKernelEnergy
 public import PercLib.Probability.BKEndpoints
 public import PercLib.Probability.BKLowDensity
@@ -817,6 +822,7 @@ public import PercLib.Probability.RandomMeasure.FiniteMeasureEmbedding.Defs
 public import PercLib.Probability.RandomMeasure.MethodOfMoments
 public import PercLib.Probability.RandomMeasure.MomentDeterminacy
 public import PercLib.Probability.RatioContraction
+public import PercLib.Probability.RegularTreeRootBinomialCoefficient
 public import PercLib.Probability.RevealmentDerivative
 public import PercLib.Probability.RootOccupationPolynomialTail
 public import PercLib.Probability.RootVisitTails
