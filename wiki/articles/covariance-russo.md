@@ -65,6 +65,8 @@
 <p>The restriction $\beta&gt;0$ matters. At $\beta=0$ all coordinate covariances vanish, yet for one edge with weight $J&gt;0$ and $A=\{X_e=1\}$ the right derivative of $\mathbb P_\beta(A)$ is $J$. The <a href="/tag/IENL/">closed-pivotal formula</a> applies at the endpoint.</p>
 <p>A monotonicity restriction matters in a covariance bound involving revealment and coordinate covariances: for a fair bit, taking both events to be $\{X=0\}$ makes their covariance $1/4$, whereas the covariance with $X$ is $-1/4$ and a tree deciding the event reveals the bit with probability one. Thus a bound of the event covariance by revealment times the coordinate covariance would read $1/4\leq-1/4$.</p>
 
+<p>Let $f$ indicate that exactly one of two independent bits is open, and take $q_1=1/4$ and $q_2=3/4$. Forcing the first bit open changes $f$ by $1$ when the second bit is closed and by $-1$ when it is open. Thus $\mathbb E[\Delta_1 f]=-1/2$ and $\operatorname{Cov}(f,X_1)=-3/32$. Forcing the second bit gives $\mathbb E[\Delta_2 f]=1/2$ and $\operatorname{Cov}(f,X_2)=3/32$. The coordinate covariance identity keeps both signs for this observable.</p>
+
 ## Idea of the proof {#section-idea}
 
 <p>Pair configurations that differ only at one coordinate to factor the covariance into the average increment and $q_e(1-q_e)$. The chain rule differentiates the Bernoulli probabilities in the intensity parameter and gives the exact coefficients. Nonnegative coordinate covariances then allow the largest ratio of observation weight to derivative coefficient to control the weighted sum.</p>
