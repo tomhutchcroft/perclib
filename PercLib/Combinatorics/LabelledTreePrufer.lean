@@ -27,6 +27,10 @@ public import PercLib.Combinatorics.LabelledTreePrufer.Defs
   degree is one plus its occurrence count in the remaining code.
 * `SimpleGraph.IsPruferCodeList.exists_least_mem_not_mem`: the next decoder label is the
   least remaining label absent from the remaining code.
+* `SimpleGraph.exists_least_mem_not_mem_of_length_eq_card_sub_two`: every valid remaining
+  code state has a least label absent from its code.
+* `SimpleGraph.exists_least_mem_not_mem_and_tail`: a nonterminal decoder step preserves
+  the length and membership invariants after deleting that least absent label.
 -/
 
 namespace SimpleGraph
@@ -276,6 +280,60 @@ theorem IsPruferCodeList.exists_least_mem_not_mem {V : Type*} [LinearOrder V]
       have hdegree := hfull.ncard_neighborSet_eq_count_add_one hT hz
       apply hleast z hz
       simpa [List.count_eq_zero_of_not_mem hzcode] using hdegree
+
+/-- If a list is two entries shorter than a finite ordered label set, then the set has a
+least label absent from the list. This is the label selected by the Prüfer decoder. -/
+theorem exists_least_mem_not_mem_of_length_eq_card_sub_two {V : Type*} [LinearOrder V]
+    (S : Finset V) (code : List V) (hcard : 2 ≤ S.card)
+    (hlength : code.length = S.card - 2) :
+    ∃ v : V, v ∈ S ∧ v ∉ code ∧ ∀ z : V, z ∈ S → z ∉ code → v ≤ z := by
+  classical
+  have hlt : code.toFinset.card < S.card := by
+    refine lt_of_le_of_lt code.toFinset_card_le ?_
+    omega
+  obtain ⟨u, huS, hucode⟩ :=
+    Finset.exists_mem_notMem_of_card_lt_card (s := code.toFinset) (t := S) hlt
+  let missing := S.filter fun x ↦ x ∉ code
+  have hmissing : missing.Nonempty := by
+    refine ⟨u, Finset.mem_filter.mpr ⟨huS, ?_⟩⟩
+    simpa using hucode
+  let v := missing.min' hmissing
+  have hv : v ∈ missing := missing.min'_mem hmissing
+  refine ⟨v, (Finset.mem_filter.mp hv).1, (Finset.mem_filter.mp hv).2,
+    fun z hzS hzcode ↦ ?_⟩
+  exact missing.min'_le z (Finset.mem_filter.mpr ⟨hzS, hzcode⟩)
+
+/-- One nonterminal Prüfer-decoder step. The least remaining label absent from `w :: code`
+can be erased, the head `w` survives, and the tail is again two entries shorter than the
+remaining label set with all of its entries in that set. -/
+theorem exists_least_mem_not_mem_and_tail {V : Type*} [LinearOrder V]
+    (S : Finset V) (w : V) (code : List V)
+    (hlength : (w :: code).length = S.card - 2)
+    (hmem : ∀ x : V, x ∈ w :: code → x ∈ S) :
+    ∃ v : V,
+      v ∈ S ∧ v ∉ w :: code ∧
+      (∀ z : V, z ∈ S → z ∉ w :: code → v ≤ z) ∧
+      w ∈ S.erase v ∧
+      code.length = (S.erase v).card - 2 ∧
+      ∀ x : V, x ∈ code → x ∈ S.erase v := by
+  have hcard : 2 ≤ S.card := by
+    simp only [List.length_cons] at hlength
+    omega
+  obtain ⟨v, hvS, hvcode, hleast⟩ :=
+    exists_least_mem_not_mem_of_length_eq_card_sub_two S (w :: code) hcard hlength
+  have hvw : v ≠ w := by
+    intro hvw
+    apply hvcode
+    simp [hvw]
+  have hw : w ∈ S.erase v := Finset.mem_erase.mpr ⟨Ne.symm hvw, hmem w (by simp)⟩
+  refine ⟨v, hvS, hvcode, hleast, hw, ?_, fun x hx ↦ ?_⟩
+  · rw [Finset.card_erase_of_mem hvS]
+    simp only [List.length_cons] at hlength
+    omega
+  · refine Finset.mem_erase.mpr ⟨?_, hmem x (by simp [hx])⟩
+    intro hxv
+    apply hvcode
+    exact List.mem_cons_of_mem w (hxv ▸ hx)
 
 end
 
