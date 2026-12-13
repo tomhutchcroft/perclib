@@ -94,8 +94,14 @@ public import PercLib.Analysis.RegularVariation.PotterODE
 public import PercLib.Analysis.RegularVariation.UniformConvergence
 public import PercLib.Analysis.RiccatiBootstrap
 public import PercLib.Analysis.RiccatiComparison
+public import PercLib.Analysis.RiccatiComparisonSharpness
+public import PercLib.Analysis.RiccatiConstantTailRemainder
+public import PercLib.Analysis.RiccatiEventuallyZeroError
 public import PercLib.Analysis.RiccatiLinearError
+public import PercLib.Analysis.RiccatiNormalizedRemainderBound
+public import PercLib.Analysis.RiccatiPowerDecayTailRemainder
 public import PercLib.Analysis.RiccatiReciprocalProfileStability
+public import PercLib.Analysis.RiccatiTailRemainderMonotonicity
 public import PercLib.Analysis.SchurTest
 public import PercLib.Analysis.SelfDiagramODE
 public import PercLib.Analysis.SeparatedIntervalGapLogAsymptotic
