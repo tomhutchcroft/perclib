@@ -31,6 +31,9 @@ public import PercLib.Combinatorics.LabelledTreePrufer.Defs
   code state has a least label absent from its code.
 * `SimpleGraph.exists_least_mem_not_mem_and_tail`: a nonterminal decoder step preserves
   the length and membership invariants after deleting that least absent label.
+* `SimpleGraph.IsPruferDecodeGraph.support_subset`: a decoder graph uses only remaining
+  labels.
+* `SimpleGraph.exists_isPruferDecodeGraph`: every valid code constructs a decoder graph.
 -/
 
 namespace SimpleGraph
@@ -334,6 +337,84 @@ theorem exists_least_mem_not_mem_and_tail {V : Type*} [LinearOrder V]
     intro hxv
     apply hvcode
     exact List.mem_cons_of_mem w (hxv ▸ hx)
+
+/-- Every non-isolated vertex of a Prüfer decoder graph belongs to its current label
+set. In particular, a recursive decoder graph has no edge incident to the label erased
+at an earlier step. -/
+theorem IsPruferDecodeGraph.support_subset {V : Type*} [LinearOrder V]
+    {S : Finset V} {code : List V} {G : SimpleGraph V}
+    (hG : IsPruferDecodeGraph S code G) : G.support ⊆ (↑S : Set V) := by
+  induction hG with
+  | @stop S u v hne hS =>
+      intro x hx
+      obtain ⟨y, hxy⟩ := (edge u v).mem_support.mp hx
+      rw [edge_adj] at hxy
+      rcases hxy.1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp [hS]
+  | @step S v w code H hv hvcode hleast hw rest ih =>
+      intro x hx
+      obtain ⟨y, hxy⟩ := (H ⊔ edge v w).mem_support.mp hx
+      rw [sup_adj] at hxy
+      rcases hxy with hxy | hxy
+      · exact Finset.mem_of_mem_erase (ih hxy.mem_support_left)
+      · rw [edge_adj] at hxy
+        rcases hxy.1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        · exact hv
+        · exact Finset.mem_of_mem_erase hw
+
+/-- Adding the decoder edge at `v` does not change adjacency between labels that survive
+the deletion of `v`. -/
+theorem sup_edge_adj_iff_of_mem_erase {V : Type*} [DecidableEq V]
+    {H : SimpleGraph V} {S : Finset V} {v w x y : V}
+    (hx : x ∈ S.erase v) (hy : y ∈ S.erase v) :
+    (H ⊔ edge v w).Adj x y ↔ H.Adj x y := by
+  rw [sup_adj]
+  refine or_iff_left fun hxy ↦ ?_
+  rw [edge_adj] at hxy
+  rcases hxy.1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  · exact (Finset.mem_erase.mp hx).1 rfl
+  · exact (Finset.mem_erase.mp hy).1 rfl
+
+/-- If `H` only uses labels surviving the deletion of `v`, then after adding the decoder
+edge from `v` to `w`, the unique neighbor of `v` among the current labels is `w`. -/
+theorem sup_edge_adj_left_iff_of_support_subset_erase {V : Type*} [DecidableEq V]
+    {H : SimpleGraph V} {S : Finset V} {v w z : V}
+    (hH : H.support ⊆ (↑(S.erase v) : Set V)) (hw : w ∈ S.erase v) :
+    (H ⊔ edge v w).Adj v z ↔ z = w := by
+  have hvw : v ≠ w := Ne.symm (Finset.mem_erase.mp hw).1
+  rw [sup_adj]
+  constructor
+  · rintro (hvz | hvz)
+    · exact False.elim ((Finset.mem_erase.mp (hH hvz.mem_support_left)).1 rfl)
+    · rw [edge_adj] at hvz
+      rcases hvz.1 with ⟨_, rfl⟩ | ⟨hvw', _⟩
+      · rfl
+      · exact False.elim (hvw hvw')
+  · rintro rfl
+    exact Or.inr (by simp [edge_adj, hvw])
+
+/-- Every well-formed Prüfer code constructs a decoder graph by joining the final two
+labels and, recursively, adding the edge from the least absent label to the code head. -/
+theorem exists_isPruferDecodeGraph {V : Type*} [LinearOrder V]
+    (S : Finset V) (code : List V) (hcard : 2 ≤ S.card)
+    (hlength : code.length = S.card - 2)
+    (hmem : ∀ x : V, x ∈ code → x ∈ S) :
+    ∃ G : SimpleGraph V, IsPruferDecodeGraph S code G := by
+  induction code generalizing S with
+  | nil =>
+      have hcard' : S.card = 2 := by
+        simp only [List.length_nil] at hlength
+        omega
+      obtain ⟨u, v, hne, hS⟩ := Finset.card_eq_two.mp hcard'
+      exact ⟨edge u v, .stop hne hS⟩
+  | cons w code ih =>
+      obtain ⟨v, hvS, hvcode, hleast, hw, hlength', hmem'⟩ :=
+        exists_least_mem_not_mem_and_tail S w code hlength hmem
+      have hcard' : 2 ≤ (S.erase v).card := by
+        rw [Finset.card_erase_of_mem hvS]
+        simp only [List.length_cons] at hlength
+        omega
+      obtain ⟨H, hH⟩ := ih (S.erase v) hcard' hlength' hmem'
+      exact ⟨H ⊔ edge v w, .step hvS hvcode hleast hw hH⟩
 
 end
 

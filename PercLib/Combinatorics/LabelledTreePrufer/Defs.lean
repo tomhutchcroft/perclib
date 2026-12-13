@@ -13,6 +13,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
 * `SimpleGraph.IsPruferCodeList`: a list obtained by repeatedly recording the neighbor
   of the least remaining leaf until two labels remain.
+* `SimpleGraph.IsPruferDecodeGraph`: a graph obtained by the reverse construction,
+  joining the final two labels and then adding each deleted-label edge.
 -/
 
 namespace SimpleGraph
@@ -34,6 +36,21 @@ inductive IsPruferCodeList {V : Type*} [LinearOrder V] (G : SimpleGraph V) :
       (huniq : ∀ z : V, z ∈ S → G.Adj v z → z = w)
       (rest : IsPruferCodeList G (S.erase v) code) :
       IsPruferCodeList G S (w :: code)
+
+/-- `IsPruferDecodeGraph S code G` means that `G` is constructed from `code` by the
+Prüfer decoder on the original-label set `S`: join the final two labels, then at each
+preceding state add the edge from the least label absent from the remaining code to its
+head. -/
+inductive IsPruferDecodeGraph {V : Type*} [LinearOrder V] :
+    Finset V → List V → SimpleGraph V → Prop
+  | stop {S : Finset V} {u v : V} (hne : u ≠ v) (hS : S = {u, v}) :
+      IsPruferDecodeGraph S [] (edge u v)
+  | step {S : Finset V} {v w : V} {code : List V} {H : SimpleGraph V}
+      (hv : v ∈ S) (hvcode : v ∉ w :: code)
+      (hleast : ∀ z : V, z ∈ S → z ∉ w :: code → v ≤ z)
+      (hw : w ∈ S.erase v)
+      (rest : IsPruferDecodeGraph (S.erase v) code H) :
+      IsPruferDecodeGraph S (w :: code) (H ⊔ edge v w)
 
 end
 
