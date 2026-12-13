@@ -96,10 +96,14 @@ public import PercLib.Analysis.RiccatiBootstrap
 public import PercLib.Analysis.RiccatiComparison
 public import PercLib.Analysis.RiccatiComparisonSharpness
 public import PercLib.Analysis.RiccatiConstantTailRemainder
+public import PercLib.Analysis.RiccatiCutoffStepRemainder
 public import PercLib.Analysis.RiccatiEventuallyZeroError
 public import PercLib.Analysis.RiccatiLinearError
 public import PercLib.Analysis.RiccatiNormalizedRemainderBound
 public import PercLib.Analysis.RiccatiPowerDecayTailRemainder
+public import PercLib.Analysis.RiccatiQuadraticRelativeCorrection
+public import PercLib.Analysis.RiccatiRelativeCorrectionLimit
+public import PercLib.Analysis.RiccatiTailRemainderFiniteLimit
 public import PercLib.Analysis.RiccatiTailRemainderMonotonicity
 public import PercLib.Analysis.SchurTest
 public import PercLib.Analysis.SelfDiagramODE
