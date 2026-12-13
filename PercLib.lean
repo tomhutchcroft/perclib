@@ -40,6 +40,7 @@ public import PercLib.Analysis.JordanProductGridReindex
 public import PercLib.Analysis.JordanProductIntegrals
 public import PercLib.Analysis.JordanProductSets
 public import PercLib.Analysis.K4HalfTiltedClusterMoments
+public import PercLib.Analysis.K4MagnetizationPolynomialCounterexample
 public import PercLib.Analysis.LaplaceUniqueness
 public import PercLib.Analysis.LazyGreenTransfer
 public import PercLib.Analysis.LazyWalkThresholds
