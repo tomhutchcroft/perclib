@@ -39,6 +39,8 @@ public import PercLib.Analysis.JordanProductCoordinates
 public import PercLib.Analysis.JordanProductGridReindex
 public import PercLib.Analysis.JordanProductIntegrals
 public import PercLib.Analysis.JordanProductSets
+public import PercLib.Analysis.K4HalfTiltedClusterMoments
+public import PercLib.Analysis.K4MagnetizationPolynomialCounterexample
 public import PercLib.Analysis.LaplaceUniqueness
 public import PercLib.Analysis.LazyGreenTransfer
 public import PercLib.Analysis.LazyWalkThresholds
@@ -60,6 +62,7 @@ public import PercLib.Analysis.MarginalODELinearFactorIdentity
 public import PercLib.Analysis.MarginalODELogLogErrorIntegral
 public import PercLib.Analysis.MarginalODELogLogLinearUniqueness
 public import PercLib.Analysis.MarginalODELogLogPositiveSolution
+public import PercLib.Analysis.MarginalODELogLogRadiusLinearization
 public import PercLib.Analysis.MarginalODELogLogScalar
 public import PercLib.Analysis.MarginalODELogTimeNormalization
 public import PercLib.Analysis.MarginalODEReciprocalPowerLinearization
@@ -159,6 +162,7 @@ public import PercLib.Analysis.VolumeTail.SizeBiasMGF
 public import PercLib.Analysis.VolumeTail.UpToConstants
 public import PercLib.Basic
 public import PercLib.Combinatorics.BalancedPathSeparator.Defs
+public import PercLib.Combinatorics.BicyclicCoreBranchDegrees
 public import PercLib.Combinatorics.BooleanCoefficients
 public import PercLib.Combinatorics.BooleanCoefficients.Defs
 public import PercLib.Combinatorics.ConnectedPrefixEnumeration
@@ -199,6 +203,7 @@ public import PercLib.Models.DecoratedRay
 public import PercLib.Models.DirectionalDecay
 public import PercLib.Models.ErdosRenyi
 public import PercLib.Models.ErdosRenyi.Defs
+public import PercLib.Models.ErdosRenyi.K4HalfClusterSizeLaw
 public import PercLib.Models.ErdosRenyi.SmallTreeComponentCounts
 public import PercLib.Models.ErdosRenyi.TreeComponentMoments
 public import PercLib.Models.ErdosRenyi.TreeComponentMoments.Defs
