@@ -56,9 +56,13 @@ public import PercLib.Analysis.LatticeTiltedConvolutionPowers
 public import PercLib.Analysis.LatticeTiltFourierNearZero
 public import PercLib.Analysis.MarginalODEIntegratingFactorAverage
 public import PercLib.Analysis.MarginalODEIntegratingFactorLimit
+public import PercLib.Analysis.MarginalODELinearFactorIdentity
 public import PercLib.Analysis.MarginalODELogLogErrorIntegral
 public import PercLib.Analysis.MarginalODELogLogLinearUniqueness
+public import PercLib.Analysis.MarginalODELogLogPositiveSolution
 public import PercLib.Analysis.MarginalODELogLogScalar
+public import PercLib.Analysis.MarginalODELogTimeNormalization
+public import PercLib.Analysis.MarginalODEReciprocalPowerLinearization
 public import PercLib.Analysis.MarginalODESingleLogPowerTransfer
 public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
