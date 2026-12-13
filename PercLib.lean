@@ -59,6 +59,7 @@ public import PercLib.Analysis.MarginalODEIntegratingFactorLimit
 public import PercLib.Analysis.MarginalODELogLogErrorIntegral
 public import PercLib.Analysis.MarginalODELogLogLinearUniqueness
 public import PercLib.Analysis.MarginalODELogLogScalar
+public import PercLib.Analysis.MarginalODELogTimeNormalization
 public import PercLib.Analysis.MarginalODEReciprocalPowerLinearization
 public import PercLib.Analysis.MarginalODESingleLogPowerTransfer
 public import PercLib.Analysis.Tags.LatticePowerSums
