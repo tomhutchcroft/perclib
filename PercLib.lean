@@ -24,6 +24,7 @@ public import PercLib.Analysis.FirstMomentBootstrap
 public import PercLib.Analysis.FormalEliminationCounterexample
 public import PercLib.Analysis.FractionalSymmetricFourierMultiplier
 public import PercLib.Analysis.GoodScales
+public import PercLib.Analysis.GreenFreeDeletionPathExamples
 public import PercLib.Analysis.GyrationODE
 public import PercLib.Analysis.GyrationReduction
 public import PercLib.Analysis.HadamardOperator
