@@ -70,6 +70,7 @@ public import PercLib.Analysis.MultigraphKernelHolderStep
 public import PercLib.Analysis.MultigraphRootedTupleTranslation
 public import PercLib.Analysis.MultiplicativeDecrement
 public import PercLib.Analysis.NonbacktrackingLatticeCounts
+public import PercLib.Analysis.PositiveMarginalODEUniqueness
 public import PercLib.Analysis.PowerLawConvolution
 public import PercLib.Analysis.QuadraticRecursion
 public import PercLib.Analysis.RadialBetaIntegral
