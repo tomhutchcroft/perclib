@@ -3,6 +3,8 @@ module
 public import PercLib.Algebra.BernoulliEliminationBinomial
 public import PercLib.Analysis.AbelianSums
 public import PercLib.Analysis.AlternatingFourierMoment
+public import PercLib.Analysis.BicyclicTemplateInfiniteSums
+public import PercLib.Analysis.BicyclicTemplateLengthSums
 public import PercLib.Analysis.BlockPositivity
 public import PercLib.Analysis.BubbleConvolutionDecay
 public import PercLib.Analysis.CapFlux.Convergence
@@ -53,6 +55,7 @@ public import PercLib.Analysis.LatticeTiltFourierUniformGap
 public import PercLib.Analysis.LatticeTiltedConvolutionPowers
 public import PercLib.Analysis.LatticeTiltFourierNearZero
 public import PercLib.Analysis.MarginalODELogLogErrorIntegral
+public import PercLib.Analysis.MarginalODELogLogLinearUniqueness
 public import PercLib.Analysis.MarginalODELogLogScalar
 public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
@@ -102,6 +105,7 @@ public import PercLib.Analysis.RiccatiLinearError
 public import PercLib.Analysis.RiccatiNormalizedRemainderBound
 public import PercLib.Analysis.RiccatiPowerDecayTailRemainder
 public import PercLib.Analysis.RiccatiQuadraticRelativeCorrection
+public import PercLib.Analysis.RiccatiReciprocalProfileStability
 public import PercLib.Analysis.RiccatiRelativeCorrectionLimit
 public import PercLib.Analysis.RiccatiTailRemainderFiniteLimit
 public import PercLib.Analysis.RiccatiTailRemainderMonotonicity
