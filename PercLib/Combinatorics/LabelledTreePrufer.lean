@@ -44,8 +44,9 @@ public import Mathlib.SetTheory.Cardinal.Finite
   are one plus code multiplicities.
 * `SimpleGraph.IsPruferDecodeGraph.isPruferCodeList`: the decoder graph encodes back to
   its input code.
-* `SimpleGraph.nonempty_labelledTreeEquivPruferCode`: labelled trees on `Fin j` are in
-  bijection with functions `Fin (j - 2) → Fin j`.
+* `SimpleGraph.exists_labelledTreeEquivPruferCode`: labelled trees on `Fin j` are in
+  bijection with functions `Fin (j - 2) → Fin j`, with the encoder and decoder trace
+  specifications exposed on the same equivalence.
 * `SimpleGraph.natCard_labelledTree_eq_pow`: Cayley's labelled-tree count is
   `j ^ (j - 2)` for `2 ≤ j`.
 -/
@@ -808,11 +809,15 @@ theorem IsTree.exists_isPruferCodeFn {V : Type*} [LinearOrder V]
       (List.ofFn_congr hlength code.get).symm, List.ofFn_get]
   rwa [hlist]
 
-/-- For `2 ≤ j`, labelled trees on `Fin j` are in bijection with their least-leaf
-Prüfer codes, represented as functions `Fin (j - 2) → Fin j`. In particular the code
-type is a singleton of empty functions when `j = 2`. -/
-theorem nonempty_labelledTreeEquivPruferCode (j : ℕ) (hj : 2 ≤ j) :
-    Nonempty ({T : SimpleGraph (Fin j) // T.IsTree} ≃ (Fin (j - 2) → Fin j)) := by
+/-- For `2 ≤ j`, there is an equivalence between labelled trees on `Fin j` and their
+least-leaf Prüfer codes, represented as functions `Fin (j - 2) → Fin j`. Its forward
+map is certified by the least-leaf encoder trace, and its inverse by the least-absent
+decoder trace. In particular the code type is a singleton of empty functions when
+`j = 2`. -/
+theorem exists_labelledTreeEquivPruferCode (j : ℕ) (hj : 2 ≤ j) :
+    ∃ e : {T : SimpleGraph (Fin j) // T.IsTree} ≃ (Fin (j - 2) → Fin j),
+      (∀ T, IsPruferCodeList T.1 Finset.univ (List.ofFn (e T))) ∧
+      ∀ code, IsPruferDecodeGraph Finset.univ (List.ofFn code) (e.symm code).1 := by
   classical
   let S : Finset (Fin j) := Finset.univ
   have hcard : 2 ≤ S.card := by simpa [S] using hj
@@ -838,23 +843,33 @@ theorem nonempty_labelledTreeEquivPruferCode (j : ℕ) (hj : 2 ≤ j) :
   let decode (code : Fin (j - 2) → Fin j) : {T : SimpleGraph (Fin j) // T.IsTree} :=
     ⟨decodeGraph code, (isTree_induce_univ_finset_iff (G := decodeGraph code)).1
       (by simpa [S] using (hdecode code).isTree_induce)⟩
-  refine ⟨{
-    toFun := encode
-    invFun := decode
-    left_inv := fun T ↦ ?_
-    right_inv := fun code ↦ ?_ }⟩
-  · apply Subtype.ext
-    have hEq := (hencode T).induce_eq_of_isPruferDecodeGraph
-      (hdecode (encode T)) (hinduce T)
-    ext x y
-    let xS : (↑S : Set (Fin j)) := ⟨x, Finset.mem_univ x⟩
-    let yS : (↑S : Set (Fin j)) := ⟨y, Finset.mem_univ y⟩
-    change (decodeGraph (encode T)).Adj x y ↔ T.1.Adj x y
-    change ((decodeGraph (encode T)).induce (↑S : Set (Fin j))).Adj xS yS ↔
-      (T.1.induce (↑S : Set (Fin j))).Adj xS yS
-    rw [hEq]
-  · apply List.ofFn_injective
-    exact (hencode (decode code)).code_eq (hdecode code).isPruferCodeList
+  let e : {T : SimpleGraph (Fin j) // T.IsTree} ≃ (Fin (j - 2) → Fin j) :=
+    { toFun := encode
+      invFun := decode
+      left_inv := fun T ↦ by
+        apply Subtype.ext
+        have hEq := (hencode T).induce_eq_of_isPruferDecodeGraph
+          (hdecode (encode T)) (hinduce T)
+        ext x y
+        let xS : (↑S : Set (Fin j)) := ⟨x, Finset.mem_univ x⟩
+        let yS : (↑S : Set (Fin j)) := ⟨y, Finset.mem_univ y⟩
+        change (decodeGraph (encode T)).Adj x y ↔ T.1.Adj x y
+        change ((decodeGraph (encode T)).induce (↑S : Set (Fin j))).Adj xS yS ↔
+          (T.1.induce (↑S : Set (Fin j))).Adj xS yS
+        rw [hEq]
+      right_inv := fun code ↦ by
+        apply List.ofFn_injective
+        exact (hencode (decode code)).code_eq (hdecode code).isPruferCodeList }
+  refine ⟨e, fun T ↦ ?_, fun code ↦ ?_⟩
+  · simpa [e, S] using hencode T
+  · simpa [e, decode, S] using hdecode code
+
+/-- The Prüfer encoder and decoder give an equivalence between labelled trees and code
+functions. See `exists_labelledTreeEquivPruferCode` for the specifications of both maps. -/
+theorem nonempty_labelledTreeEquivPruferCode (j : ℕ) (hj : 2 ≤ j) :
+    Nonempty ({T : SimpleGraph (Fin j) // T.IsTree} ≃ (Fin (j - 2) → Fin j)) := by
+  obtain ⟨e, _, _⟩ := exists_labelledTreeEquivPruferCode j hj
+  exact ⟨e⟩
 
 /-- Cayley's formula for labelled trees: for `2 ≤ j`, the type of trees on `Fin j` has
 natural cardinality `j ^ (j - 2)`. -/
