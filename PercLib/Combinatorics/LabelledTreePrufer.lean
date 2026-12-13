@@ -36,6 +36,8 @@ public import PercLib.Combinatorics.LabelledTreePrufer.Defs
 * `SimpleGraph.exists_isPruferDecodeGraph`: every valid code constructs a decoder graph.
 * `SimpleGraph.IsPruferDecodeGraph.isTree_induce`: the graph constructed by the decoder
   is a tree on its remaining labels.
+* `SimpleGraph.IsPruferCodeList.induce_eq_of_isPruferDecodeGraph`: encoding and decoding
+  the same trace give the same graph on the original labels.
 -/
 
 namespace SimpleGraph
@@ -494,6 +496,98 @@ theorem IsPruferDecodeGraph.isTree_induce {V : Type*} [LinearOrder V]
               simpa [hom, f, wS, wE, xE] using hmapped
             exact hvw_adj.reachable.trans htail⟩
       exact ⟨hconn, hacyc.induce _⟩
+
+/-- If an encoder trace and a decoder construction use the same code on the same labels,
+then their induced graphs agree. -/
+theorem IsPruferCodeList.induce_eq_of_isPruferDecodeGraph {V : Type*} [LinearOrder V]
+    {G H : SimpleGraph V} {S : Finset V} {code : List V}
+    (hcode : IsPruferCodeList G S code) (hdecode : IsPruferDecodeGraph S code H)
+    (hT : (G.induce (↑S : Set V)).IsTree) :
+    G.induce (↑S : Set V) = H.induce (↑S : Set V) := by
+  induction hcode generalizing H with
+  | @stop S hcard =>
+      cases hdecode with
+      | @stop _ u v hne hS =>
+          let uS : (↑S : Set V) := ⟨u, by simp [hS]⟩
+          have hdegree : ((G.induce (↑S : Set V)).neighborSet uS).ncard = 1 := by
+            let hstop : IsPruferCodeList G S [] := .stop hcard
+            simpa using hstop.ncard_neighborSet_eq_count_add_one hT uS.property
+          obtain ⟨z, hz⟩ := Set.ncard_eq_one.mp hdegree
+          have huz : (G.induce (↑S : Set V)).Adj uS z := by
+            change z ∈ (G.induce (↑S : Set V)).neighborSet uS
+            simp [hz]
+          have hzuv : z.1 = u ∨ z.1 = v := by simpa [hS] using z.property
+          have hzv : z.1 = v := hzuv.resolve_left fun hzu ↦ huz.ne (Subtype.ext hzu.symm)
+          have huv : G.Adj u v := by
+            change G.Adj u z at huz
+            simpa [hzv] using huz
+          ext x y
+          have hx : x.1 = u ∨ x.1 = v := by simpa [hS] using x.property
+          have hy : y.1 = u ∨ y.1 = v := by simpa [hS] using y.property
+          change G.Adj x y ↔ (edge u v).Adj x y
+          rw [edge_adj]
+          constructor
+          · intro hxy
+            refine ⟨?_, hxy.ne⟩
+            rcases hx with hx | hx <;> rcases hy with hy | hy
+            · exact False.elim (hxy.ne (hx.trans hy.symm))
+            · exact Or.inl ⟨hx, hy⟩
+            · exact Or.inr ⟨hx, hy⟩
+            · exact False.elim (hxy.ne (hx.trans hy.symm))
+          · rintro ⟨hxy | hxy, _⟩
+            · simpa [hxy.1, hxy.2] using huv
+            · simpa [hxy.1, hxy.2] using huv.symm
+  | @step S v w code hv hleaf hleast hw hadj huniq rest ih =>
+      cases hdecode with
+      | @step _ v' _ _ H hv' hvcode' hleast' hw' decodeRest =>
+          have hvrest : v ∉ code := by
+            intro hvcode
+            exact (Finset.mem_erase.mp (rest.mem_finset_of_mem hvcode)).1 rfl
+          have hvcode : v ∉ w :: code := by simp [hadj.ne, hvrest]
+          have hfull : IsPruferCodeList G S (w :: code) :=
+            .step hv hleaf hleast hw hadj huniq rest
+          have hdegree := hfull.ncard_neighborSet_eq_count_add_one hT hv'
+          have hleaf' :
+              ((G.induce (↑S : Set V)).neighborSet ⟨v', hv'⟩).ncard = 1 := by
+            simpa [List.count_eq_zero_of_not_mem hvcode'] using hdegree
+          have hvv' : v = v' := le_antisymm (hleast v' hv' hleaf') (hleast' v hv hvcode)
+          subst v'
+          have hT' : (G.induce (↑(S.erase v) : Set V)).IsTree :=
+            hT.induce_erase_of_induce_neighborSet_ncard_eq_one S hv hleaf
+          have ihEq := ih decodeRest hT'
+          ext x y
+          by_cases hxv : x.1 = v
+          · by_cases hyv : y.1 = v
+            · have hxy : x = y := Subtype.ext (hxv.trans hyv.symm)
+              subst y
+              simp
+            · have hGiff : G.Adj x y ↔ y.1 = w := by
+                rw [show x = ⟨v, hv⟩ from Subtype.ext hxv]
+                exact ⟨fun h ↦ huniq y y.property h, fun hyw ↦ by simpa [hyw] using hadj⟩
+              have hHiff : (H ⊔ edge v w).Adj x y ↔ y.1 = w := by
+                rw [show x = ⟨v, hv⟩ from Subtype.ext hxv]
+                exact sup_edge_adj_left_iff_of_support_subset_erase
+                  decodeRest.support_subset hw'
+              exact hGiff.trans hHiff.symm
+          · by_cases hyv : y.1 = v
+            · have hGiff : G.Adj x y ↔ x.1 = w := by
+                rw [show y = ⟨v, hv⟩ from Subtype.ext hyv, adj_comm]
+                exact ⟨fun h ↦ huniq x x.property h, fun hxw ↦ by simpa [hxw] using hadj⟩
+              have hHiff : (H ⊔ edge v w).Adj x y ↔ x.1 = w := by
+                rw [show y = ⟨v, hv⟩ from Subtype.ext hyv, adj_comm]
+                exact sup_edge_adj_left_iff_of_support_subset_erase
+                  decodeRest.support_subset hw'
+              exact hGiff.trans hHiff.symm
+            · let xE : (↑(S.erase v) : Set V) :=
+                ⟨x, Finset.mem_erase.mpr ⟨hxv, x.property⟩⟩
+              let yE : (↑(S.erase v) : Set V) :=
+                ⟨y, Finset.mem_erase.mpr ⟨hyv, y.property⟩⟩
+              have hsurvive : G.Adj x y ↔ H.Adj x y := by
+                change (G.induce (↑(S.erase v) : Set V)).Adj xE yE ↔
+                  (H.induce (↑(S.erase v) : Set V)).Adj xE yE
+                rw [ihEq]
+              exact hsurvive.trans
+                (sup_edge_adj_iff_of_mem_erase xE.property yE.property).symm
 
 end
 
