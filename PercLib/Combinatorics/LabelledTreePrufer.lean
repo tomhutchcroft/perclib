@@ -5,6 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 module
 
 public import PercLib.Combinatorics.LabelledTreePrufer.Defs
+public import Mathlib.Data.List.OfFn
+public import Mathlib.SetTheory.Cardinal.Finite
 
 /-!
 # Prüfer codes for labelled trees
@@ -42,6 +44,10 @@ public import PercLib.Combinatorics.LabelledTreePrufer.Defs
   are one plus code multiplicities.
 * `SimpleGraph.IsPruferDecodeGraph.isPruferCodeList`: the decoder graph encodes back to
   its input code.
+* `SimpleGraph.nonempty_labelledTreeEquivPruferCode`: labelled trees on `Fin j` are in
+  bijection with functions `Fin (j - 2) → Fin j`.
+* `SimpleGraph.natCard_labelledTree_eq_pow`: Cayley's labelled-tree count is
+  `j ^ (j - 2)` for `2 ≤ j`.
 -/
 
 namespace SimpleGraph
@@ -721,6 +727,143 @@ theorem IsPruferDecodeGraph.isPruferCodeList {V : Type*} [LinearOrder V]
         exact (sup_edge_adj_iff_of_mem_erase x.property y.property).symm
       exact .step hv hleaf hleastLeaf (Finset.mem_of_mem_erase hw) hadj huniq
         (ih.congr_of_induce_eq hEq)
+
+/-- A least-leaf encoder trace always has at least the two terminal labels remaining. -/
+theorem IsPruferCodeList.two_le_card {V : Type*} [LinearOrder V]
+    {G : SimpleGraph V} {S : Finset V} {code : List V}
+    (hcode : IsPruferCodeList G S code) : 2 ≤ S.card := by
+  induction hcode with
+  | stop hcard => omega
+  | @step S v w code hv hleaf hleast hw hadj huniq rest ih =>
+      rw [Finset.card_erase_of_mem hv] at ih
+      omega
+
+/-- A least-leaf encoder trace has one entry for every remaining label beyond the final
+two. -/
+theorem IsPruferCodeList.length_eq_card_sub_two {V : Type*} [LinearOrder V]
+    {G : SimpleGraph V} {S : Finset V} {code : List V}
+    (hcode : IsPruferCodeList G S code) : code.length = S.card - 2 := by
+  induction hcode with
+  | stop hcard => simp [hcard]
+  | @step S v w code hv hleaf hleast hw hadj huniq rest ih =>
+      rw [List.length_cons, ih, Finset.card_erase_of_mem hv]
+      have hcard : 2 ≤ (S.erase v).card := rest.two_le_card
+      rw [Finset.card_erase_of_mem hv] at hcard
+      omega
+
+/-- The least-leaf encoder trace of a fixed graph on fixed labels is unique. -/
+theorem IsPruferCodeList.code_eq {V : Type*} [LinearOrder V]
+    {G : SimpleGraph V} {S : Finset V} {code₁ code₂ : List V}
+    (h₁ : IsPruferCodeList G S code₁) (h₂ : IsPruferCodeList G S code₂) :
+    code₁ = code₂ := by
+  induction h₁ generalizing code₂ with
+  | stop hcard =>
+      cases h₂ with
+      | stop => rfl
+      | step hv hleaf hleast hw hadj huniq rest =>
+          have htwo := rest.two_le_card
+          rw [Finset.card_erase_of_mem hv] at htwo
+          exfalso
+          omega
+  | @step S v w code hv hleaf hleast hw hadj huniq rest ih =>
+      cases h₂ with
+      | stop hcard =>
+          have htwo := rest.two_le_card
+          rw [Finset.card_erase_of_mem hv] at htwo
+          exfalso
+          omega
+      | @step _ v' w' code' hv' hleaf' hleast' hw' hadj' huniq' rest' =>
+          have hvv' : v = v' := le_antisymm (hleast v' hv' hleaf') (hleast' v hv hleaf)
+          subst v'
+          have hww' : w = w' := huniq' w hw hadj
+          subst w'
+          exact congrArg (w :: ·) (ih rest')
+
+/-- A tree on a finite type is a tree after restricting it to the full finite label set,
+and conversely. -/
+theorem isTree_induce_univ_finset_iff {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} :
+    (G.induce (↑(Finset.univ : Finset V) : Set V)).IsTree ↔ G.IsTree := by
+  let e : (↑(Finset.univ : Finset V) : Set V) ≃ V :=
+    { toFun := fun x ↦ x
+      invFun := fun x ↦ ⟨x, Finset.mem_univ x⟩
+      left_inv := fun x ↦ by ext; rfl
+      right_inv := fun _ ↦ rfl }
+  let iso : G.induce (↑(Finset.univ : Finset V) : Set V) ≃g G :=
+    { __ := e
+      map_rel_iff' := by rfl }
+  exact iso.isTree_iff
+
+/-- A least-leaf encoder list of prescribed length can be represented directly as a
+function on the corresponding finite index type. -/
+theorem IsTree.exists_isPruferCodeFn {V : Type*} [LinearOrder V]
+    {G : SimpleGraph V} (S : Finset V) (hT : (G.induce (↑S : Set V)).IsTree)
+    (hcard : 2 ≤ S.card) :
+    ∃ code : Fin (S.card - 2) → V, IsPruferCodeList G S (List.ofFn code) := by
+  obtain ⟨code, hcode, hlength⟩ := hT.exists_isPruferCodeList S hcard
+  let f : Fin (S.card - 2) → V := fun i ↦ code.get (Fin.cast hlength.symm i)
+  refine ⟨f, ?_⟩
+  have hlist : List.ofFn f = code := by
+    rw [show List.ofFn f = List.ofFn code.get from
+      (List.ofFn_congr hlength code.get).symm, List.ofFn_get]
+  rwa [hlist]
+
+/-- For `2 ≤ j`, labelled trees on `Fin j` are in bijection with their least-leaf
+Prüfer codes, represented as functions `Fin (j - 2) → Fin j`. In particular the code
+type is a singleton of empty functions when `j = 2`. -/
+theorem nonempty_labelledTreeEquivPruferCode (j : ℕ) (hj : 2 ≤ j) :
+    Nonempty ({T : SimpleGraph (Fin j) // T.IsTree} ≃ (Fin (j - 2) → Fin j)) := by
+  classical
+  let S : Finset (Fin j) := Finset.univ
+  have hcard : 2 ≤ S.card := by simpa [S] using hj
+  have hinduce (T : {T : SimpleGraph (Fin j) // T.IsTree}) :
+      (T.1.induce (↑S : Set (Fin j))).IsTree := by
+    simpa [S] using (isTree_induce_univ_finset_iff (G := T.1)).2 T.2
+  let encodeSpec (T : {T : SimpleGraph (Fin j) // T.IsTree}) :=
+    (hinduce T).exists_isPruferCodeFn S hcard
+  let encode (T : {T : SimpleGraph (Fin j) // T.IsTree}) : Fin (j - 2) → Fin j :=
+    fun i ↦ Classical.choose (encodeSpec T) (Fin.cast (by simp [S]) i)
+  have hencode (T : {T : SimpleGraph (Fin j) // T.IsTree}) :
+      IsPruferCodeList T.1 S (List.ofFn (encode T)) := by
+    have h := Classical.choose_spec (encodeSpec T)
+    simpa [encode, S] using h
+  let decodeSpec (code : Fin (j - 2) → Fin j) :=
+    exists_isPruferDecodeGraph S (List.ofFn code) hcard
+      (by simp [S]) (by simp [S])
+  let decodeGraph (code : Fin (j - 2) → Fin j) : SimpleGraph (Fin j) :=
+    Classical.choose (decodeSpec code)
+  have hdecode (code : Fin (j - 2) → Fin j) :
+      IsPruferDecodeGraph S (List.ofFn code) (decodeGraph code) :=
+    Classical.choose_spec (decodeSpec code)
+  let decode (code : Fin (j - 2) → Fin j) : {T : SimpleGraph (Fin j) // T.IsTree} :=
+    ⟨decodeGraph code, (isTree_induce_univ_finset_iff (G := decodeGraph code)).1
+      (by simpa [S] using (hdecode code).isTree_induce)⟩
+  refine ⟨{
+    toFun := encode
+    invFun := decode
+    left_inv := fun T ↦ ?_
+    right_inv := fun code ↦ ?_ }⟩
+  · apply Subtype.ext
+    have hEq := (hencode T).induce_eq_of_isPruferDecodeGraph
+      (hdecode (encode T)) (hinduce T)
+    ext x y
+    let xS : (↑S : Set (Fin j)) := ⟨x, Finset.mem_univ x⟩
+    let yS : (↑S : Set (Fin j)) := ⟨y, Finset.mem_univ y⟩
+    change (decodeGraph (encode T)).Adj x y ↔ T.1.Adj x y
+    change ((decodeGraph (encode T)).induce (↑S : Set (Fin j))).Adj xS yS ↔
+      (T.1.induce (↑S : Set (Fin j))).Adj xS yS
+    rw [hEq]
+  · apply List.ofFn_injective
+    exact (hencode (decode code)).code_eq (hdecode code).isPruferCodeList
+
+/-- Cayley's formula for labelled trees: for `2 ≤ j`, the type of trees on `Fin j` has
+natural cardinality `j ^ (j - 2)`. -/
+theorem natCard_labelledTree_eq_pow (j : ℕ) (hj : 2 ≤ j) :
+    Nat.card {T : SimpleGraph (Fin j) // T.IsTree} = j ^ (j - 2) := by
+  classical
+  obtain ⟨e⟩ := nonempty_labelledTreeEquivPruferCode j hj
+  rw [Nat.card_eq_fintype_card, Fintype.card_congr e, Fintype.card_pi_const]
+  simp
 
 end
 
