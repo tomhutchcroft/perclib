@@ -38,6 +38,10 @@ public import PercLib.Combinatorics.LabelledTreePrufer.Defs
   is a tree on its remaining labels.
 * `SimpleGraph.IsPruferCodeList.induce_eq_of_isPruferDecodeGraph`: encoding and decoding
   the same trace give the same graph on the original labels.
+* `SimpleGraph.IsPruferDecodeGraph.ncard_neighborSet_eq_count_add_one`: decoder degrees
+  are one plus code multiplicities.
+* `SimpleGraph.IsPruferDecodeGraph.isPruferCodeList`: the decoder graph encodes back to
+  its input code.
 -/
 
 namespace SimpleGraph
@@ -588,6 +592,135 @@ theorem IsPruferCodeList.induce_eq_of_isPruferDecodeGraph {V : Type*} [LinearOrd
                 rw [ihEq]
               exact hsurvive.trans
                 (sup_edge_adj_iff_of_mem_erase xE.property yE.property).symm
+
+/-- In a Prüfer-decoder graph, the degree of every remaining label is one plus its
+occurrence count in the remaining code. -/
+theorem IsPruferDecodeGraph.ncard_neighborSet_eq_count_add_one {V : Type*} [LinearOrder V]
+    {S : Finset V} {code : List V} {G : SimpleGraph V}
+    (hdecode : IsPruferDecodeGraph S code G) {x : V} (hx : x ∈ S) :
+    ((G.induce (↑S : Set V)).neighborSet ⟨x, hx⟩).ncard = code.count x + 1 := by
+  classical
+  induction hdecode with
+  | @stop S u v hne hS =>
+      have hcard : S.card = 2 := by simp [hS, hne]
+      let hcode : IsPruferCodeList (edge u v) S [] := .stop hcard
+      exact hcode.ncard_neighborSet_eq_count_add_one
+        (IsPruferDecodeGraph.stop hne hS).isTree_induce hx
+  | @step S v w code H hv hvcode hleast hw rest ih =>
+      by_cases hxv : x = v
+      · subst x
+        have hneighbor :
+            ((H ⊔ edge v w).induce (↑S : Set V)).neighborSet ⟨v, hv⟩ =
+              {⟨w, Finset.mem_of_mem_erase hw⟩} := by
+          ext z
+          change (H ⊔ edge v w).Adj v z ↔ z = ⟨w, Finset.mem_of_mem_erase hw⟩
+          constructor
+          · intro hvz
+            exact Subtype.ext ((sup_edge_adj_left_iff_of_support_subset_erase
+              rest.support_subset hw).1 hvz)
+          · intro hzw
+            exact (sup_edge_adj_left_iff_of_support_subset_erase
+              rest.support_subset hw).2 (congrArg Subtype.val hzw)
+        rw [hneighbor, Set.ncard_singleton]
+        simp [List.count_eq_zero_of_not_mem hvcode]
+      · have hx' : x ∈ S.erase v := Finset.mem_erase.mpr ⟨hxv, hx⟩
+        have hsmall := ih hx'
+        have hdegree := ncard_neighborSet_induce_eq_erase_add_ite
+          (G := H ⊔ edge v w) S hv hx hxv
+        have herase :
+            (((H ⊔ edge v w).induce (↑(S.erase v) : Set V)).neighborSet ⟨x, hx'⟩).ncard =
+              ((H.induce (↑(S.erase v) : Set V)).neighborSet ⟨x, hx'⟩).ncard := by
+          congr 1
+          ext z
+          exact sup_edge_adj_iff_of_mem_erase hx' z.property
+        rw [herase, hsmall] at hdegree
+        by_cases hxw : x = w
+        · subst x
+          have hadj : (H ⊔ edge v w).Adj w v := by
+            exact Or.inr ((edge_adj (s := v) (t := w) w v).2
+              ⟨Or.inr ⟨rfl, rfl⟩, (Finset.mem_erase.mp hw).1⟩)
+          rw [ite_eq_left hadj] at hdegree
+          simpa using hdegree
+        · have hnotadj : ¬(H ⊔ edge v w).Adj x v := by
+            rw [adj_comm]
+            simpa [hxw] using (sup_edge_adj_left_iff_of_support_subset_erase
+              rest.support_subset hw (z := x))
+          rw [ite_eq_right hnotadj, Nat.add_zero] at hdegree
+          simpa [Ne.symm hxw] using hdegree
+
+/-- An encoder trace depends only on the graph induced by its current label set. -/
+theorem IsPruferCodeList.congr_of_induce_eq {V : Type*} [LinearOrder V]
+    {G H : SimpleGraph V} {S : Finset V} {code : List V}
+    (hcode : IsPruferCodeList G S code)
+    (hEq : G.induce (↑S : Set V) = H.induce (↑S : Set V)) :
+    IsPruferCodeList H S code := by
+  induction hcode generalizing H with
+  | stop hcard => exact .stop hcard
+  | @step S v w code hv hleaf hleast hw hadj huniq rest ih =>
+      have hEq' : G.induce (↑(S.erase v) : Set V) =
+          H.induce (↑(S.erase v) : Set V) := by
+        ext x y
+        let xS : (↑S : Set V) := ⟨x, Finset.mem_of_mem_erase x.property⟩
+        let yS : (↑S : Set V) := ⟨y, Finset.mem_of_mem_erase y.property⟩
+        change (G.induce (↑S : Set V)).Adj xS yS ↔
+          (H.induce (↑S : Set V)).Adj xS yS
+        rw [hEq]
+      have hleafH : ((H.induce (↑S : Set V)).neighborSet ⟨v, hv⟩).ncard = 1 := by
+        rw [← hEq]
+        exact hleaf
+      have hleastH : ∀ z : V, ∀ hz : z ∈ S,
+          ((H.induce (↑S : Set V)).neighborSet ⟨z, hz⟩).ncard = 1 → v ≤ z := by
+        intro z hz hleafz
+        apply hleast z hz
+        rw [hEq]
+        exact hleafz
+      have hadjH : H.Adj v w := by
+        have h : (G.induce (↑S : Set V)).Adj ⟨v, hv⟩ ⟨w, hw⟩ := hadj
+        rw [hEq] at h
+        exact h
+      have huniqH : ∀ z : V, z ∈ S → H.Adj v z → z = w := by
+        intro z hz hvz
+        apply huniq z hz
+        have h : (H.induce (↑S : Set V)).Adj ⟨v, hv⟩ ⟨z, hz⟩ := hvz
+        rw [← hEq] at h
+        exact h
+      exact .step hv hleafH hleastH hw hadjH huniqH (ih hEq')
+
+/-- Running the least-leaf encoder on a Prüfer-decoder graph returns the decoder's input
+code. -/
+theorem IsPruferDecodeGraph.isPruferCodeList {V : Type*} [LinearOrder V]
+    {S : Finset V} {code : List V} {G : SimpleGraph V}
+    (hdecode : IsPruferDecodeGraph S code G) : IsPruferCodeList G S code := by
+  classical
+  induction hdecode with
+  | @stop S u v hne hS =>
+      exact .stop (by simp [hS, hne])
+  | @step S v w code H hv hvcode hleast hw rest ih =>
+      have hfull : IsPruferDecodeGraph S (w :: code) (H ⊔ edge v w) :=
+        .step hv hvcode hleast hw rest
+      have hdegree := hfull.ncard_neighborSet_eq_count_add_one hv
+      have hleaf :
+          (((H ⊔ edge v w).induce (↑S : Set V)).neighborSet ⟨v, hv⟩).ncard = 1 := by
+        simpa [List.count_eq_zero_of_not_mem hvcode] using hdegree
+      have hleastLeaf : ∀ z : V, ∀ hz : z ∈ S,
+          (((H ⊔ edge v w).induce (↑S : Set V)).neighborSet ⟨z, hz⟩).ncard = 1 →
+            v ≤ z := by
+        intro z hz hleafz
+        have hdegreez := hfull.ncard_neighborSet_eq_count_add_one hz
+        have hcount : (w :: code).count z = 0 := by omega
+        apply hleast z hz
+        simpa [List.count_eq_zero] using hcount
+      have hunique (z : V) := sup_edge_adj_left_iff_of_support_subset_erase
+        rest.support_subset hw (z := z)
+      have hadj : (H ⊔ edge v w).Adj v w := (hunique w).2 rfl
+      have huniq : ∀ z : V, z ∈ S → (H ⊔ edge v w).Adj v z → z = w :=
+        fun z _ hvz ↦ (hunique z).1 hvz
+      have hEq : H.induce (↑(S.erase v) : Set V) =
+          (H ⊔ edge v w).induce (↑(S.erase v) : Set V) := by
+        ext x y
+        exact (sup_edge_adj_iff_of_mem_erase x.property y.property).symm
+      exact .step hv hleaf hleastLeaf (Finset.mem_of_mem_erase hw) hadj huniq
+        (ih.congr_of_induce_eq hEq)
 
 end
 
