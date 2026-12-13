@@ -34,6 +34,8 @@ public import PercLib.Combinatorics.LabelledTreePrufer.Defs
 * `SimpleGraph.IsPruferDecodeGraph.support_subset`: a decoder graph uses only remaining
   labels.
 * `SimpleGraph.exists_isPruferDecodeGraph`: every valid code constructs a decoder graph.
+* `SimpleGraph.IsPruferDecodeGraph.isTree_induce`: the graph constructed by the decoder
+  is a tree on its remaining labels.
 -/
 
 namespace SimpleGraph
@@ -415,6 +417,83 @@ theorem exists_isPruferDecodeGraph {V : Type*} [LinearOrder V]
         omega
       obtain ⟨H, hH⟩ := ih (S.erase v) hcard' hlength' hmem'
       exact ⟨H ⊔ edge v w, .step hvS hvcode hleast hw hH⟩
+
+/-- A graph is acyclic if its restriction to a set containing every incident vertex is
+acyclic. -/
+theorem isAcyclic_of_induce_of_support_subset {V : Type*} {G : SimpleGraph V} {s : Set V}
+    (hG : (G.induce s).IsAcyclic) (hs : G.support ⊆ s) : G.IsAcyclic := by
+  rw [isAcyclic_iff_forall_not_isCycle] at hG ⊢
+  intro v c hc
+  have hsupport : ∀ x ∈ c.support, x ∈ s := fun x hx ↦
+    hs (mem_support_of_mem_walk_support c hc.not_nil hx)
+  exact hG (c.induce s hsupport) (Walk.isCycle_induce.2 hc)
+
+/-- The graph produced by the Prüfer decoder is a tree when restricted to its current
+label set. Each recursive step attaches one new leaf to the smaller decoded tree. -/
+theorem IsPruferDecodeGraph.isTree_induce {V : Type*} [LinearOrder V]
+    {S : Finset V} {code : List V} {G : SimpleGraph V}
+    (hG : IsPruferDecodeGraph S code G) : (G.induce (↑S : Set V)).IsTree := by
+  induction hG with
+  | @stop S u v hne hS =>
+      let uS : (↑S : Set V) := ⟨u, by simp [hS]⟩
+      have hconn : ((edge u v).induce (↑S : Set V)).Connected :=
+        (connected_iff_exists_forall_reachable
+          ((edge u v).induce (↑S : Set V))).2 ⟨uS, fun x ↦ by
+          have hx : x.1 = u ∨ x.1 = v := by simpa [hS] using x.property
+          rcases hx with hx | hx
+          · have : x = uS := Subtype.ext hx
+            subst x
+            exact Reachable.rfl
+          · have hadj : ((edge u v).induce (↑S : Set V)).Adj uS x := by
+              change (edge u v).Adj u x
+              rw [hx]
+              exact (edge_adj (s := u) (t := v) u v).2 ⟨Or.inl ⟨rfl, rfl⟩, hne⟩
+            exact hadj.reachable⟩
+      have hedge : (edge u v).IsAcyclic := by
+        have hbot : ¬(⊥ : SimpleGraph V).Reachable u v := by simp [hne]
+        simpa using (isAcyclic_bot.sup_edge_of_not_reachable hbot)
+      exact ⟨hconn, hedge.induce _⟩
+  | @step S v w code H hv hvcode hleast hw rest ih =>
+      have hsupport := rest.support_subset
+      have hvw : v ≠ w := Ne.symm (Finset.mem_erase.mp hw).1
+      have hvH : v ∉ H.support := fun hvH ↦
+        (Finset.mem_erase.mp (hsupport hvH)).1 rfl
+      have hHacyc : H.IsAcyclic :=
+        isAcyclic_of_induce_of_support_subset ih.isAcyclic hsupport
+      have hnreach : ¬H.Reachable v w := fun hreach ↦
+        hvH (mem_support_of_reachable hvw hreach)
+      have hacyc : (H ⊔ edge v w).IsAcyclic :=
+        hHacyc.sup_edge_of_not_reachable hnreach
+      let vS : (↑S : Set V) := ⟨v, hv⟩
+      let wS : (↑S : Set V) := ⟨w, Finset.mem_of_mem_erase hw⟩
+      let wE : (↑(S.erase v) : Set V) := ⟨w, hw⟩
+      let f : (↑(S.erase v) : Set V) → (↑S : Set V) := fun x ↦
+        ⟨x, Finset.mem_of_mem_erase x.property⟩
+      let hom : H.induce (↑(S.erase v) : Set V) →g
+          (H ⊔ edge v w).induce (↑S : Set V) :=
+        { toFun := f
+          map_rel' := by
+            intro x y hxy
+            exact Or.inl hxy }
+      have hvw_adj : ((H ⊔ edge v w).induce (↑S : Set V)).Adj vS wS := by
+        change (H ⊔ edge v w).Adj v w
+        exact Or.inr ((edge_adj (s := v) (t := w) v w).2 ⟨Or.inl ⟨rfl, rfl⟩, hvw⟩)
+      have hconn : ((H ⊔ edge v w).induce (↑S : Set V)).Connected :=
+        (connected_iff_exists_forall_reachable
+          ((H ⊔ edge v w).induce (↑S : Set V))).2 ⟨vS, fun x ↦ by
+          by_cases hxv : x.1 = v
+          · have : x = vS := Subtype.ext hxv
+            subst x
+            exact Reachable.rfl
+          · let xE : (↑(S.erase v) : Set V) :=
+              ⟨x, Finset.mem_erase.mpr ⟨hxv, x.property⟩⟩
+            have hsmall : (H.induce (↑(S.erase v) : Set V)).Reachable wE xE :=
+              ih.connected wE xE
+            have hmapped := hsmall.map hom
+            have htail : ((H ⊔ edge v w).induce (↑S : Set V)).Reachable wS x := by
+              simpa [hom, f, wS, wE, xE] using hmapped
+            exact hvw_adj.reachable.trans htail⟩
+      exact ⟨hconn, hacyc.induce _⟩
 
 end
 
