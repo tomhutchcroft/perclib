@@ -150,6 +150,7 @@ public import PercLib.Analysis.VolumeTail.SizeBiasMGF
 public import PercLib.Analysis.VolumeTail.UpToConstants
 public import PercLib.Basic
 public import PercLib.Combinatorics.BalancedPathSeparator.Defs
+public import PercLib.Combinatorics.BicyclicCoreBranchDegrees
 public import PercLib.Combinatorics.BooleanCoefficients
 public import PercLib.Combinatorics.BooleanCoefficients.Defs
 public import PercLib.Combinatorics.ConnectedPrefixEnumeration
