@@ -52,6 +52,7 @@ public import PercLib.Analysis.LatticeStepFourierStrictModulus
 public import PercLib.Analysis.LatticeTiltFourierUniformGap
 public import PercLib.Analysis.LatticeTiltedConvolutionPowers
 public import PercLib.Analysis.LatticeTiltFourierNearZero
+public import PercLib.Analysis.MarginalODEIntegratingFactorAverage
 public import PercLib.Analysis.MarginalODELogLogErrorIntegral
 public import PercLib.Analysis.MarginalODELogLogScalar
 public import PercLib.Analysis.Tags.LatticePowerSums
