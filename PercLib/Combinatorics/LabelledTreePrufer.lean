@@ -23,6 +23,10 @@ public import PercLib.Combinatorics.LabelledTreePrufer.Defs
   the least leaf, its unique neighbor, the successor tree and the cardinality decrease.
 * `SimpleGraph.IsTree.exists_isPruferCodeList`: the recursive encoder produces a list of
   original neighbor labels of length two less than the initial label count.
+* `SimpleGraph.IsPruferCodeList.ncard_neighborSet_eq_count_add_one`: a remaining label's
+  degree is one plus its occurrence count in the remaining code.
+* `SimpleGraph.IsPruferCodeList.exists_least_mem_not_mem`: the next decoder label is the
+  least remaining label absent from the remaining code.
 -/
 
 namespace SimpleGraph
@@ -51,6 +55,56 @@ theorem existsUnique_adj_and_card_erase_add_one_of_induce_degree_eq_one {V : Typ
       rw [hw] at hy'
       exact congrArg Subtype.val (Set.mem_singleton_iff.mp hy')
   · exact Finset.card_erase_add_one hv
+
+/-- Every label recorded by a Prüfer-code trace belongs to its current label set. -/
+theorem IsPruferCodeList.mem_finset_of_mem {V : Type*} [LinearOrder V]
+    {G : SimpleGraph V} {S : Finset V} {code : List V} (hcode : IsPruferCodeList G S code)
+    {x : V} (hx : x ∈ code) : x ∈ S := by
+  induction hcode with
+  | stop => simp at hx
+  | step hv hleaf hleast hw hadj huniq rest ih =>
+      rcases List.mem_cons.mp hx with rfl | hx
+      · exact hw
+      · exact Finset.mem_of_mem_erase (ih hx)
+
+/-- Removing one label from an induced graph removes exactly its possible contribution
+to the degree of any other remaining label. -/
+theorem ncard_neighborSet_induce_eq_erase_add_ite {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj]
+    (S : Finset V) {v x : V} (hv : v ∈ S) (hx : x ∈ S)
+    (hxv : x ≠ v) :
+    ((G.induce (↑S : Set V)).neighborSet ⟨x, hx⟩).ncard =
+      ((G.induce (↑(S.erase v) : Set V)).neighborSet
+        ⟨x, Finset.mem_erase.mpr ⟨hxv, hx⟩⟩).ncard + if G.Adj x v then 1 else 0 := by
+  classical
+  let A : Set V := {z | z ∈ S ∧ G.Adj x z}
+  let B : Set V := {z | z ∈ S.erase v ∧ G.Adj x z}
+  have hcurrent : ((G.induce (↑S : Set V)).neighborSet ⟨x, hx⟩).ncard = A.ncard := by
+    rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
+    congr 1
+    ext z
+    simp [A]
+    tauto
+  have hnext : ((G.induce (↑(S.erase v) : Set V)).neighborSet
+      ⟨x, Finset.mem_erase.mpr ⟨hxv, hx⟩⟩).ncard = B.ncard := by
+    rw [← Set.ncard_image_of_injective _ Subtype.val_injective]
+    congr 1
+    ext z
+    simp [B]
+    tauto
+  have hBA : B = A \ {v} := by
+    ext z
+    simp [A, B]
+    tauto
+  have hAfin : A.Finite :=
+    S.finite_toSet.subset fun _ hz ↦ hz.1
+  rw [hcurrent, hnext, hBA]
+  by_cases hadj : G.Adj x v
+  · rw [ite_eq_left hadj]
+    exact (Set.ncard_sdiff_singleton_add_one (s := A) (a := v) ⟨hv, hadj⟩ hAfin).symm
+  · rw [ite_eq_right hadj, Nat.add_zero]
+    have hvA : v ∉ A := fun hvA ↦ hadj hvA.2
+    rw [sdiff_eq_left.mpr (Set.disjoint_singleton_right.mpr hvA)]
 
 /-- If the graph induced by `S` is a tree and `v` is a leaf of that induced graph, then
 the graph induced by `S.erase v` is again a tree. The remaining vertices keep their
@@ -156,6 +210,72 @@ theorem IsTree.exists_isPruferCodeList {V : Type*} [LinearOrder V] {G : SimpleGr
         refine ⟨w :: code, .step hv hleaf hleast hw hadj huniq hcode, ?_⟩
         simp only [List.length_cons, hlength]
         omega
+
+/-- In a Prüfer-code trace for a tree, the degree of every remaining label is one plus
+the number of its occurrences in the remaining code. -/
+theorem IsPruferCodeList.ncard_neighborSet_eq_count_add_one {V : Type*} [LinearOrder V]
+    {G : SimpleGraph V} {S : Finset V} {code : List V}
+    (hcode : IsPruferCodeList G S code) (hT : (G.induce (↑S : Set V)).IsTree)
+    {x : V} (hx : x ∈ S) :
+    ((G.induce (↑S : Set V)).neighborSet ⟨x, hx⟩).ncard = code.count x + 1 := by
+  classical
+  induction hcode with
+  | @stop S hcard =>
+      let H := G.induce (↑S : Set V)
+      have hS : S.Nontrivial := Finset.one_lt_card_iff_nontrivial.mp (by omega)
+      let _ : Nontrivial (↑S : Set V) := hS.coe.coe_sort
+      have hpos : 0 < H.degree ⟨x, hx⟩ :=
+        hT.connected.preconnected.degree_pos_of_nontrivial ⟨x, hx⟩
+      have hlt : H.degree ⟨x, hx⟩ < Fintype.card (↑S : Set V) :=
+        H.degree_lt_card_verts ⟨x, hx⟩
+      have hcard_type : Fintype.card (↑S : Set V) = 2 := by simpa using hcard
+      have hdegree : H.degree ⟨x, hx⟩ = 1 := by omega
+      simpa only [ncard_neighborSet, List.count_nil, Nat.zero_add] using hdegree
+  | @step S v w code hv hleaf hleast hw hadj huniq rest ih =>
+      by_cases hxv : x = v
+      · subst x
+        have hvcode : v ∉ code := by
+          intro hvcode
+          exact (Finset.mem_erase.mp (rest.mem_finset_of_mem hvcode)).1 rfl
+        rw [hleaf]
+        simp [hadj.ne.symm, List.count_eq_zero_of_not_mem hvcode]
+      · have hx' : x ∈ S.erase v := Finset.mem_erase.mpr ⟨hxv, hx⟩
+        have hT' : (G.induce (↑(S.erase v) : Set V)).IsTree :=
+          hT.induce_erase_of_induce_neighborSet_ncard_eq_one S hv hleaf
+        have ih' := ih hT' hx'
+        have hdegree :=
+          ncard_neighborSet_induce_eq_erase_add_ite (G := G) S hv hx hxv
+        by_cases hxw : x = w
+        · subst x
+          rw [hdegree, ih']
+          simp [hadj.symm]
+        · have hnotadj : ¬G.Adj x v := fun hxadj ↦ hxw (huniq x hx hxadj.symm)
+          have hwx : w ≠ x := Ne.symm hxw
+          rw [hdegree, ih']
+          simp [hnotadj, hwx]
+
+/-- A Prüfer-code trace on a tree has a least remaining label absent from its code. In a
+nonterminal trace this is exactly the least leaf selected by the next encoder step. -/
+theorem IsPruferCodeList.exists_least_mem_not_mem {V : Type*} [LinearOrder V]
+    {G : SimpleGraph V} {S : Finset V} {code : List V}
+    (hcode : IsPruferCodeList G S code) (hT : (G.induce (↑S : Set V)).IsTree) :
+    ∃ v : V, v ∈ S ∧ v ∉ code ∧ ∀ z : V, z ∈ S → z ∉ code → v ≤ z := by
+  classical
+  cases hcode with
+  | @stop S hcard =>
+      have hS : S.Nonempty := Finset.card_pos.mp (by omega)
+      let v := S.min' hS
+      exact ⟨v, S.min'_mem hS, by simp, fun z hz _ ↦ S.min'_le z hz⟩
+  | @step S v w code hv hleaf hleast hw hadj huniq rest =>
+      have hvcode : v ∉ code := by
+        intro hvcode
+        exact (Finset.mem_erase.mp (rest.mem_finset_of_mem hvcode)).1 rfl
+      refine ⟨v, hv, by simp [hadj.ne, hvcode], fun z hz hzcode ↦ ?_⟩
+      have hfull : IsPruferCodeList G S (w :: code) :=
+        .step hv hleaf hleast hw hadj huniq rest
+      have hdegree := hfull.ncard_neighborSet_eq_count_add_one hT hz
+      apply hleast z hz
+      simpa [List.count_eq_zero_of_not_mem hzcode] using hdegree
 
 end
 
