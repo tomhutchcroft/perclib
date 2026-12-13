@@ -3,6 +3,8 @@ module
 public import PercLib.Algebra.BernoulliEliminationBinomial
 public import PercLib.Analysis.AbelianSums
 public import PercLib.Analysis.AlternatingFourierMoment
+public import PercLib.Analysis.BicyclicTemplateInfiniteSums
+public import PercLib.Analysis.BicyclicTemplateLengthSums
 public import PercLib.Analysis.BlockPositivity
 public import PercLib.Analysis.BubbleConvolutionDecay
 public import PercLib.Analysis.CapFlux.Convergence
@@ -53,8 +55,12 @@ public import PercLib.Analysis.LatticeStepFourierStrictModulus
 public import PercLib.Analysis.LatticeTiltFourierUniformGap
 public import PercLib.Analysis.LatticeTiltedConvolutionPowers
 public import PercLib.Analysis.LatticeTiltFourierNearZero
+public import PercLib.Analysis.MarginalODEIntegratingFactorAverage
+public import PercLib.Analysis.MarginalODEIntegratingFactorLimit
 public import PercLib.Analysis.MarginalODELogLogErrorIntegral
+public import PercLib.Analysis.MarginalODELogLogLinearUniqueness
 public import PercLib.Analysis.MarginalODELogLogScalar
+public import PercLib.Analysis.MarginalODESingleLogPowerTransfer
 public import PercLib.Analysis.Tags.LatticePowerSums
 public import PercLib.Analysis.LinearODEAsymptotics
 public import PercLib.Analysis.LogCorrectedKillingAsymptotics
@@ -62,6 +68,7 @@ public import PercLib.Analysis.LogExponent
 public import PercLib.Analysis.LogTimeVariationOfConstants
 public import PercLib.Analysis.LogarithmicCorrections
 public import PercLib.Analysis.MarginalODELogLogPowerTransfer
+public import PercLib.Analysis.MarginalODELogTimeIntegrability
 public import PercLib.Analysis.MesoscopicNegligibility
 public import PercLib.Analysis.MobiusMultipointClassification
 public import PercLib.Analysis.ModelNorm.Defs
@@ -71,6 +78,7 @@ public import PercLib.Analysis.MultigraphKernelHolderStep
 public import PercLib.Analysis.MultigraphRootedTupleTranslation
 public import PercLib.Analysis.MultiplicativeDecrement
 public import PercLib.Analysis.NonbacktrackingLatticeCounts
+public import PercLib.Analysis.PositiveMarginalODEUniqueness
 public import PercLib.Analysis.PowerLawConvolution
 public import PercLib.Analysis.QuadraticRecursion
 public import PercLib.Analysis.RadialBetaIntegral
@@ -103,6 +111,7 @@ public import PercLib.Analysis.RiccatiLinearError
 public import PercLib.Analysis.RiccatiNormalizedRemainderBound
 public import PercLib.Analysis.RiccatiPowerDecayTailRemainder
 public import PercLib.Analysis.RiccatiQuadraticRelativeCorrection
+public import PercLib.Analysis.RiccatiReciprocalProfileStability
 public import PercLib.Analysis.RiccatiRelativeCorrectionLimit
 public import PercLib.Analysis.RiccatiTailRemainderFiniteLimit
 public import PercLib.Analysis.RiccatiTailRemainderMonotonicity
