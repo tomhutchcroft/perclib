@@ -59,6 +59,7 @@ public import PercLib.Analysis.MarginalODEIntegratingFactorLimit
 public import PercLib.Analysis.MarginalODELinearFactorIdentity
 public import PercLib.Analysis.MarginalODELogLogErrorIntegral
 public import PercLib.Analysis.MarginalODELogLogLinearUniqueness
+public import PercLib.Analysis.MarginalODELogLogPositiveSolution
 public import PercLib.Analysis.MarginalODELogLogScalar
 public import PercLib.Analysis.MarginalODELogTimeNormalization
 public import PercLib.Analysis.MarginalODEReciprocalPowerLinearization
