@@ -204,6 +204,7 @@ public import PercLib.Models.DirectionalDecay
 public import PercLib.Models.ErdosRenyi
 public import PercLib.Models.ErdosRenyi.Defs
 public import PercLib.Models.ErdosRenyi.K4HalfClusterSizeLaw
+public import PercLib.Models.ErdosRenyi.K4HalfTwoPointFromClusterLaw
 public import PercLib.Models.ErdosRenyi.SmallTreeComponentCounts
 public import PercLib.Models.ErdosRenyi.TreeComponentMoments
 public import PercLib.Models.ErdosRenyi.TreeComponentMoments.Defs
