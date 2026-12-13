@@ -60,6 +60,7 @@ public import PercLib.Analysis.LogExponent
 public import PercLib.Analysis.LogTimeVariationOfConstants
 public import PercLib.Analysis.LogarithmicCorrections
 public import PercLib.Analysis.MarginalODELogLogErrorIntegral
+public import PercLib.Analysis.MarginalODELogLogLinearUniqueness
 public import PercLib.Analysis.MarginalODELogLogPowerTransfer
 public import PercLib.Analysis.MarginalODELogLogScalar
 public import PercLib.Analysis.MesoscopicNegligibility
