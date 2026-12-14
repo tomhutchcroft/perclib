@@ -22,8 +22,10 @@ public import PercLib.Analysis.FiniteSusceptibilityReciprocalComparison
 public import PercLib.Analysis.FirstMomentAsymptotic
 public import PercLib.Analysis.FirstMomentBootstrap
 public import PercLib.Analysis.FormalEliminationCounterexample
+public import PercLib.Analysis.FourPointMatchingAlgebra
 public import PercLib.Analysis.FractionalSymmetricFourierMultiplier
 public import PercLib.Analysis.GoodScales
+public import PercLib.Analysis.GreenFreeDeletionPathExamples
 public import PercLib.Analysis.GyrationODE
 public import PercLib.Analysis.GyrationReduction
 public import PercLib.Analysis.HadamardOperator
@@ -204,6 +206,7 @@ public import PercLib.Models.DirectionalDecay
 public import PercLib.Models.ErdosRenyi
 public import PercLib.Models.ErdosRenyi.Defs
 public import PercLib.Models.ErdosRenyi.K4HalfClusterSizeLaw
+public import PercLib.Models.ErdosRenyi.K4HalfTwoPointFromClusterLaw
 public import PercLib.Models.ErdosRenyi.SmallTreeComponentCounts
 public import PercLib.Models.ErdosRenyi.TreeComponentMoments
 public import PercLib.Models.ErdosRenyi.TreeComponentMoments.Defs
