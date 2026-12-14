@@ -22,6 +22,7 @@ public import PercLib.Analysis.FiniteSusceptibilityReciprocalComparison
 public import PercLib.Analysis.FirstMomentAsymptotic
 public import PercLib.Analysis.FirstMomentBootstrap
 public import PercLib.Analysis.FormalEliminationCounterexample
+public import PercLib.Analysis.FourPointFixedMatchingObstruction
 public import PercLib.Analysis.FourPointMatchingAlgebra
 public import PercLib.Analysis.FractionalSymmetricFourierMultiplier
 public import PercLib.Analysis.GoodScales
@@ -154,6 +155,7 @@ public import PercLib.Analysis.Tauberian.Complete
 public import PercLib.Analysis.Tauberian.Converse
 public import PercLib.Analysis.Tauberian.Endpoints
 public import PercLib.Analysis.Tauberian.Laplace
+public import PercLib.Analysis.TwoMarkedClusterCoefficientAlgebra
 public import PercLib.Analysis.UniformTail
 public import PercLib.Analysis.VolumeTail.A3Limit
 public import PercLib.Analysis.VolumeTail.ChiSquareConstants
