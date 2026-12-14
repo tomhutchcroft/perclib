@@ -18,6 +18,7 @@ public import PercLib.Analysis.DrivenODE
 public import PercLib.Analysis.Elementary
 public import PercLib.Analysis.ExplicitMarginalODELeadingAsymptotic
 public import PercLib.Analysis.ExplicitMarginalODESolution
+public import PercLib.Analysis.FiniteMagnetizationFieldAntiderivative
 public import PercLib.Analysis.FiniteSusceptibilityReciprocalComparison
 public import PercLib.Analysis.FirstMomentAsymptotic
 public import PercLib.Analysis.FirstMomentBootstrap
