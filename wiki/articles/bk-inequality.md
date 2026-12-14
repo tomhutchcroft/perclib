@@ -49,6 +49,7 @@
 ## Examples and non-examples {#section-examples}
 
 <p>For the event $A$ that a specified edge is open, $A\circ A=\varnothing$ because each witness must contain that edge. If $A$ and $B$ require different specified edges to be open, their singleton witnesses are disjoint and independence gives equality in BK. A connection event can have several possible path witnesses.</p>
+<p>On a triangle with vertices $x,y,z$, let $A$ be the event that $x$ connects to $y$, and open each of the three edges independently with probability $p$. The edge $xy$ and the two-edge route through $z$ give two possible witnesses. At least one route is open with probability $p+p^2-p^3$. To obtain two disjoint witnesses for $A$, both routes must be open, so $\mathbb P_p(A\circ A)=p^3$. At $p=1/2$ this gives $\mathbb P_p(A\circ A)=1/8$ and $\mathbb P_p(A)^2=25/64$, a strict instance of BK for two copies of the same connection event.</p>
 <p>On an infinite coordinate set the increasing event that infinitely many coordinates are open has no finite open witness. Its disjoint occurrence with the sure event is empty. The finite-witness exhaustion used in the countable theorem concerns $A\circ B$.</p>
 
 ## Idea of the proof {#section-idea}
